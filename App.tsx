@@ -231,7 +231,7 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [otp, setOtp] = useState("");
-  const otpInputRef = useRef<TextInput>(null);
+  const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [otpPurpose, setOtpPurpose] = useState<"signup" | "forgot">("signup");
   const [resendSeconds, setResendSeconds] = useState(60);
   const [otpExpirySeconds, setOtpExpirySeconds] = useState(300);
