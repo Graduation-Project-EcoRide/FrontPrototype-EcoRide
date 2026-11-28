@@ -260,6 +260,7 @@ export default function App() {
   const [supportDescription, setSupportDescription] = useState("");
   const [supportEvidence, setSupportEvidence] = useState(false);
   const [twoFactorPreview, setTwoFactorPreview] = useState(true);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   useEffect(() => {
     if (screen !== "otp") return;
@@ -375,6 +376,44 @@ export default function App() {
   const toggleLanguage = () => {
     setRtl((current) => !current);
     setNotice("");
+  };
+
+  const logout = () => {
+    // Reset all session state
+    setPhone("");
+    setPassword("");
+    setConfirmPassword("");
+    setFullName("");
+    setOtp("");
+    setUserName("Maya Al-Salem");
+    setIsDriver(false);
+    setSearchDone(false);
+    setPickup("");
+    setDropoff("");
+    setChatDraft("");
+    setChatMessages([
+      { by: "Sam K.", text: "I'll be at the north entrance.", mine: false },
+      { by: "You", text: "Thanks, I'll look for you there.", mine: true },
+    ]);
+    setVehicleType("Electric");
+    setTermsAccepted(false);
+    setDocumentCount(0);
+    setRidePublishedLocally(false);
+    setRideFrom("");
+    setRideTo("");
+    setSeatCount("3");
+    setEvidenceAdded(false);
+    setTopUpAmount("");
+    setMessageCount(0);
+    setPaymentMethod("Wallet");
+    setSupportCategory("Ride");
+    setSupportDescription("");
+    setSupportEvidence(false);
+    setTwoFactorPreview(true);
+    setShowLogoutConfirm(false);
+    setNotice("");
+    setHistory([]);
+    setScreen("login");
   };
 
   const showBack = !["login", "signup", "forgot", "otp", "home", "rides", "map", "settings", "driverHome", "requests"].includes(screen);
@@ -1119,6 +1158,21 @@ export default function App() {
         onPress={() => go("support")}
       />
       <Notice>{tr(rtl, "Driver access and account settings require server confirmation in production.", "يتطلب تفعيل السائق وإعدادات الحساب تأكيد الخادم في النسخة الفعلية.")}</Notice>
+      <View style={styles.logoutSection}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr(rtl, "Log out", "تسجيل الخروج")}
+          onPress={() => setShowLogoutConfirm(true)}
+          style={[styles.logoutButton, rtl && { flexDirection: "row-reverse" }]}
+        >
+          <View style={styles.logoutIcon}>
+            <AppIcon name="log-out-outline" color={palette.danger} />
+          </View>
+          <Txt size={15} weight="700" color={palette.danger} rtl={rtl}>
+            {tr(rtl, "Log out", "تسجيل الخروج")}
+          </Txt>
+        </Pressable>
+      </View>
     </PageScroll>
   );
 
@@ -1591,6 +1645,31 @@ export default function App() {
           <BottomTabs current={screen} driver={isDriver} rtl={rtl} onSelect={tabTo} />
         ) : null}
       </KeyboardAvoidingView>
+      {showLogoutConfirm ? (
+        <View style={styles.logoutOverlay}>
+          <View style={styles.logoutModal}>
+            <View style={styles.logoutModalIcon}>
+              <AppIcon name="log-out-outline" color={palette.danger} size={28} />
+            </View>
+            <Txt size={20} weight="800" color={palette.text} style={{ textAlign: "center" }}>
+              {tr(rtl, "Log out?", "تسجيل الخروج؟")}
+            </Txt>
+            <Txt size={14} color={palette.muted} style={{ textAlign: "center" }}>
+              {tr(rtl, "You will be returned to the login screen. In this demo, all local data will be reset.", "ستعود إلى شاشة تسجيل الدخول. في هذه المعاينة، ستُمسح جميع البيانات المحلية.")}
+            </Txt>
+            <Button
+              title={tr(rtl, "Log out", "تسجيل الخروج")}
+              onPress={logout}
+              tone="green"
+            />
+            <Button
+              title={tr(rtl, "Cancel", "إلغاء")}
+              secondary
+              onPress={() => setShowLogoutConfirm(false)}
+            />
+          </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -2194,5 +2273,60 @@ const styles = StyleSheet.create({
   },
   tabItemActive: {
     backgroundColor: palette.green,
+  },
+  logoutSection: {
+    marginTop: 8,
+  },
+  logoutButton: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 13,
+    borderRadius: radius.medium,
+    backgroundColor: palette.dangerSoft,
+    borderWidth: 1,
+    borderColor: "#F0C9C4",
+  },
+  logoutIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoutOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 100,
+  },
+  logoutModal: {
+    width: "85%",
+    maxWidth: 340,
+    backgroundColor: "#FFFFFF",
+    borderRadius: radius.card,
+    padding: 28,
+    gap: 16,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  logoutModalIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: palette.dangerSoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
