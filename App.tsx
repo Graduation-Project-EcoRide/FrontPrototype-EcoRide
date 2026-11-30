@@ -26,13 +26,10 @@ import {
 import {
   authScreens,
   CHAT_MAX_LENGTH,
-  MIN_NAME_LENGTH,
-  MIN_PASSWORD_LENGTH,
-  MIN_PHONE_LENGTH,
-  MIN_SUPPORT_TEXT_LENGTH,
+  REQUIRED_DOCUMENT_COUNT,
+  OTP_CODE_LENGTH,
   OTP_EXPIRY_SECONDS,
   OTP_RESEND_SECONDS,
-  RESET_PASSWORD_MIN_LENGTH,
 } from "./src/constants";
 import {
   initialChatMessages,
@@ -47,6 +44,19 @@ import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { Ride, ScreenId } from "./src/types";
 import { getInitials } from "./src/utils";
+import {
+  validateChatMessage,
+  validateDriverApplication,
+  validateLogin,
+  validateOtp,
+  validatePhone,
+  validateResetPassword,
+  validateRideOffer,
+  validateSearch,
+  validateSignup,
+  validateSupportText,
+  validateTopUp,
+} from "./src/validation";
 
 const tr = (rtl: boolean, en: string, ar: string) => (rtl ? ar : en);
 
@@ -338,7 +348,7 @@ export default function App() {
   const previewAction = (label: string) => setNotice(demoOnly(label));
 
   const login = () => {
-    if (phone.trim().length < MIN_PHONE_LENGTH || password.length < MIN_PASSWORD_LENGTH) {
+    if (!validateLogin({ phone, password }).ok) {
       setNotice(
         tr(
           rtl,
@@ -356,7 +366,7 @@ export default function App() {
   };
 
   const doSearch = () => {
-    if (!pickup.trim() || !dropoff.trim()) {
+    if (!validateSearch({ pickup, dropoff }).ok) {
       setNotice(tr(rtl, "Add both pickup and drop-off locations first.", "أضف موقع الانطلاق والوجهة أولاً."));
       return;
     }
@@ -370,12 +380,13 @@ export default function App() {
   };
 
   const submitOtp = () => {
-    if (otpExpirySeconds === 0) {
-      setNotice(tr(rtl, "This preview code expired. Resend to restart the timer.", "انتهت صلاحية الرمز التجريبي. أعد الإرسال لإعادة تشغيل المؤقت."));
-      return;
-    }
-    if (!/^\d{5}$/.test(otp)) {
-      setNotice(tr(rtl, "Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."));
+    const otpCheck = validateOtp({ code: otp, expirySeconds: otpExpirySeconds });
+    if (!otpCheck.ok) {
+      setNotice(
+        otpCheck.reason === "expired"
+          ? tr(rtl, "This preview code expired. Resend to restart the timer.", "انتهت صلاحية الرمز التجريبي. أعد الإرسال لإعادة تشغيل المؤقت.")
+          : tr(rtl, "Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
+      );
       return;
     }
     setNotice("");
@@ -394,12 +405,15 @@ export default function App() {
   };
 
   const sendChat = () => {
-    const message = chatDraft.trim();
-    if (!message) return;
-    if (message.length > CHAT_MAX_LENGTH) {
-      setNotice(tr(rtl, "Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
+    const check = validateChatMessage(chatDraft);
+    if (!check.ok) {
+      // A blank message is ignored silently; only an over-long one shows a notice.
+      if (check.reason === "tooLong") {
+        setNotice(tr(rtl, "Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
+      }
       return;
     }
+    const message = check.text;
     setChatMessages((current) => [...current, { by: "You", text: message, mine: true }]);
     setChatDraft("");
     setMessageCount((count) => count + 1);
@@ -599,7 +613,7 @@ export default function App() {
           <Button
             title={tr(rtl, "Continue", "متابعة")}
             onPress={() => {
-              if (fullName.trim().length < MIN_NAME_LENGTH || phone.trim().length < MIN_PHONE_LENGTH || password.length < MIN_PASSWORD_LENGTH) {
+              if (!validateSignup({ fullName, phone, password }).ok) {
                 setNotice(tr(rtl, "Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."));
                 return;
               }
@@ -623,7 +637,7 @@ export default function App() {
               onPress={() => otpInputRef.current?.focus()}
               style={styles.otpRow}
             >
-              {Array.from({ length: 5 }, (_, index) => (
+              {Array.from({ length: OTP_CODE_LENGTH }, (_, index) => (
                 <View key={index} style={[styles.otpCell, otp[index] ? styles.otpCellFilled : null]}>
                   <Txt size={20} weight="700" color={palette.teal}>{otp[index] || ""}</Txt>
                 </View>
@@ -631,9 +645,9 @@ export default function App() {
               <TextInput
                 ref={otpInputRef}
                 value={otp}
-                onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 5))}
+                onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, OTP_CODE_LENGTH))}
                 keyboardType="number-pad"
-                maxLength={5}
+                maxLength={OTP_CODE_LENGTH}
                 accessibilityLabel={tr(rtl, "Verification code", "رمز التحقق")}
                 style={styles.otpHiddenInput}
               />
@@ -681,7 +695,7 @@ export default function App() {
               <Button
                 title={tr(rtl, "Continue", "متابعة")}
                 onPress={() => {
-                  if (phone.trim().length < MIN_PHONE_LENGTH) {
+                  if (!validatePhone(phone).ok) {
                     setNotice(tr(rtl, "Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."));
                     return;
                   }
@@ -713,13 +727,7 @@ export default function App() {
               <Button
                 title={tr(rtl, "Save new password", "حفظ كلمة المرور")}
                 onPress={() => {
-                  const strongPassword =
-                    newPassword.length >= RESET_PASSWORD_MIN_LENGTH &&
-                    /[a-z]/.test(newPassword) &&
-                    /[A-Z]/.test(newPassword) &&
-                    /\d/.test(newPassword) &&
-                    /[^A-Za-z0-9]/.test(newPassword);
-                  if (!strongPassword || newPassword !== confirmPassword) {
+                  if (!validateResetPassword({ newPassword, confirmPassword }).ok) {
                     setNotice(tr(rtl, "Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."));
                     return;
                   }
@@ -1098,7 +1106,7 @@ export default function App() {
         <Button
           title={tr(rtl, "Preview top-up request", "معاينة طلب الشحن")}
           onPress={() => {
-            if (!topUpAmount.trim() || !evidenceAdded) {
+            if (!validateTopUp({ amount: topUpAmount, evidenceAdded }).ok) {
               setNotice(tr(rtl, "Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."));
               return;
             }
@@ -1354,7 +1362,7 @@ export default function App() {
         <Button
           title={tr(rtl, "Preview support request", "معاينة طلب الدعم")}
           onPress={() => {
-            if (supportDescription.trim().length < MIN_SUPPORT_TEXT_LENGTH) {
+            if (!validateSupportText(supportDescription).ok) {
               setNotice(tr(rtl, "Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
               return;
             }
@@ -1416,7 +1424,7 @@ export default function App() {
             key={document}
             accessibilityRole="button"
             onPress={() => {
-              setDocumentCount((count) => Math.min(count + 1, 2));
+              setDocumentCount((count) => Math.min(count + 1, REQUIRED_DOCUMENT_COUNT));
               previewAction(`${document} picker shown; no image uploaded`);
             }}
             style={[styles.uploadBox, rtl && { flexDirection: "row-reverse" }]}
@@ -1429,7 +1437,7 @@ export default function App() {
             <AppIcon name="add-circle-outline" color={palette.teal} size={20} />
           </Pressable>
         ))}
-        <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, `${documentCount}/2 document controls previewed`, `تمت معاينة ${documentCount}/2 من الوثائق`)}</Txt>
+        <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, `${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
       </Card>
       <Pressable
         accessibilityRole="checkbox"
@@ -1448,7 +1456,7 @@ export default function App() {
         tone="teal"
         title={tr(rtl, "Preview application", "معاينة الطلب")}
         onPress={() => {
-          if (!termsAccepted || documentCount < 2) {
+          if (!validateDriverApplication({ termsAccepted, documentCount }).ok) {
             setNotice(tr(rtl, "Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
             return;
           }
@@ -1546,7 +1554,7 @@ export default function App() {
         tone="teal"
         title={tr(rtl, "Preview ride", "معاينة الرحلة")}
         onPress={() => {
-          if (!rideFrom.trim() || !rideTo.trim()) {
+          if (!validateRideOffer({ from: rideFrom, to: rideTo }).ok) {
             setNotice(tr(rtl, "Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."));
             return;
           }
