@@ -1,30 +1,29 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import { useLocale } from "../i18n/LocaleContext";
 import { palette } from "../theme";
 import type { Ride } from "../types";
-import { tr } from "../utils";
 import { Button, Card, Chip, RouteLine, Txt } from "./primitives";
 import { Avatar, PersonRow } from "./shared";
 import { shared } from "./sharedStyles";
 
 export function RideCard({
   ride,
-  rtl,
   onOpen,
 }: {
   ride: Ride;
-  rtl: boolean;
   onOpen: () => void;
 }) {
+  const { rtl, tr } = useLocale();
   return (
     <Card>
       <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-        <PersonRow rtl={rtl} avatar={<Avatar initials={ride.initials} />}>
+        <PersonRow avatar={<Avatar initials={ride.initials} />}>
           <Txt size={15} weight="700" rtl={rtl}>
             {ride.driver}
           </Txt>
           <Txt size={12} color={palette.muted} rtl={rtl}>
-            ★ {ride.rating} · {ride.trips} {tr(rtl, "rides", "رحلة")}
+            ★ {ride.rating} · {ride.trips} {tr("rides", "رحلة")}
           </Txt>
         </PersonRow>
         <Chip label={ride.co2} />
@@ -32,18 +31,18 @@ export function RideCard({
       <Txt size={12} weight="600" color={palette.muted} rtl={rtl}>
         {ride.time}
       </Txt>
-      <RouteLine from={ride.from} to={ride.to} rtl={rtl} />
+      <RouteLine from={ride.from} to={ride.to} />
       <View style={[styles.rideBottom, rtl && { flexDirection: "row-reverse" }]}>
         <View>
           <Txt size={23} weight="800" color={palette.green}>
             {ride.price} JOD
           </Txt>
           <Txt size={11} color={palette.muted} rtl={rtl}>
-            {tr(rtl, `Seats ${ride.seats}`, `المقاعد ${ride.seats}`)}
+            {tr(`Seats ${ride.seats}`, `المقاعد ${ride.seats}`)}
           </Txt>
         </View>
         <Button
-          title={tr(rtl, "View ride", "عرض الرحلة")}
+          title={tr("View ride", "عرض الرحلة")}
           compact
           onPress={onOpen}
         />

@@ -11,6 +11,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
 
 export function Txt({
@@ -105,11 +106,11 @@ export function Button({
 
 export function Field({
   label,
-  rtl = false,
   multiline = false,
   style,
   ...props
-}: TextInputProps & { label: string; rtl?: boolean }) {
+}: TextInputProps & { label: string }) {
+  const { rtl } = useLocale();
   return (
     <View style={styles.fieldWrap}>
       <Txt size={13} weight="600" color={palette.muted} rtl={rtl}>
@@ -176,13 +177,12 @@ export function SectionTitle({
   title,
   action,
   onAction,
-  rtl = false,
 }: {
   title: string;
   action?: string;
   onAction?: () => void;
-  rtl?: boolean;
 }) {
+  const { rtl } = useLocale();
   return (
     <View style={[styles.section, rtl && { flexDirection: "row-reverse" }]}>
       <Txt size={19} weight="700" rtl={rtl} style={{ flex: 1 }}>
@@ -202,12 +202,11 @@ export function SectionTitle({
 export function RouteLine({
   from,
   to,
-  rtl = false,
 }: {
   from: string;
   to: string;
-  rtl?: boolean;
 }) {
+  const { rtl } = useLocale();
   return (
     <View style={[styles.route, rtl && { flexDirection: "row-reverse" }]}>
       <View style={styles.routeDots}>
@@ -239,10 +238,8 @@ export function Notice({ children }: { children: React.ReactNode }) {
 
 export function PageScroll({
   children,
-  rtl = false,
 }: {
   children: React.ReactNode;
-  rtl?: boolean;
 }) {
   return (
     <ScrollView

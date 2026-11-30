@@ -1,22 +1,21 @@
 import React from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
 import type { IconName, ScreenId, TabTarget } from "../types";
-import { tr } from "../utils";
 import { Txt } from "./primitives";
 import { AppIcon } from "./shared";
 
 export function BottomTabs({
   current,
   driver,
-  rtl,
   onSelect,
 }: {
   current: ScreenId;
   driver: boolean;
-  rtl: boolean;
   onSelect: (target: TabTarget) => void;
 }) {
+  const { rtl, tr } = useLocale();
   const tabs: {
     id: TabTarget;
     label: string;
@@ -47,7 +46,7 @@ export function BottomTabs({
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={tr(rtl, tab.label, tab.labelAr)}
+            accessibilityLabel={tr(tab.label, tab.labelAr)}
             onPress={() => onSelect(tab.id)}
             style={[styles.tabItem, active && styles.tabItemActive]}
           >
@@ -61,7 +60,7 @@ export function BottomTabs({
               weight={active ? "700" : "500"}
               color={active ? palette.white : palette.muted}
             >
-              {tr(rtl, tab.label, tab.labelAr)}
+              {tr(tab.label, tab.labelAr)}
             </Txt>
           </Pressable>
         );

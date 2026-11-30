@@ -399,7 +399,6 @@ function AppContent() {
             keyboardType="phone-pad"
             value={phone}
             onChangeText={setPhone}
-            rtl={rtl}
             textContentType="telephoneNumber"
           />
           <Field
@@ -408,7 +407,6 @@ function AppContent() {
             secureTextEntry
             value={password}
             onChangeText={setPassword}
-            rtl={rtl}
             textContentType="password"
           />
           <Button title={tr("Login", "تسجيل الدخول")} onPress={login} />
@@ -429,7 +427,7 @@ function AppContent() {
             </Txt>
           </Pressable>
           <Notice>{tr("The real service locks sign-in for 10 minutes after five failed attempts; lock status requires the backend.", "يقفل النظام الفعلي تسجيل الدخول 10 دقائق بعد خمس محاولات فاشلة؛ حالة القفل تتطلب الخادم.")}</Notice>
-          <DemoBadge rtl={rtl} />
+          <DemoBadge />
         </View>
       ) : screen === "signup" ? (
         <View style={styles.authForm}>
@@ -438,7 +436,6 @@ function AppContent() {
             placeholder={tr("Your name", "اسمك")}
             value={fullName}
             onChangeText={setFullName}
-            rtl={rtl}
             autoComplete="name"
           />
           <Field
@@ -447,7 +444,6 @@ function AppContent() {
             keyboardType="phone-pad"
             value={phone}
             onChangeText={setPhone}
-            rtl={rtl}
           />
           <Field
             label={tr("Password", "كلمة المرور")}
@@ -455,7 +451,6 @@ function AppContent() {
             secureTextEntry
             value={password}
             onChangeText={setPassword}
-            rtl={rtl}
           />
           <Button
             title={tr("Continue", "متابعة")}
@@ -537,7 +532,6 @@ function AppContent() {
                 keyboardType="phone-pad"
                 value={phone}
                 onChangeText={setPhone}
-                rtl={rtl}
               />
               <Button
                 title={tr("Continue", "متابعة")}
@@ -560,7 +554,6 @@ function AppContent() {
                 secureTextEntry
                 value={newPassword}
                 onChangeText={setNewPassword}
-                rtl={rtl}
               />
               <Field
                 label={tr("Confirm new password", "تأكيد كلمة المرور الجديدة")}
@@ -568,7 +561,6 @@ function AppContent() {
                 secureTextEntry
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
-                rtl={rtl}
               />
               <Notice>{tr("Use 12+ characters with uppercase and lowercase letters, a number, and a symbol.", "استخدم 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.")}</Notice>
               <Button
@@ -602,7 +594,7 @@ function AppContent() {
   );
 
   const renderHome = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <View style={[styles.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
         <View style={{ flex: 1 }}>
           <Txt size={13} color={palette.muted} rtl={rtl}>
@@ -623,7 +615,7 @@ function AppContent() {
         </Pressable>
       </View>
       <WalletCard>
-        <InfoRow rtl={rtl}>
+        <InfoRow>
           <View style={{ flex: 1 }}>
             <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>
               {tr("AVAILABLE BALANCE", "الرصيد المتاح")}
@@ -643,17 +635,16 @@ function AppContent() {
           icon={<AppIcon name="add-circle-outline" color={palette.green} size={18} />}
         />
       </WalletCard>
-      <DemoBadge rtl={rtl} />
+      <DemoBadge />
       <SectionTitle
         title={tr("Booked rides", "الرحلات المحجوزة")}
         action={tr("View all", "عرض الكل")}
-        rtl={rtl}
         onAction={() => go("history")}
       />
       {sampleBookings.map((booking) => (
         <Card key={booking.driver}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-            <PersonRow rtl={rtl} avatar={<Avatar initials={getInitials(booking.driver)} />}>
+            <PersonRow avatar={<Avatar initials={getInitials(booking.driver)} />}>
               <Txt size={17} weight="700" rtl={rtl}>
                 {booking.driver}
               </Txt>
@@ -664,7 +655,7 @@ function AppContent() {
             <Chip label={booking.status === "Pending" ? tr("Pending", "قيد الانتظار") : tr("Booked", "محجوزة")} tone={booking.status === "Pending" ? "amber" : "green"} />
           </View>
           <Chip label={booking.co2} />
-          <RouteLine from={`${booking.time} · ${booking.from}`} to={booking.to} rtl={rtl} />
+          <RouteLine from={`${booking.time} · ${booking.from}`} to={booking.to} />
           <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
             <Button
               title={booking.status === "Pending" ? tr("Chat after acceptance", "المراسلة بعد القبول") : tr("Message driver", "مراسلة السائق")}
@@ -697,7 +688,7 @@ function AppContent() {
   );
 
   const renderRides = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <View>
         <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>
           {tr("Find a ride", "ابحث عن رحلة")}
@@ -712,14 +703,12 @@ function AppContent() {
           placeholder={tr("Where from?", "من أين؟")}
           value={pickup}
           onChangeText={setPickup}
-          rtl={rtl}
         />
         <Field
           label={tr("Drop-off location", "الوجهة")}
           placeholder={tr("Where to?", "إلى أين؟")}
           value={dropoff}
           onChangeText={setDropoff}
-          rtl={rtl}
         />
         <Button
           title={tr("Search rides", "ابحث عن رحلات")}
@@ -732,9 +721,9 @@ function AppContent() {
       </Card>
       {searchDone ? (
         <>
-          <SectionTitle title={tr("Matching rides", "الرحلات المطابقة")} rtl={rtl} />
+          <SectionTitle title={tr("Matching rides", "الرحلات المطابقة")} />
           {sampleRides.map((ride) => (
-            <RideCard key={ride.id} ride={ride} rtl={rtl} onOpen={() => openRide(ride)} />
+            <RideCard key={ride.id} ride={ride} onOpen={() => openRide(ride)} />
           ))}
         </>
       ) : (
@@ -754,10 +743,10 @@ function AppContent() {
   );
 
   const renderRideDetail = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <PersonRow rtl={rtl} avatar={<Avatar initials={selectedRide.initials} size={54} />}>
+          <PersonRow avatar={<Avatar initials={selectedRide.initials} size={54} />}>
             <Txt size={18} weight="800" rtl={rtl}>{selectedRide.driver}</Txt>
             <Txt size={13} color={palette.muted}>★ {selectedRide.rating} · {selectedRide.trips} {tr("rides", "رحلة")}</Txt>
           </PersonRow>
@@ -765,19 +754,18 @@ function AppContent() {
         </View>
         <View style={styles.softDivider} />
         <Txt size={13} weight="700" color={palette.muted} rtl={rtl}>{selectedRide.time}</Txt>
-        <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
-        <InfoRow rtl={rtl}>
+        <RouteLine from={selectedRide.from} to={selectedRide.to} />
+        <InfoRow>
           <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Available seats", "المقاعد المتاحة")}</Txt>
           <Txt size={14} weight="700">{selectedRide.seats}</Txt>
         </InfoRow>
-        <InfoRow rtl={rtl}>
+        <InfoRow>
           <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Estimated fare", "الأجرة التقديرية")}</Txt>
           <Txt size={17} weight="800" color={palette.green}>{selectedRide.price} JOD</Txt>
         </InfoRow>
           <View style={styles.softDivider} />
           <Txt size={14} weight="700" color={palette.teal} rtl={rtl}>{tr("Payment preference", "طريقة الدفع")}</Txt>
           <ChoiceChips
-            rtl={rtl}
             options={(["Wallet", "Cash"] as const).map((method) => ({
               value: method,
               label: tr(method, method === "Wallet" ? "المحفظة" : "نقداً"),
@@ -788,7 +776,7 @@ function AppContent() {
         <Notice>{tr("Fare and seat availability are example data, not a live quote.", "الأجرة والمقاعد بيانات تجريبية وليست عرضاً مباشراً.")}</Notice>
       </Card>
       <Card>
-        <SectionTitle title={tr("Before you request", "قبل إرسال الطلب")} rtl={rtl} />
+        <SectionTitle title={tr("Before you request", "قبل إرسال الطلب")} />
         <Txt size={13} color={palette.muted} rtl={rtl}>
           {tr("A real booking starts as Pending. The seat is reserved only after the driver accepts and the backend confirms the 1 JOD deposit.", "يبدأ الحجز الحقيقي بحالة قيد الانتظار. لا يُحجز المقعد إلا بعد قبول السائق وتأكيد الخادم لخصم 1 دينار.")}
         </Txt>
@@ -809,7 +797,7 @@ function AppContent() {
   );
 
   const renderBooking = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Card>
         <View style={styles.previewStatus}>
           <View style={styles.previewStatusIcon}><AppIcon name="time-outline" color={palette.warning} size={25} /></View>
@@ -818,12 +806,12 @@ function AppContent() {
             <Txt size={13} color={palette.muted} rtl={rtl}>{tr("No request was sent to a driver.", "لم يُرسل طلب إلى أي سائق.")}</Txt>
           </View>
         </View>
-        <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
-        <InfoRow rtl={rtl}>
+        <RouteLine from={selectedRide.from} to={selectedRide.to} />
+        <InfoRow>
           <Txt size={13} color={palette.muted}>{tr("Driver", "السائق")}</Txt>
           <Txt size={14} weight="700">{selectedRide.driver}</Txt>
         </InfoRow>
-        <InfoRow rtl={rtl}>
+        <InfoRow>
           <Txt size={13} color={palette.muted}>{tr("Payment preference", "طريقة الدفع")}</Txt>
           <Txt size={14} weight="700">{tr(`${paymentMethod} · preview`, paymentMethod === "Wallet" ? "المحفظة · معاينة" : "نقداً · معاينة")}</Txt>
         </InfoRow>
@@ -835,7 +823,7 @@ function AppContent() {
   );
 
   const renderMap = () => isDriver ? (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <View>
         <Txt size={23} weight="800" color={palette.teal} rtl={rtl}>{tr("Active ride", "الرحلة النشطة")}</Txt>
         <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Driver navigation preview", "معاينة تنقل السائق")}</Txt>
@@ -847,13 +835,13 @@ function AppContent() {
       <Notice>{tr("Illustrative map only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shared.", "خريطة توضيحية فقط. خدمات GPS وOSRM وOpenStreetMap غير متصلة؛ لا تتم مشاركة موقع مباشر.")}</Notice>
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <PersonRow rtl={rtl} avatar={<Avatar initials="SJ" tone="teal" />}>
+          <PersonRow avatar={<Avatar initials="SJ" tone="teal" />}>
             <Txt size={16} weight="800" rtl={rtl}>Sarah J.</Txt>
             <Txt size={12} color={palette.muted}>★ 4.9 · 6 km · sample</Txt>
           </PersonRow>
           <Chip label={tr("12 min", "12 دقيقة")} tone="teal" />
         </View>
-        <RouteLine from="Pickup · Downtown Station" to="Drop-off · 124 Central Park West" rtl={rtl} />
+        <RouteLine from="Pickup · Downtown Station" to="Drop-off · 124 Central Park West" />
         <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
           <Button title={tr("Message passenger", "مراسلة الراكب")} secondary tone="teal" compact onPress={() => go("chat")} />
           <Button title={tr("Preview finish", "معاينة الإنهاء")} tone="teal" compact onPress={() => previewAction("Finish-ride previewed; trip state not changed")} />
@@ -862,7 +850,7 @@ function AppContent() {
       </Card>
     </PageScroll>
   ) : (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <View>
         <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>{tr("Trip map", "خريطة الرحلة")}</Txt>
         <Txt size={14} color={palette.muted} rtl={rtl}>{tr("Live trip location", "موقع الرحلة المباشر")}</Txt>
@@ -873,8 +861,8 @@ function AppContent() {
       </MapPreview>
       <Notice>{tr("Illustrative route only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shown.", "مسار توضيحي فقط. GPS وOSRM وOpenStreetMap غير متصلة؛ لا يُعرض موقع مباشر.")}</Notice>
       <Card>
-        <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
-        <InfoRow rtl={rtl}>
+        <RouteLine from={selectedRide.from} to={selectedRide.to} />
+        <InfoRow>
           <Txt size={13} color={palette.muted}>{tr("Tracking status", "حالة التتبع")}</Txt>
           <Chip label={tr("Unavailable", "غير متاح")} tone="amber" />
         </InfoRow>
@@ -883,24 +871,22 @@ function AppContent() {
   );
 
   const renderWallet = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <WalletCard>
         <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
         <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
         <Button title={tr("Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
       </WalletCard>
       <Card>
-        <SectionTitle title={tr("Request a CliQ top-up", "طلب شحن عبر كليك")} rtl={rtl} />
+        <SectionTitle title={tr("Request a CliQ top-up", "طلب شحن عبر كليك")} />
         <Field
           label={tr("Amount (JOD)", "المبلغ (دينار)")}
           placeholder="10.00"
           keyboardType="decimal-pad"
           value={topUpAmount}
           onChangeText={setTopUpAmount}
-          rtl={rtl}
         />
         <UploadBox
-          rtl={rtl}
           onPress={() => {
             setEvidenceAdded(true);
             previewAction("Evidence attachment control previewed; no file was uploaded");
@@ -924,7 +910,7 @@ function AppContent() {
         />
         <Notice>{tr("CliQ top-ups require manual review in the real project; this demo does not submit evidence.", "تتطلب عمليات شحن كليك مراجعة يدوية في المشروع الفعلي؛ هذه المعاينة لا ترسل إثباتاً.")}</Notice>
       </Card>
-      <SectionTitle title={tr("Recent activity · sample", "النشاط الأخير · تجريبي")} rtl={rtl} />
+      <SectionTitle title={tr("Recent activity · sample", "النشاط الأخير · تجريبي")} />
       {sampleTransactions.map((transaction) => (
         <Card key={transaction.title} style={styles.transactionCard}>
           <View style={[styles.transactionIcon, { backgroundColor: transaction.amount.startsWith("+") ? palette.greenSoft : palette.surfaceSoft }]}>
@@ -941,7 +927,7 @@ function AppContent() {
   );
 
   const renderAlerts = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Notice>{tr("Notifications below are examples; push delivery is not connected.", "الإشعارات أدناه أمثلة؛ خدمة الإشعارات غير متصلة.")}</Notice>
       {sampleAlerts.map((item) => (
         <Card key={item.title} onPress={() => go(item.target)}>
@@ -959,76 +945,67 @@ function AppContent() {
   );
 
   const renderSettings = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <View>
         <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>{tr("Settings", "الإعدادات")}</Txt>
         <Txt size={14} color={palette.muted} rtl={rtl}>{tr("Account, language, and role", "الحساب واللغة والدور")}</Txt>
       </View>
       <Card onPress={() => go("profile")}>
-        <PersonRow rtl={rtl} avatar={<Avatar initials={getInitials(userName, 2)} size={52} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
+        <PersonRow avatar={<Avatar initials={getInitials(userName, 2)} size={52} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
           <Txt size={17} weight="800" rtl={rtl}>{userName}</Txt>
           <Txt size={13} color={palette.muted} rtl={rtl}>{phone || "+962 00 000 0000"}</Txt>
         </PersonRow>
       </Card>
-      <SectionTitle title={tr("Preferences", "التفضيلات")} rtl={rtl} />
+      <SectionTitle title={tr("Preferences", "التفضيلات")} />
       <SettingRow
-        rtl={rtl}
         icon="language-outline"
         title={tr("Language", "اللغة")}
         detail={rtl ? "العربية · RTL" : "English · LTR"}
         onPress={toggleLanguage}
       />
       <SettingRow
-        rtl={rtl}
         icon="swap-horizontal-outline"
         title={tr("Switch role", "تبديل الدور")}
         detail={isDriver ? tr("Driver preview", "معاينة السائق") : tr("Passenger preview", "معاينة الراكب")}
         onPress={toggleDriver}
       />
       <SettingRow
-        rtl={rtl}
         icon="car-sport-outline"
         title={tr("Apply to drive", "التقديم كسائق")}
         detail={tr("Vehicle and document details", "بيانات المركبة والوثائق")}
         onPress={() => go("driverApply")}
       />
       <SettingRow
-        rtl={rtl}
         icon="wallet-outline"
         title={tr("Wallet", "المحفظة")}
         detail={tr("Balance and activity", "الرصيد والنشاط")}
         onPress={() => go("wallet")}
       />
       <SettingRow
-        rtl={rtl}
         icon="time-outline"
         title={tr("Ride history", "سجل الرحلات")}
         detail={tr("Past bookings and offered rides", "الحجوزات والرحلات السابقة")}
         onPress={() => go("history")}
       />
       <SettingRow
-        rtl={rtl}
         icon="notifications-outline"
         title={tr("Notifications", "الإشعارات")}
         detail={tr("Example activity", "نشاط تجريبي")}
         onPress={() => go("alerts")}
       />
       <SettingRow
-        rtl={rtl}
         icon="location-outline"
         title={tr("Location services", "خدمات الموقع")}
         detail={tr("Permission requested only when needed", "يُطلب الإذن عند الحاجة فقط")}
         onPress={() => previewAction("Location permission has not been requested in this preview")}
       />
       <SettingRow
-        rtl={rtl}
         icon="lock-closed-outline"
         title={tr("Password & security", "كلمة المرور والأمان")}
         detail={tr("Password, sessions, and security", "كلمة المرور والجلسات والأمان")}
         onPress={() => go("security")}
       />
       <SettingRow
-        rtl={rtl}
         icon="help-circle-outline"
         title={tr("Help & support", "المساعدة والدعم")}
         detail={tr("Send a support request", "إرسال طلب دعم")}
@@ -1054,7 +1031,7 @@ function AppContent() {
   );
 
   const renderProfile = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Card>
         <View style={[styles.profilePhotoRow, rtl && { flexDirection: "row-reverse" }]}>
           <Avatar initials={getInitials(userName, 2)} size={66} />
@@ -1066,19 +1043,18 @@ function AppContent() {
             <Txt size={13} weight="700" color={palette.green}>{tr("Change", "تغيير")}</Txt>
           </Pressable>
         </View>
-        <Field label={tr("Full name", "الاسم الكامل")} value={userName} onChangeText={setUserName} rtl={rtl} />
-        <Field label={tr("Phone number", "رقم الهاتف")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" rtl={rtl} />
-        <Field label={tr("Email (optional)", "البريد الإلكتروني (اختياري)")} placeholder="name@example.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" rtl={rtl} />
+        <Field label={tr("Full name", "الاسم الكامل")} value={userName} onChangeText={setUserName} />
+        <Field label={tr("Phone number", "رقم الهاتف")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <Field label={tr("Email (optional)", "البريد الإلكتروني (اختياري)")} placeholder="name@example.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
         <Button title={tr("Preview profile update", "معاينة تحديث الملف")} onPress={() => previewAction("Profile update previewed; no account was changed")} />
       </Card>
     </PageScroll>
   );
 
   const renderSecurity = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Card>
         <SettingRow
-          rtl={rtl}
           icon="lock-closed-outline"
           title={tr("Change password", "تغيير كلمة المرور")}
           detail={tr("Use the password reset flow", "استخدم خطوات إعادة تعيين كلمة المرور")}
@@ -1106,7 +1082,6 @@ function AppContent() {
           </View>
         </Pressable>
         <SettingRow
-          rtl={rtl}
           icon="phone-portrait-outline"
           title={tr("Active sessions", "الجلسات النشطة")}
           detail={tr("Session details unavailable", "تفاصيل الجلسات غير متاحة")}
@@ -1118,12 +1093,11 @@ function AppContent() {
   );
 
   const renderSupport = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Notice>{tr("Support requests and attachments are not connected to a backend, so this preview will not create a ticket.", "طلبات الدعم والمرفقات غير متصلة بالخادم، لذلك لن تنشئ هذه المعاينة تذكرة.")}</Notice>
       <Card>
         <Txt size={17} weight="800" color={palette.teal} rtl={rtl}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
         <ChoiceChips
-          rtl={rtl}
           variant="chip"
           options={[
             ["Ride", "رحلة"],
@@ -1140,10 +1114,8 @@ function AppContent() {
           value={supportDescription}
           onChangeText={setSupportDescription}
           multiline
-          rtl={rtl}
         />
         <UploadBox
-          rtl={rtl}
           onPress={() => {
             setSupportEvidence(true);
             previewAction("Evidence control previewed; no attachment selected");
@@ -1170,9 +1142,9 @@ function AppContent() {
   );
 
   const renderHistory = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Notice>{tr("History is populated with fictional examples until a booking API is available.", "يعرض السجل أمثلة خيالية إلى حين توفر واجهة الحجوزات.")}</Notice>
-      <SectionTitle title={tr("Recent rides", "الرحلات الأخيرة")} rtl={rtl} />
+      <SectionTitle title={tr("Recent rides", "الرحلات الأخيرة")} />
       {sampleHistory.map((ride) => (
         <Card key={ride.driver + ride.date}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
@@ -1183,7 +1155,7 @@ function AppContent() {
             <Chip label={ride.status} tone={ride.status === "Completed" ? "green" : ride.status === "No-show" ? "amber" : "gray"} />
           </View>
           <Txt size={14} weight="600" rtl={rtl}>{ride.route}</Txt>
-          <InfoRow rtl={rtl}>
+          <InfoRow>
             <Txt size={12} color={palette.muted}>{tr("Fare shown", "الأجرة المعروضة")}</Txt>
             <Txt size={13} weight="700">{ride.amount}</Txt>
           </InfoRow>
@@ -1193,14 +1165,13 @@ function AppContent() {
   );
 
   const renderDriverApply = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Notice>{tr("Driver approval is handled by an administrator. This preview does not upload documents or submit an application.", "تتم الموافقة على السائق من قبل المسؤول. لا ترفع هذه المعاينة وثائق ولا ترسل طلباً.")}</Notice>
       <Card>
         <Txt size={18} weight="800" color={palette.teal} rtl={rtl}>{tr("Vehicle details", "بيانات المركبة")}</Txt>
-        <Field label={tr("Vehicle make and model", "الشركة والطراز")} placeholder={tr("e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} rtl={rtl} />
-        <Field label={tr("Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" rtl={rtl} />
+        <Field label={tr("Vehicle make and model", "الشركة والطراز")} placeholder={tr("e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} />
+        <Field label={tr("Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" />
         <ChoiceChips
-          rtl={rtl}
           radio={false}
           options={(["Electric", "Hybrid"] as const).map((type) => ({
             value: type,
@@ -1215,7 +1186,6 @@ function AppContent() {
         {["Driving licence", "Vehicle licence"].map((document) => (
           <UploadBox
             key={document}
-            rtl={rtl}
             onPress={() => {
               setDocumentCount((count) => Math.min(count + 1, REQUIRED_DOCUMENT_COUNT));
               previewAction(`${document} picker shown; no image uploaded`);
@@ -1259,7 +1229,7 @@ function AppContent() {
   );
 
   const renderDriverHome = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <View style={[styles.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
         <View style={{ flex: 1 }}>
           <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Driver preview", "معاينة السائق")}</Txt>
@@ -1271,7 +1241,7 @@ function AppContent() {
       </View>
       <WalletCard tone="teal">
         <Txt size={12} weight="600" color="#CDECE5" rtl={rtl}>{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
-        <InfoRow rtl={rtl}>
+        <InfoRow>
           <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
           <AppIcon name="wallet-outline" color="#CDECE5" size={24} />
         </InfoRow>
@@ -1292,14 +1262,14 @@ function AppContent() {
         />
         <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Set up a scheduled route and review it before publishing.", "جهّز مساراً مجدولاً وراجعه قبل النشر.")}</Txt>
       </Card>
-      <SectionTitle title={tr("My rides", "رحلاتي")} action={tr("Manage requests", "إدارة الطلبات")} rtl={rtl} onAction={() => tabTo("requests")} />
+      <SectionTitle title={tr("My rides", "رحلاتي")} action={tr("Manage requests", "إدارة الطلبات")} onAction={() => tabTo("requests")} />
       <Card style={styles.driverRideCard}>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
           <Chip label={tr(ridePublishedLocally ? "Local preview" : "Active · sample", ridePublishedLocally ? "معاينة محلية" : "نشطة · مثال")} tone="teal" />
           <Txt size={13} weight="700" color={palette.teal}>45.00 JOD</Txt>
         </View>
-        <RouteLine from="Downtown Station" to="Northtown Mall" rtl={rtl} />
-        <InfoRow rtl={rtl}>
+        <RouteLine from="Downtown Station" to="Northtown Mall" />
+        <InfoRow>
           <Txt size={12} color={palette.muted}>{tr("3 seats available · Today, 2:30 PM", "3 مقاعد متاحة · اليوم، 2:30 م")}</Txt>
           <Button title={tr("Manage", "إدارة")} compact secondary tone="teal" onPress={() => tabTo("requests")} />
         </InfoRow>
@@ -1317,17 +1287,17 @@ function AppContent() {
   );
 
   const renderOfferRide = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Notice>{tr("Route, fare, and seat rules must be confirmed by the API. Publishing is disabled in this preview.", "يجب تأكيد المسار والأجرة والمقاعد من الواجهة الخلفية. النشر غير متاح في هذه المعاينة.")}</Notice>
       <Card>
-        <Field label={tr("Start location", "موقع الانطلاق")} placeholder={tr("Enter a location", "أدخل موقعاً")} value={rideFrom} onChangeText={setRideFrom} rtl={rtl} />
-        <Field label={tr("Destination", "الوجهة")} placeholder={tr("Enter a destination", "أدخل الوجهة")} value={rideTo} onChangeText={setRideTo} rtl={rtl} />
+        <Field label={tr("Start location", "موقع الانطلاق")} placeholder={tr("Enter a location", "أدخل موقعاً")} value={rideFrom} onChangeText={setRideFrom} />
+        <Field label={tr("Destination", "الوجهة")} placeholder={tr("Enter a destination", "أدخل الوجهة")} value={rideTo} onChangeText={setRideTo} />
         <View style={[styles.formRow, rtl && { flexDirection: "row-reverse" }]}>
           <View style={{ flex: 1 }}>
-            <Field label={tr("Departure", "المغادرة")} placeholder="Today · 2:30 PM" value={departure} onChangeText={setDeparture} rtl={rtl} />
+            <Field label={tr("Departure", "المغادرة")} placeholder="Today · 2:30 PM" value={departure} onChangeText={setDeparture} />
           </View>
           <View style={{ width: 104 }}>
-            <Field label={tr("Seats", "المقاعد")} placeholder="3" value={seatCount} onChangeText={setSeatCount} keyboardType="number-pad" rtl={rtl} />
+            <Field label={tr("Seats", "المقاعد")} placeholder="3" value={seatCount} onChangeText={setSeatCount} keyboardType="number-pad" />
           </View>
         </View>
         <Button title={tr("Add a stop (optional)", "إضافة محطة (اختياري)")} secondary tone="teal" onPress={() => previewAction("Optional stop control shown; route service not connected")} />
@@ -1358,11 +1328,11 @@ function AppContent() {
   );
 
   const renderRequests = () => (
-    <PageScroll rtl={rtl}>
+    <PageScroll>
       <Notice>{tr("Requests shown are fictional. Accept/reject actions do not change a ride.", "الطلبات المعروضة خيالية. إجراءات القبول والرفض لا تغيّر الرحلة.")}</Notice>
       {sampleRideRequests.map((request) => (
         <Card key={request.name}>
-          <PersonRow rtl={rtl} avatar={<Avatar initials={request.initials} tone="teal" />} trailing={<Chip label={tr("Pending", "قيد الانتظار")} tone="amber" />}>
+          <PersonRow avatar={<Avatar initials={request.initials} tone="teal" />} trailing={<Chip label={tr("Pending", "قيد الانتظار")} tone="amber" />}>
             <Txt size={15} weight="700" rtl={rtl}>{request.name}</Txt>
             <Txt size={12} color={palette.muted}>★ {request.rating} · {request.trips}</Txt>
           </PersonRow>
@@ -1495,7 +1465,7 @@ function AppContent() {
         ) : null}
         <View style={styles.content}>{renderPage()}</View>
         {showTabs ? (
-          <BottomTabs current={screen} driver={isDriver} rtl={rtl} onSelect={tabTo} />
+          <BottomTabs current={screen} driver={isDriver} onSelect={tabTo} />
         ) : null}
       </KeyboardAvoidingView>
       {showLogoutConfirm ? (
