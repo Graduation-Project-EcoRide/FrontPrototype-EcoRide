@@ -114,7 +114,17 @@ export function PersonRow({
     </View>
   );
 }
+/** A label and a value (or control) on one row, spaced apart. Owns the row flip; children stay at the call site. */
+export function InfoRow({ rtl, children }: { rtl: boolean; children: React.ReactNode }) {
+  return <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>{children}</View>;
+}
 const styles = StyleSheet.create({
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
   person: {
     flexDirection: "row",
     alignItems: "center",

@@ -24,7 +24,7 @@ import {
 } from "./src/components/primitives";
 import { BottomTabs } from "./src/components/BottomTabs";
 import { RideCard } from "./src/components/RideCard";
-import { AppIcon, Avatar, BrandMark, DemoBadge, PersonRow, SettingRow } from "./src/components/shared";
+import { AppIcon, Avatar, BrandMark, DemoBadge, InfoRow, PersonRow, SettingRow } from "./src/components/shared";
 import { shared } from "./src/components/sharedStyles";
 import {
   authScreens,
@@ -746,14 +746,14 @@ export default function App() {
         <View style={styles.softDivider} />
         <Txt size={13} weight="700" color={palette.muted} rtl={rtl}>{selectedRide.time}</Txt>
         <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
-        <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+        <InfoRow rtl={rtl}>
           <Txt size={13} color={palette.muted} rtl={rtl}>{tr(rtl, "Available seats", "المقاعد المتاحة")}</Txt>
           <Txt size={14} weight="700">{selectedRide.seats}</Txt>
-        </View>
-        <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+        </InfoRow>
+        <InfoRow rtl={rtl}>
           <Txt size={13} color={palette.muted} rtl={rtl}>{tr(rtl, "Estimated fare", "الأجرة التقديرية")}</Txt>
           <Txt size={17} weight="800" color={palette.green}>{selectedRide.price} JOD</Txt>
-        </View>
+        </InfoRow>
           <View style={styles.softDivider} />
           <Txt size={14} weight="700" color={palette.teal} rtl={rtl}>{tr(rtl, "Payment preference", "طريقة الدفع")}</Txt>
           <View style={[styles.choiceRow, rtl && { flexDirection: "row-reverse" }]}>
@@ -805,14 +805,14 @@ export default function App() {
           </View>
         </View>
         <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
-        <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+        <InfoRow rtl={rtl}>
           <Txt size={13} color={palette.muted}>{tr(rtl, "Driver", "السائق")}</Txt>
           <Txt size={14} weight="700">{selectedRide.driver}</Txt>
-        </View>
-        <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+        </InfoRow>
+        <InfoRow rtl={rtl}>
           <Txt size={13} color={palette.muted}>{tr(rtl, "Payment preference", "طريقة الدفع")}</Txt>
           <Txt size={14} weight="700">{tr(rtl, `${paymentMethod} · preview`, paymentMethod === "Wallet" ? "المحفظة · معاينة" : "نقداً · معاينة")}</Txt>
-        </View>
+        </InfoRow>
         <Notice>{integrationStatus.message}</Notice>
       </Card>
       <Button title={tr(rtl, "Open wallet", "فتح المحفظة")} secondary onPress={() => go("wallet")} />
@@ -882,10 +882,10 @@ export default function App() {
       <Notice>{tr(rtl, "Illustrative route only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shown.", "مسار توضيحي فقط. GPS وOSRM وOpenStreetMap غير متصلة؛ لا يُعرض موقع مباشر.")}</Notice>
       <Card>
         <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
-        <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+        <InfoRow rtl={rtl}>
           <Txt size={13} color={palette.muted}>{tr(rtl, "Tracking status", "حالة التتبع")}</Txt>
           <Chip label={tr(rtl, "Unavailable", "غير متاح")} tone="amber" />
-        </View>
+        </InfoRow>
       </Card>
     </PageScroll>
   );
@@ -1201,10 +1201,10 @@ export default function App() {
             <Chip label={ride.status} tone={ride.status === "Completed" ? "green" : ride.status === "No-show" ? "amber" : "gray"} />
           </View>
           <Txt size={14} weight="600" rtl={rtl}>{ride.route}</Txt>
-          <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+          <InfoRow rtl={rtl}>
             <Txt size={12} color={palette.muted}>{tr(rtl, "Fare shown", "الأجرة المعروضة")}</Txt>
             <Txt size={13} weight="700">{ride.amount}</Txt>
-          </View>
+          </InfoRow>
         </Card>
       ))}
     </PageScroll>
@@ -1321,10 +1321,10 @@ export default function App() {
           <Txt size={13} weight="700" color={palette.teal}>45.00 JOD</Txt>
         </View>
         <RouteLine from="Downtown Station" to="Northtown Mall" rtl={rtl} />
-        <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>
+        <InfoRow rtl={rtl}>
           <Txt size={12} color={palette.muted}>{tr(rtl, "3 seats available · Today, 2:30 PM", "3 مقاعد متاحة · اليوم، 2:30 م")}</Txt>
           <Button title={tr(rtl, "Manage", "إدارة")} compact secondary tone="teal" onPress={() => tabTo("requests")} />
-        </View>
+        </InfoRow>
         <Button title={tr(rtl, "Preview start ride", "معاينة بدء الرحلة")} compact tone="teal" onPress={() => previewAction("Start-ride action previewed; trip state not changed")} />
       </Card>
       <Button
@@ -1717,12 +1717,6 @@ const styles = StyleSheet.create({
   softDivider: {
     height: 1,
     backgroundColor: palette.line,
-  },
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
   },
   previewStatus: {
     flexDirection: "row",
