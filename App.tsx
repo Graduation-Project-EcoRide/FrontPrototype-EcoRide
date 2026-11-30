@@ -24,7 +24,17 @@ import {
 } from "./src/components/primitives";
 import { BottomTabs } from "./src/components/BottomTabs";
 import { RideCard } from "./src/components/RideCard";
-import { AppIcon, Avatar, BrandMark, DemoBadge, InfoRow, PersonRow, SettingRow } from "./src/components/shared";
+import {
+  AppIcon,
+  Avatar,
+  BrandMark,
+  ChoiceChips,
+  DemoBadge,
+  InfoRow,
+  PersonRow,
+  SettingRow,
+  UploadBox,
+} from "./src/components/shared";
 import { shared } from "./src/components/sharedStyles";
 import {
   authScreens,
@@ -756,21 +766,15 @@ export default function App() {
         </InfoRow>
           <View style={styles.softDivider} />
           <Txt size={14} weight="700" color={palette.teal} rtl={rtl}>{tr(rtl, "Payment preference", "طريقة الدفع")}</Txt>
-          <View style={[styles.choiceRow, rtl && { flexDirection: "row-reverse" }]}>
-            {(["Wallet", "Cash"] as const).map((method) => (
-              <Pressable
-                key={method}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: paymentMethod === method }}
-                onPress={() => setPaymentMethod(method)}
-                style={[styles.choice, paymentMethod === method && styles.choiceActive]}
-              >
-                <Txt size={13} weight="700" color={paymentMethod === method ? palette.white : palette.teal}>
-                  {tr(rtl, method, method === "Wallet" ? "المحفظة" : "نقداً")}
-                </Txt>
-              </Pressable>
-            ))}
-          </View>
+          <ChoiceChips
+            rtl={rtl}
+            options={(["Wallet", "Cash"] as const).map((method) => ({
+              value: method,
+              label: tr(rtl, method, method === "Wallet" ? "المحفظة" : "نقداً"),
+            }))}
+            value={paymentMethod}
+            onSelect={setPaymentMethod}
+          />
         <Notice>{tr(rtl, "Fare and seat availability are example data, not a live quote.", "الأجرة والمقاعد بيانات تجريبية وليست عرضاً مباشراً.")}</Notice>
       </Card>
       <Card>
@@ -907,20 +911,19 @@ export default function App() {
           onChangeText={setTopUpAmount}
           rtl={rtl}
         />
-        <Pressable
-          accessibilityRole="button"
+        <UploadBox
+          rtl={rtl}
           onPress={() => {
             setEvidenceAdded(true);
             previewAction("Evidence attachment control previewed; no file was uploaded");
           }}
-          style={[styles.uploadBox, rtl && { flexDirection: "row-reverse" }]}
         >
           <AppIcon name="cloud-upload-outline" color={palette.green} size={23} />
           <View style={{ flex: 1 }}>
             <Txt size={14} weight="700" rtl={rtl}>{evidenceAdded ? tr(rtl, "Evidence control previewed", "تمت معاينة إرفاق الإثبات") : tr(rtl, "Add transfer evidence", "إضافة إثبات التحويل")}</Txt>
             <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, "File upload is not connected", "رفع الملفات غير متصل")}</Txt>
           </View>
-        </Pressable>
+        </UploadBox>
         <Button
           title={tr(rtl, "Preview top-up request", "معاينة طلب الشحن")}
           onPress={() => {
@@ -1131,26 +1134,18 @@ export default function App() {
       <Notice>{tr(rtl, "Support requests and attachments are not connected to a backend, so this preview will not create a ticket.", "طلبات الدعم والمرفقات غير متصلة بالخادم، لذلك لن تنشئ هذه المعاينة تذكرة.")}</Notice>
       <Card>
         <Txt size={17} weight="800" color={palette.teal} rtl={rtl}>{tr(rtl, "What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
-        <View style={[styles.categoryWrap, rtl && { flexDirection: "row-reverse" }]}>
-          {[
+        <ChoiceChips
+          rtl={rtl}
+          variant="chip"
+          options={[
             ["Ride", "رحلة"],
             ["Payment", "دفع"],
             ["Account", "حساب"],
             ["Safety", "السلامة"],
-          ].map(([category, categoryAr]) => (
-            <Pressable
-              key={category}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: supportCategory === category }}
-              onPress={() => setSupportCategory(category)}
-              style={[styles.categoryChip, supportCategory === category && styles.categoryChipActive]}
-            >
-              <Txt size={12} weight="700" color={supportCategory === category ? palette.white : palette.teal}>
-                {tr(rtl, category, categoryAr)}
-              </Txt>
-            </Pressable>
-          ))}
-        </View>
+          ].map(([category, categoryAr]) => ({ value: category, label: tr(rtl, category, categoryAr) }))}
+          value={supportCategory}
+          onSelect={setSupportCategory}
+        />
         <Field
           label={tr(rtl, "Describe the issue", "صف المشكلة")}
           placeholder={tr(rtl, "Tell us what happened…", "أخبرنا بما حدث…")}
@@ -1159,20 +1154,19 @@ export default function App() {
           multiline
           rtl={rtl}
         />
-        <Pressable
-          accessibilityRole="button"
+        <UploadBox
+          rtl={rtl}
           onPress={() => {
             setSupportEvidence(true);
             previewAction("Evidence control previewed; no attachment selected");
           }}
-          style={[styles.uploadBox, rtl && { flexDirection: "row-reverse" }]}
         >
           <AppIcon name="attach-outline" color={palette.teal} size={21} />
           <View style={{ flex: 1 }}>
             <Txt size={13} weight="700" rtl={rtl}>{supportEvidence ? tr(rtl, "Attachment control previewed", "تمت معاينة حقل المرفق") : tr(rtl, "Add evidence (optional)", "إضافة إثبات (اختياري)")}</Txt>
             <Txt size={11} color={palette.muted} rtl={rtl}>{tr(rtl, "File picker is not connected", "اختيار الملفات غير متصل")}</Txt>
           </View>
-        </Pressable>
+        </UploadBox>
         <Button
           title={tr(rtl, "Preview support request", "معاينة طلب الدعم")}
           onPress={() => {
@@ -1217,31 +1211,27 @@ export default function App() {
         <Txt size={18} weight="800" color={palette.teal} rtl={rtl}>{tr(rtl, "Vehicle details", "بيانات المركبة")}</Txt>
         <Field label={tr(rtl, "Vehicle make and model", "الشركة والطراز")} placeholder={tr(rtl, "e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} rtl={rtl} />
         <Field label={tr(rtl, "Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" rtl={rtl} />
-        <View style={[styles.choiceRow, rtl && { flexDirection: "row-reverse" }]}>
-          {(["Electric", "Hybrid"] as const).map((type) => (
-            <Pressable
-              key={type}
-              onPress={() => setVehicleType(type)}
-              style={[styles.choice, vehicleType === type && styles.choiceActive]}
-            >
-              <Txt size={13} weight="700" color={vehicleType === type ? palette.white : palette.teal}>
-                {tr(rtl, type, type === "Electric" ? "كهربائية" : "هجينة")}
-              </Txt>
-            </Pressable>
-          ))}
-        </View>
+        <ChoiceChips
+          rtl={rtl}
+          radio={false}
+          options={(["Electric", "Hybrid"] as const).map((type) => ({
+            value: type,
+            label: tr(rtl, type, type === "Electric" ? "كهربائية" : "هجينة"),
+          }))}
+          value={vehicleType}
+          onSelect={setVehicleType}
+        />
       </Card>
       <Card>
         <Txt size={18} weight="800" color={palette.teal} rtl={rtl}>{tr(rtl, "Required documents", "الوثائق المطلوبة")}</Txt>
         {["Driving licence", "Vehicle licence"].map((document) => (
-          <Pressable
+          <UploadBox
             key={document}
-            accessibilityRole="button"
+            rtl={rtl}
             onPress={() => {
               setDocumentCount((count) => Math.min(count + 1, REQUIRED_DOCUMENT_COUNT));
               previewAction(`${document} picker shown; no image uploaded`);
             }}
-            style={[styles.uploadBox, rtl && { flexDirection: "row-reverse" }]}
           >
             <AppIcon name="document-text-outline" color={palette.teal} size={22} />
             <View style={{ flex: 1 }}>
@@ -1249,7 +1239,7 @@ export default function App() {
               <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, "Tap to preview selection", "اضغط لمعاينة الاختيار")}</Txt>
             </View>
             <AppIcon name="add-circle-outline" color={palette.teal} size={20} />
-          </Pressable>
+          </UploadBox>
         ))}
         <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, `${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
       </Card>
@@ -1874,54 +1864,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  uploadBox: {
-    minHeight: 66,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "#AFC7B3",
-    backgroundColor: "#F9FCF9",
-  },
-  choiceRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  choice: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: palette.teal,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: palette.white,
-  },
-  choiceActive: {
-    backgroundColor: palette.teal,
-  },
-  categoryWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  categoryChip: {
-    minHeight: 36,
-    paddingHorizontal: 13,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: "#9AB8A8",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: palette.white,
-  },
-  categoryChipActive: {
-    backgroundColor: palette.teal,
-    borderColor: palette.teal,
   },
   termsRow: {
     minHeight: 52,
