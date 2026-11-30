@@ -2,7 +2,7 @@
 
 Issues found during the audit and Phases 0–1 that are intentionally **not fixed yet**. Each entry has a target phase and a priority. Update the status here when an issue is fixed or the plan changes.
 
-- Line numbers refer to the code at commit `27895fe` (branch `performance-refactoring`) and will drift as files are split in Phase 2. Test IDs refer to `__tests__/smoke/` and `docs/SMOKE_TEST_CHECKLIST.md`.
+- Line numbers were taken at commit `27895fe` unless an entry says otherwise, and will drift as files change and are split in Phase 2. Test IDs refer to `__tests__/smoke/` and `docs/SMOKE_TEST_CHECKLIST.md`.
 - **Priority:** High = wrong behavior users can hit, or a decision other work depends on. Medium = real defect or risk with a workaround or limited reach. Low = tidiness or minor.
 - Anything that changes visible UI or business logic needs Amr's explicit approval before it is fixed.
 
@@ -12,8 +12,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render | Phase 2F | Low |
-| DI-05 | RTL double flip (**pending Amr's I1–I10 device results**) | Decide after I1–I10; fix in Phase 2D if confirmed | High (pending) |
-| DI-06 | 33 `Txt` usages without `rtl` | Phase 2D | Medium |
+| DI-05 | RTL double flip, **confirmed on iOS device** (I3, I4, I5, I8); Android unverified | Phase 2D | High |
+| DI-06 | 33 `Txt` usages without `rtl` (**confirmed on iOS device**, I9) | Phase 2D | Medium |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal` | Phase 2C | Medium |
 | DI-09 | Requests screen highlights no tab | Phase 2F | Low |
@@ -25,6 +25,10 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-15 | `expo` is one minor version behind SDK 58 expectation | Phase 6 (separate step) | Low |
 | DI-16 | TypeScript strictness gaps | Phase 5 | Low |
 | DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 2C | Low |
+| DI-18 | Auth header misaligned in Arabic (I6): `alignItems: flex-end` inside a `direction: rtl` container | Phase 2D (with DI-05) | High |
+| DI-19 | Chat bubbles in Arabic (I10): corner "tails" and sender label not mirrored; exact failure needs Amr's confirmation | Phase 2D (after confirmation) | Medium |
+| DI-20 | Android device run of the manual checklist (sections I and J) not done | Phase 3 | Medium |
+| DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
 
 ---
 
@@ -57,17 +61,23 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Target phase:** Phase 2F, replaced by a `useAndroidBack` hook with a single subscription. B, G and H2 tests must stay green.
 - **Priority:** Low.
 
-## DI-05: RTL double flip: pending Amr's I1–I10 device results
+## DI-05: RTL double flip: confirmed on iOS device (Android unverified)
 
-- **Description:** In Arabic, scroll content gets `direction: "rtl"` (which mirrors rows by itself) **and** rows also get a manual `flexDirection: "row-reverse"`, which would mirror them back. Style-prop evidence shows both are present on the Home greeting row, a Settings row, and the auth header, while the header and tab bar have only the manual flip. **Whether it renders wrong is unverified**; only a device can show that.
-- **Evidence:** `App.tsx:482` and `src/components.tsx:251` (`direction: "rtl"`); about 45 `row-reverse` expressions in `App.tsx`; tests `I-evidence-1` to `I-evidence-6` in `__tests__/smoke/I_rtl_evidence.test.tsx` (evidence only, not a visual check); manual items I1–I10.
-- **Target phase:** decide as soon as Amr sends I1–I10 (before Phase 2C/2D design). If confirmed, fix in Phase 2D together with the language context and a single RTL mechanism; if not, close this entry.
-- **Priority:** High (pending the device results).
+- **Status:** **confirmed on an iOS device** (Amr, 2026-11-30). Device: iPhone 14, iOS 26.7.3, run via Expo Go, phone language unchanged, Arabic via the in-app toggle. **Android RTL is still unverified on a device**; the Jest suite uses the Android preset but cannot judge layout, so Android may differ (DI-20).
+- **Description:** In Arabic, scroll content gets `direction: "rtl"` (which mirrors rows by itself) **and** rows also get a manual `flexDirection: "row-reverse"`, which mirrors them back. The app shell (header and tab bar) sits outside the scroll area, has no `direction: "rtl"`, and flips correctly once.
+- **Device evidence:**
+  - Failing: **I3** (Home greeting row), **I4** (ride card), **I5** (Settings row), **I8** (info and button rows in ride details and booking), all row layouts inside scroll content. The auth header (**I6**) fails too, by a related mechanism (DI-18).
+  - Passing: **I1** (header: back arrow right, bell left), **I2** (tab bar: Home rightmost), **I7** (form text right-aligned; it does not depend on row direction).
+  - Matches the style-prop evidence: header and tab bar have `row-reverse` and no `direction: "rtl"`; Home greeting row and Settings row have both.
+  - Related, tracked separately: **I9** (DI-06), **I10** (DI-19).
+- **Code evidence:** `App.tsx:494` and `src/components.tsx:251` (`direction: "rtl"`); 45 `row-reverse` expressions in `App.tsx`; tests `I-evidence-1` to `I-evidence-6` in `__tests__/smoke/I_rtl_evidence.test.tsx` (evidence only, not a visual check).
+- **Target phase:** Phase 2D, together with the language context and a single RTL mechanism (decision: remove either the container `direction: "rtl"` or the manual `row-reverse` flips, never both). Needs Amr's approval, because it changes visible layout in Arabic. The `I-evidence` tests pin today's state and must be updated with the fix.
+- **Priority:** High.
 
 ## DI-06: 33 `Txt` usages without the `rtl` prop
 
 - **Description:** Many `Txt` elements (names, ratings, some Arabic lines) omit `rtl`, so Arabic text can be left-aligned inside a right-to-left layout (for example the Home booking rating line and the driver ride line). This also changes visible alignment when fixed, so it needs approval.
-- **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33; checklist item I9 (manual).
+- **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33. **Confirmed on iOS device: I9 failed** (Arabic text left-aligned; Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). Android unverified (DI-20).
 - **Target phase:** Phase 2D. Making `Txt` read language from a context fixes the whole class at once, and avoids touching 33 call sites twice.
 - **Priority:** Medium.
 
@@ -148,3 +158,38 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** values and counts (App.tsx unless noted): `#E7F5EA`×2, `#CDECE5`×2, `#98A39A`×2 (one in `components.tsx`), `#E6ECE6`×2 (one in `components.tsx`), and once each: `#F9FCF9`, `#F1F7F5`, `#F0C9C4`, `#E8F1E8`, `#E5EAE5`, `#E47A52`, `#E1F5E4`, `#D9E8D7`, `#D4DCD5`, `#BFCFC2`, `#B9EBC2`, `#AFC7B3`, `#A8E2B6`, `#9AB8A8`, `#94A69A`, `#6A9F6E`, `#426349`; in `src/components.tsx` only: `#EEF7EF`, `#D9ECDC`, `#9BB8A2`, `#315B3B`, `#0B3D2E`. `rgba(255,255,255,0.5)`, `rgba(255,255,255,0.65)` and `rgba(0, 0, 0, 0.45)` in `App.tsx`.
 - **Target phase:** Phase 2C.
 - **Priority:** Low.
+
+## DI-18: Auth header misaligned in Arabic (checklist I6)
+
+- **Description:** On sign up, OTP and forgot-password in Arabic, the title and back arrow are not on the right. Suspected cause: the auth scroll content has `direction: "rtl"`, and the header additionally gets `alignItems: "flex-end"`. In a column, `flex-end` is the cross-axis end; under `direction: "rtl"` the cross-axis end resolves to the **left**, so the manual alignment cancels the automatic mirroring. This is the same double-mirroring family as DI-05, but a different property (`alignItems`, not `row-reverse`), so it is listed separately. Suspected, not proven; iOS only so far.
+- **Evidence:** device result **I6: F** (Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). `App.tsx:494` (`direction: "rtl"` on the auth scroll content) and `App.tsx:505` (`rtl && { alignItems: "flex-end" }` on the auth header); test `I-evidence-5` (both style props present). Android unverified (DI-20).
+- **Target phase:** Phase 2D, fixed in the same change as DI-05 (one RTL mechanism). Needs Amr's approval (visible layout change).
+- **Priority:** High.
+
+## DI-19: Chat bubbles in Arabic (checklist I10)
+
+- **Description:** Device result **I10: F**. This is **not** the double flip: the chat screen is not inside a `direction: "rtl"` container (verified on the real element tree: no ancestor of a bubble has `direction`). Suspected causes, from the code and the element tree in Arabic:
+  1. **Corner "tails" are not mirrored.** The bubble side is mirrored by `alignSelf`, but the tail corners are hardcoded: "mine" keeps `borderBottomRightRadius: 5` while sitting on the left, and "other" keeps `borderBottomLeftRadius: 5` while sitting on the right, so the tails are on the wrong sides.
+  2. **Sender label** ("Sam K.") is a `Txt` without `rtl`, so it is left-aligned (`textAlign: "left"`) while the message text in the same bubble is right-aligned (DI-06 family).
+  3. **Unconfirmed expectation:** the checklist expects "mine on the left, others on the right" in Arabic, which is what the code does. If the device showed something else, or if the expectation itself is wrong (some chat apps keep "mine" on the right in RTL), the cause is different. **Amr to confirm what exactly looked wrong** (bubble side, tail corner, label alignment, or something else) before this is fixed.
+- **Evidence:** device result I10: F (Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). `App.tsx:1593`-`1594` (bubble `alignSelf` override and sender label), `App.tsx:2270`-`2280` (`chatBubbleMine`/`chatBubbleOther` with `borderBottomRightRadius`/`borderBottomLeftRadius`). Element tree in Arabic (temporary debug test, removed): other bubble `alignSelf: flex-end` with `borderBottomLeftRadius: 5`; mine bubble `alignSelf: flex-start` with `borderBottomRightRadius: 5`; sender label `textAlign: left`; no ancestor with `direction`. Android unverified (DI-20).
+- **Target phase:** Phase 2D (after Amr confirms the symptom), with the other RTL fixes. Needs Amr's approval (visible change).
+- **Priority:** Medium.
+
+## DI-20: Android device run of the manual checklist not done
+
+- **Description:** Sections I (RTL layout) and J (cold start, background, keyboard) were run on **iOS only** (iPhone 14, iOS 26.7.3, Expo Go; all of J passed). The automated Jest suite uses the Android preset but is a simulation and cannot judge layout, startup or keyboard behavior. **Android RTL is still unverified on a device**, and RTL layout can differ between platforms.
+- **Evidence:** Amr's device results (2026-11-30); the Jest suite's `I-evidence-*` tests only record style props.
+- **Target phase:** Phase 3 (runtime testing), and again after the Phase 2D RTL fix, since that change affects layout on both platforms.
+- **Priority:** Medium.
+
+## DI-21: Input-rule gaps pinned by the K characterization tests
+
+- **Description:** While writing the boundary tests (2B-1) I found four behaviors that look like gaps. They are **pinned as they are today**, so Phase 2B changes none of them; whether to change them is a business-logic decision.
+  1. **Top-up amount is not checked as a number.** Any non-blank text (for example "abc") passes once evidence is added.
+  2. **Seats are not validated** when previewing a ride. Any text, including "abc", is accepted.
+  3. **The same document can be tapped twice** in Driver apply and the counter reaches 2/2, because each tap adds one up to a maximum of two without tracking which document it was.
+  4. **The login password is not trimmed**, so a password of 6 spaces is accepted (phone numbers and names are trimmed).
+- **Evidence:** tests `K9` (top-up), `K10` (seats), `K12` (repeated document tap) and `K1e` (login spaces) in `__tests__/smoke/K_validation_boundaries.test.tsx`; code: `topUpAmount.trim() || !evidenceAdded` check, `setDocumentCount((count) => Math.min(count + 1, 2))`, and the `login()` password check in `App.tsx`.
+- **Target phase:** Phase 3, with Amr's approval for each (they change what input is accepted). When one is fixed, its K test must be updated in the same change.
+- **Priority:** Medium.
