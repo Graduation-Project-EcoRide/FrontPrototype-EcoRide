@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -43,6 +44,16 @@ const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   requests: ["Passenger requests", "طلبات الركاب"],
   chat: ["Messages", "الرسائل"],
 };
+
+const authScreens: ScreenId[] = ["login", "signup", "otp", "forgot"];
+
+// Seed conversation shared by the initial state and the logout reset.
+const initialChatMessages = [
+  { by: "Sam K.", text: "I’ll be at the north entrance.", mine: false },
+  { by: "You", text: "Thanks, I’ll look for you there.", mine: true },
+];
+
+const CHAT_MAX_LENGTH = 1000;
 
 type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
 
@@ -185,11 +196,10 @@ function BottomTabs({
         { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
       ];
 
-  const activeTarget = current === "driverHome" || current === "requests" ? current : current;
   return (
     <View style={[styles.tabBar, rtl && { flexDirection: "row-reverse" }]}>
       {tabs.map((tab) => {
-        const active = activeTarget === tab.id;
+        const active = current === tab.id;
         const selectedIcon = active ? tab.activeIcon : tab.icon;
         return (
           <Pressable
@@ -228,7 +238,12 @@ export default function App() {
   const [userName, setUserName] = useState("Maya Al-Salem");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [email, setEmail] = useState("");
+  const [vehicleMake, setVehicleMake] = useState("");
+  const [vehicleYear, setVehicleYear] = useState("");
+  const [departure, setDeparture] = useState("");
   const [fullName, setFullName] = useState("");
   const [otp, setOtp] = useState("");
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -241,10 +256,7 @@ export default function App() {
   const [dropoff, setDropoff] = useState("");
   const [selectedRide, setSelectedRide] = useState<Ride>(sampleRides[0]);
   const [chatDraft, setChatDraft] = useState("");
-  const [chatMessages, setChatMessages] = useState([
-    { by: "Sam K.", text: "I’ll be at the north entrance.", mine: false },
-    { by: "You", text: "Thanks, I’ll look for you there.", mine: true },
-  ]);
+  const [chatMessages, setChatMessages] = useState(initialChatMessages);
   const [vehicleType, setVehicleType] = useState<"Electric" | "Hybrid">("Electric");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [documentCount, setDocumentCount] = useState(0);
@@ -273,8 +285,10 @@ export default function App() {
     return () => clearInterval(timer);
   }, [screen]);
 
-  const go = (next: ScreenId) => {
-    setNotice("");
+  // `nextNotice` lets a caller show a message on the destination screen;
+  // without it the notice is cleared, as before.
+  const go = (next: ScreenId, nextNotice = "") => {
+    setNotice(nextNotice);
     setHistory((current) => [...current, screen]);
     setScreen(next);
   };
@@ -289,8 +303,21 @@ export default function App() {
   const back = () => {
     setNotice("");
     if (history.length === 0) {
+      if (authScreens.includes(screen)) {
+        // Never fall through to an app screen from the auth flow.
+        setResetStage(0);
+        setNewPassword("");
+        setConfirmPassword("");
+        setScreen("login");
+        return;
+      }
       setScreen(isDriver ? "driverHome" : "home");
       return;
+    }
+    if (screen === "forgot") {
+      setResetStage(0);
+      setNewPassword("");
+      setConfirmPassword("");
     }
     setScreen(history[history.length - 1]);
     setHistory(history.slice(0, -1));
@@ -310,7 +337,7 @@ export default function App() {
       return;
     }
     setUserName(fullName.trim() || "Maya Al-Salem");
-    setNotice("");
+    setPassword("");
     setHistory([]);
     setScreen(isDriver ? "driverHome" : "home");
     setNotice(demoOnly("Local demo session opened"));
@@ -347,6 +374,8 @@ export default function App() {
       return;
     }
     setUserName(fullName.trim() || "Maya Al-Salem");
+    setPassword("");
+    setOtp("");
     setHistory([]);
     setScreen("home");
     setNotice(demoOnly("Registration flow previewed; account was not created"));
@@ -355,7 +384,7 @@ export default function App() {
   const sendChat = () => {
     const message = chatDraft.trim();
     if (!message) return;
-    if (message.length > 1000) {
+    if (message.length > CHAT_MAX_LENGTH) {
       setNotice(tr(rtl, "Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
       return;
     }
@@ -382,19 +411,24 @@ export default function App() {
     // Reset all session state
     setPhone("");
     setPassword("");
+    setNewPassword("");
     setConfirmPassword("");
     setFullName("");
     setOtp("");
+    setOtpPurpose("signup");
+    setResetStage(0);
+    setEmail("");
+    setVehicleMake("");
+    setVehicleYear("");
+    setDeparture("");
+    setSelectedRide(sampleRides[0]);
     setUserName("Maya Al-Salem");
     setIsDriver(false);
     setSearchDone(false);
     setPickup("");
     setDropoff("");
     setChatDraft("");
-    setChatMessages([
-      { by: "Sam K.", text: "I'll be at the north entrance.", mine: false },
-      { by: "You", text: "Thanks, I'll look for you there.", mine: true },
-    ]);
+    setChatMessages(initialChatMessages);
     setVehicleType("Electric");
     setTermsAccepted(false);
     setDocumentCount(0);
@@ -417,6 +451,25 @@ export default function App() {
   };
 
   const showBack = !["login", "signup", "forgot", "otp", "home", "rides", "map", "settings", "driverHome", "requests"].includes(screen);
+  // Android hardware Back: close the logout dialog, or use the in-app back
+  // navigation on screens that show a back arrow (and on auth sub-screens).
+  // On root screens it returns false so the OS keeps its default behavior.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (showLogoutConfirm) {
+        setShowLogoutConfirm(false);
+        return true;
+      }
+      if (screen === "login") return false;
+      if (authScreens.includes(screen) || showBack) {
+        back();
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  });
+
   const titlePair = screenTitles[screen];
   const headerTitle = titlePair ? tr(rtl, titlePair[0], titlePair[1]) : "EcoRide";
   const showTabs =
@@ -627,8 +680,8 @@ export default function App() {
                 label={tr(rtl, "New password", "كلمة المرور الجديدة")}
                 placeholder={tr(rtl, "12+ characters", "12 حرفاً على الأقل")}
                 secureTextEntry
-                value={password}
-                onChangeText={setPassword}
+                value={newPassword}
+                onChangeText={setNewPassword}
                 rtl={rtl}
               />
               <Field
@@ -644,18 +697,19 @@ export default function App() {
                 title={tr(rtl, "Save new password", "حفظ كلمة المرور")}
                 onPress={() => {
                   const strongPassword =
-                    password.length >= 12 &&
-                    /[a-z]/.test(password) &&
-                    /[A-Z]/.test(password) &&
-                    /\d/.test(password) &&
-                    /[^A-Za-z0-9]/.test(password);
-                  if (!strongPassword || password !== confirmPassword) {
+                    newPassword.length >= 12 &&
+                    /[a-z]/.test(newPassword) &&
+                    /[A-Z]/.test(newPassword) &&
+                    /\d/.test(newPassword) &&
+                    /[^A-Za-z0-9]/.test(newPassword);
+                  if (!strongPassword || newPassword !== confirmPassword) {
                     setNotice(tr(rtl, "Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."));
                     return;
                   }
                   setScreen("login");
                   setHistory([]);
                   setResetStage(0);
+                  setNewPassword("");
                   setConfirmPassword("");
                   setNotice(demoOnly("Password reset previewed; no account was changed"));
                 }}
@@ -666,14 +720,12 @@ export default function App() {
         </View>
       )}
       {notice ? <Notice>{notice}</Notice> : null}
-      {screen !== "login" ? (
-        <Pressable onPress={toggleLanguage} style={styles.authLanguage}>
-          <AppIcon name="language-outline" />
-          <Txt size={13} weight="600" color={palette.teal}>
-            {rtl ? "English" : "العربية"}
-          </Txt>
-        </Pressable>
-      ) : null}
+      <Pressable accessibilityRole="button" onPress={toggleLanguage} style={styles.authLanguage}>
+        <AppIcon name="language-outline" />
+        <Txt size={13} weight="600" color={palette.teal}>
+          {rtl ? "English" : "العربية"}
+        </Txt>
+      </Pressable>
     </ScrollView>
   );
 
@@ -884,8 +936,7 @@ export default function App() {
       <Button
         title={tr(rtl, "Preview join request", "معاينة طلب الانضمام")}
         onPress={() => {
-          previewAction("Join request preview; no booking was submitted");
-          go("booking");
+          go("booking", demoOnly("Join request preview; no booking was submitted"));
         }}
       />
       <Button
@@ -1191,7 +1242,7 @@ export default function App() {
         </View>
         <Field label={tr(rtl, "Full name", "الاسم الكامل")} value={userName} onChangeText={setUserName} rtl={rtl} />
         <Field label={tr(rtl, "Phone number", "رقم الهاتف")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" rtl={rtl} />
-        <Field label={tr(rtl, "Email (optional)", "البريد الإلكتروني (اختياري)")} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" rtl={rtl} />
+        <Field label={tr(rtl, "Email (optional)", "البريد الإلكتروني (اختياري)")} placeholder="name@example.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" rtl={rtl} />
         <Button title={tr(rtl, "Preview profile update", "معاينة تحديث الملف")} onPress={() => previewAction("Profile update previewed; no account was changed")} />
       </Card>
     </PageScroll>
@@ -1333,8 +1384,8 @@ export default function App() {
       <Notice>{tr(rtl, "Driver approval is handled by an administrator. This preview does not upload documents or submit an application.", "تتم الموافقة على السائق من قبل المسؤول. لا ترفع هذه المعاينة وثائق ولا ترسل طلباً.")}</Notice>
       <Card>
         <Txt size={18} weight="800" color={palette.teal} rtl={rtl}>{tr(rtl, "Vehicle details", "بيانات المركبة")}</Txt>
-        <Field label={tr(rtl, "Vehicle make and model", "الشركة والطراز")} placeholder={tr(rtl, "e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} rtl={rtl} />
-        <Field label={tr(rtl, "Vehicle year", "سنة الصنع")} placeholder="2024" keyboardType="number-pad" rtl={rtl} />
+        <Field label={tr(rtl, "Vehicle make and model", "الشركة والطراز")} placeholder={tr(rtl, "e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} rtl={rtl} />
+        <Field label={tr(rtl, "Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" rtl={rtl} />
         <View style={[styles.choiceRow, rtl && { flexDirection: "row-reverse" }]}>
           {(["Electric", "Hybrid"] as const).map((type) => (
             <Pressable
@@ -1464,7 +1515,7 @@ export default function App() {
         <Field label={tr(rtl, "Destination", "الوجهة")} placeholder={tr(rtl, "Enter a destination", "أدخل الوجهة")} value={rideTo} onChangeText={setRideTo} rtl={rtl} />
         <View style={[styles.formRow, rtl && { flexDirection: "row-reverse" }]}>
           <View style={{ flex: 1 }}>
-            <Field label={tr(rtl, "Departure", "المغادرة")} placeholder="Today · 2:30 PM" rtl={rtl} />
+            <Field label={tr(rtl, "Departure", "المغادرة")} placeholder="Today · 2:30 PM" value={departure} onChangeText={setDeparture} rtl={rtl} />
           </View>
           <View style={{ width: 104 }}>
             <Field label={tr(rtl, "Seats", "المقاعد")} placeholder="3" value={seatCount} onChangeText={setSeatCount} keyboardType="number-pad" rtl={rtl} />
@@ -1542,11 +1593,11 @@ export default function App() {
       <View style={[styles.chatComposer, rtl && { flexDirection: "row-reverse" }]}>
         <TextInput
           value={chatDraft}
-          onChangeText={(value) => setChatDraft(value.slice(0, 1001))}
+          onChangeText={(value) => setChatDraft(value.slice(0, CHAT_MAX_LENGTH))}
           placeholder={tr(rtl, "Write a message…", "اكتب رسالة…")}
           placeholderTextColor="#98A39A"
           multiline
-          maxLength={1001}
+          maxLength={CHAT_MAX_LENGTH}
           accessibilityLabel={tr(rtl, "Message", "الرسالة")}
           style={[styles.chatInput, rtl && { textAlign: "right", writingDirection: "rtl" }]}
         />
