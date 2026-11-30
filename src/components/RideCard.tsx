@@ -19,16 +19,16 @@ export function RideCard({
     <Card>
       <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
         <PersonRow avatar={<Avatar initials={ride.initials} />}>
-          <Txt size={15} weight="700" rtl={rtl}>
+          <Txt size={15} weight="700">
             {ride.driver}
           </Txt>
-          <Txt size={12} color={palette.muted} rtl={rtl}>
+          <Txt size={12} color={palette.muted}>
             ★ {ride.rating} · {ride.trips} {tr("rides", "رحلة")}
           </Txt>
         </PersonRow>
         <Chip label={ride.co2} />
       </View>
-      <Txt size={12} weight="600" color={palette.muted} rtl={rtl}>
+      <Txt size={12} weight="600" color={palette.muted}>
         {ride.time}
       </Txt>
       <RouteLine from={ride.from} to={ride.to} />
@@ -37,7 +37,7 @@ export function RideCard({
           <Txt size={23} weight="800" color={palette.green}>
             {ride.price} JOD
           </Txt>
-          <Txt size={11} color={palette.muted} rtl={rtl}>
+          <Txt size={11} color={palette.muted}>
             {tr(`Seats ${ride.seats}`, `المقاعد ${ride.seats}`)}
           </Txt>
         </View>

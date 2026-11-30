@@ -60,7 +60,7 @@ export function DemoBadge() {
   return (
     <View style={[styles.demoBadge, rtl && { flexDirection: "row-reverse" }]}>
       <View style={styles.demoDot} />
-      <Txt size={11} weight="700" color="#426349" rtl={rtl}>
+      <Txt size={11} weight="700" color="#426349">
         {tr("Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
       </Txt>
     </View>
@@ -83,8 +83,8 @@ export function SettingRow({
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.settingRow, rtl && { flexDirection: "row-reverse" }]}>
       <View style={shared.settingIcon}><AppIcon name={icon} color={palette.teal} /></View>
       <View style={{ flex: 1 }}>
-        <Txt size={14} weight="700" rtl={rtl}>{title}</Txt>
-        <Txt size={12} color={palette.muted} rtl={rtl}>{detail}</Txt>
+        <Txt size={14} weight="700">{title}</Txt>
+        <Txt size={12} color={palette.muted}>{detail}</Txt>
       </View>
       <AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} size={17} />
     </Pressable>

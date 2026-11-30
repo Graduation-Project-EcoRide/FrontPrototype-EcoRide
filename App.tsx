@@ -372,14 +372,14 @@ function AppContent() {
           >
             <AppIcon name={rtl ? "arrow-forward" : "arrow-back"} />
           </Pressable>
-          <Txt size={26} weight="800" color={palette.teal} rtl={rtl}>
+          <Txt size={26} weight="800" color={palette.teal}>
             {screen === "signup"
               ? tr("Create your account", "أنشئ حسابك")
               : screen === "otp"
                 ? tr("Verify your phone", "تحقق من هاتفك")
                 : tr(resetStage === 2 ? "Set a new password" : "Reset password", resetStage === 2 ? "أنشئ كلمة مرور جديدة" : "إعادة تعيين كلمة المرور")}
           </Txt>
-          <Txt size={14} color={palette.muted} rtl={rtl}>
+          <Txt size={14} color={palette.muted}>
             {screen === "otp"
               ? tr("Enter the 5-digit code to continue.", "أدخل الرمز المكوّن من 5 أرقام للمتابعة.")
               : screen === "signup"
@@ -470,7 +470,7 @@ function AppContent() {
       ) : screen === "otp" ? (
         <View style={styles.authForm}>
           <View style={styles.otpField}>
-            <Txt size={13} weight="600" color={palette.muted} rtl={rtl}>
+            <Txt size={13} weight="600" color={palette.muted}>
               {tr("5-digit verification code", "رمز التحقق المكوّن من 5 أرقام")}
             </Txt>
             <Pressable
@@ -597,10 +597,10 @@ function AppContent() {
     <PageScroll>
       <View style={[styles.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
         <View style={{ flex: 1 }}>
-          <Txt size={13} color={palette.muted} rtl={rtl}>
+          <Txt size={13} color={palette.muted}>
             {tr("Good morning,", "صباح الخير،")}
           </Txt>
-          <Txt size={23} weight="800" color={palette.teal} rtl={rtl}>
+          <Txt size={23} weight="800" color={palette.teal}>
             {userName.split(" ")[0]}
           </Txt>
         </View>
@@ -617,7 +617,7 @@ function AppContent() {
       <WalletCard>
         <InfoRow>
           <View style={{ flex: 1 }}>
-            <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>
+            <Txt size={12} weight="600" color="#E7F5EA">
               {tr("AVAILABLE BALANCE", "الرصيد المتاح")}
             </Txt>
             <Txt size={27} weight="800" color={palette.white}>
@@ -645,7 +645,7 @@ function AppContent() {
         <Card key={booking.driver}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
             <PersonRow avatar={<Avatar initials={getInitials(booking.driver)} />}>
-              <Txt size={17} weight="700" rtl={rtl}>
+              <Txt size={17} weight="700">
                 {booking.driver}
               </Txt>
               <Txt size={12} color={palette.muted}>
@@ -690,10 +690,10 @@ function AppContent() {
   const renderRides = () => (
     <PageScroll>
       <View>
-        <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>
+        <Txt size={24} weight="800" color={palette.teal}>
           {tr("Find a ride", "ابحث عن رحلة")}
         </Txt>
-        <Txt size={14} color={palette.muted} rtl={rtl}>
+        <Txt size={14} color={palette.muted}>
           {tr("Share a scheduled trip and save together.", "شارك رحلة مجدولة ووفروا معاً.")}
         </Txt>
       </View>
@@ -715,7 +715,7 @@ function AppContent() {
           onPress={doSearch}
           icon={<AppIcon name="search-outline" color={palette.white} size={18} />}
         />
-        <Txt size={12} color={palette.muted} rtl={rtl}>
+        <Txt size={12} color={palette.muted}>
           {tr("The app shows sample results here until a ride-search API is provided.", "تظهر نتائج تجريبية هنا إلى حين توفير واجهة البحث عن الرحلات.")}
         </Txt>
       </Card>
@@ -731,10 +731,10 @@ function AppContent() {
           <View style={styles.emptyIcon}>
             <AppIcon name="navigate-outline" color={palette.green} size={25} />
           </View>
-          <Txt size={17} weight="700" rtl={rtl}>
+          <Txt size={17} weight="700">
             {tr("Your next shared trip starts here", "تبدأ رحلتك المشتركة التالية هنا")}
           </Txt>
-          <Txt size={13} color={palette.muted} rtl={rtl}>
+          <Txt size={13} color={palette.muted}>
             {tr("Add both locations to preview matching scheduled rides.", "أضف الموقعين لمعاينة الرحلات المجدولة المطابقة.")}
           </Txt>
         </Card>
@@ -747,24 +747,24 @@ function AppContent() {
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
           <PersonRow avatar={<Avatar initials={selectedRide.initials} size={54} />}>
-            <Txt size={18} weight="800" rtl={rtl}>{selectedRide.driver}</Txt>
+            <Txt size={18} weight="800">{selectedRide.driver}</Txt>
             <Txt size={13} color={palette.muted}>★ {selectedRide.rating} · {selectedRide.trips} {tr("rides", "رحلة")}</Txt>
           </PersonRow>
           <Chip label={tr("Verified profile", "ملف موثق")} />
         </View>
         <View style={styles.softDivider} />
-        <Txt size={13} weight="700" color={palette.muted} rtl={rtl}>{selectedRide.time}</Txt>
+        <Txt size={13} weight="700" color={palette.muted}>{selectedRide.time}</Txt>
         <RouteLine from={selectedRide.from} to={selectedRide.to} />
         <InfoRow>
-          <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Available seats", "المقاعد المتاحة")}</Txt>
+          <Txt size={13} color={palette.muted}>{tr("Available seats", "المقاعد المتاحة")}</Txt>
           <Txt size={14} weight="700">{selectedRide.seats}</Txt>
         </InfoRow>
         <InfoRow>
-          <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Estimated fare", "الأجرة التقديرية")}</Txt>
+          <Txt size={13} color={palette.muted}>{tr("Estimated fare", "الأجرة التقديرية")}</Txt>
           <Txt size={17} weight="800" color={palette.green}>{selectedRide.price} JOD</Txt>
         </InfoRow>
           <View style={styles.softDivider} />
-          <Txt size={14} weight="700" color={palette.teal} rtl={rtl}>{tr("Payment preference", "طريقة الدفع")}</Txt>
+          <Txt size={14} weight="700" color={palette.teal}>{tr("Payment preference", "طريقة الدفع")}</Txt>
           <ChoiceChips
             options={(["Wallet", "Cash"] as const).map((method) => ({
               value: method,
@@ -777,7 +777,7 @@ function AppContent() {
       </Card>
       <Card>
         <SectionTitle title={tr("Before you request", "قبل إرسال الطلب")} />
-        <Txt size={13} color={palette.muted} rtl={rtl}>
+        <Txt size={13} color={palette.muted}>
           {tr("A real booking starts as Pending. The seat is reserved only after the driver accepts and the backend confirms the 1 JOD deposit.", "يبدأ الحجز الحقيقي بحالة قيد الانتظار. لا يُحجز المقعد إلا بعد قبول السائق وتأكيد الخادم لخصم 1 دينار.")}
         </Txt>
       </Card>
@@ -802,8 +802,8 @@ function AppContent() {
         <View style={styles.previewStatus}>
           <View style={styles.previewStatusIcon}><AppIcon name="time-outline" color={palette.warning} size={25} /></View>
           <View style={{ flex: 1 }}>
-            <Txt size={18} weight="800" color={palette.warning} rtl={rtl}>{tr("Pending · preview only", "قيد الانتظار · معاينة فقط")}</Txt>
-            <Txt size={13} color={palette.muted} rtl={rtl}>{tr("No request was sent to a driver.", "لم يُرسل طلب إلى أي سائق.")}</Txt>
+            <Txt size={18} weight="800" color={palette.warning}>{tr("Pending · preview only", "قيد الانتظار · معاينة فقط")}</Txt>
+            <Txt size={13} color={palette.muted}>{tr("No request was sent to a driver.", "لم يُرسل طلب إلى أي سائق.")}</Txt>
           </View>
         </View>
         <RouteLine from={selectedRide.from} to={selectedRide.to} />
@@ -825,8 +825,8 @@ function AppContent() {
   const renderMap = () => isDriver ? (
     <PageScroll>
       <View>
-        <Txt size={23} weight="800" color={palette.teal} rtl={rtl}>{tr("Active ride", "الرحلة النشطة")}</Txt>
-        <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Driver navigation preview", "معاينة تنقل السائق")}</Txt>
+        <Txt size={23} weight="800" color={palette.teal}>{tr("Active ride", "الرحلة النشطة")}</Txt>
+        <Txt size={13} color={palette.muted}>{tr("Driver navigation preview", "معاينة تنقل السائق")}</Txt>
       </View>
       <MapPreview>
         <Txt size={11} weight="700" color={palette.teal}>{tr("ETA · sample", "وقت الوصول · تجريبي")}</Txt>
@@ -836,7 +836,7 @@ function AppContent() {
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
           <PersonRow avatar={<Avatar initials="SJ" tone="teal" />}>
-            <Txt size={16} weight="800" rtl={rtl}>Sarah J.</Txt>
+            <Txt size={16} weight="800">Sarah J.</Txt>
             <Txt size={12} color={palette.muted}>★ 4.9 · 6 km · sample</Txt>
           </PersonRow>
           <Chip label={tr("12 min", "12 دقيقة")} tone="teal" />
@@ -852,8 +852,8 @@ function AppContent() {
   ) : (
     <PageScroll>
       <View>
-        <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>{tr("Trip map", "خريطة الرحلة")}</Txt>
-        <Txt size={14} color={palette.muted} rtl={rtl}>{tr("Live trip location", "موقع الرحلة المباشر")}</Txt>
+        <Txt size={24} weight="800" color={palette.teal}>{tr("Trip map", "خريطة الرحلة")}</Txt>
+        <Txt size={14} color={palette.muted}>{tr("Live trip location", "موقع الرحلة المباشر")}</Txt>
       </View>
       <MapPreview>
         <Txt size={11} weight="700" color={palette.teal}>{tr("Last known position", "آخر موقع معروف")}</Txt>
@@ -873,7 +873,7 @@ function AppContent() {
   const renderWallet = () => (
     <PageScroll>
       <WalletCard>
-        <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
+        <Txt size={12} weight="600" color="#E7F5EA">{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
         <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
         <Button title={tr("Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
       </WalletCard>
@@ -894,8 +894,8 @@ function AppContent() {
         >
           <AppIcon name="cloud-upload-outline" color={palette.green} size={23} />
           <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700" rtl={rtl}>{evidenceAdded ? tr("Evidence control previewed", "تمت معاينة إرفاق الإثبات") : tr("Add transfer evidence", "إضافة إثبات التحويل")}</Txt>
-            <Txt size={12} color={palette.muted} rtl={rtl}>{tr("File upload is not connected", "رفع الملفات غير متصل")}</Txt>
+            <Txt size={14} weight="700">{evidenceAdded ? tr("Evidence control previewed", "تمت معاينة إرفاق الإثبات") : tr("Add transfer evidence", "إضافة إثبات التحويل")}</Txt>
+            <Txt size={12} color={palette.muted}>{tr("File upload is not connected", "رفع الملفات غير متصل")}</Txt>
           </View>
         </UploadBox>
         <Button
@@ -917,7 +917,7 @@ function AppContent() {
             <AppIcon name={transaction.amount.startsWith("+") ? "add" : "car-outline"} color={palette.green} />
           </View>
           <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700" rtl={rtl}>{transaction.title}</Txt>
+            <Txt size={14} weight="700">{transaction.title}</Txt>
             <Txt size={12} color={palette.muted}>{transaction.date}</Txt>
           </View>
           <Txt size={13} weight="700" color={transaction.amount.startsWith("+") ? palette.green : palette.text}>{transaction.amount}</Txt>
@@ -934,8 +934,8 @@ function AppContent() {
           <View style={[styles.alertRow, rtl && { flexDirection: "row-reverse" }]}>
             <View style={styles.alertIcon}><AppIcon name={item.icon} color={palette.green} /></View>
             <View style={{ flex: 1 }}>
-              <Txt size={14} weight="700" rtl={rtl}>{item.title}</Txt>
-              <Txt size={12} color={palette.muted} rtl={rtl}>{item.desc}</Txt>
+              <Txt size={14} weight="700">{item.title}</Txt>
+              <Txt size={12} color={palette.muted}>{item.desc}</Txt>
             </View>
             <AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} size={17} />
           </View>
@@ -947,13 +947,13 @@ function AppContent() {
   const renderSettings = () => (
     <PageScroll>
       <View>
-        <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>{tr("Settings", "الإعدادات")}</Txt>
-        <Txt size={14} color={palette.muted} rtl={rtl}>{tr("Account, language, and role", "الحساب واللغة والدور")}</Txt>
+        <Txt size={24} weight="800" color={palette.teal}>{tr("Settings", "الإعدادات")}</Txt>
+        <Txt size={14} color={palette.muted}>{tr("Account, language, and role", "الحساب واللغة والدور")}</Txt>
       </View>
       <Card onPress={() => go("profile")}>
         <PersonRow avatar={<Avatar initials={getInitials(userName, 2)} size={52} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
-          <Txt size={17} weight="800" rtl={rtl}>{userName}</Txt>
-          <Txt size={13} color={palette.muted} rtl={rtl}>{phone || "+962 00 000 0000"}</Txt>
+          <Txt size={17} weight="800">{userName}</Txt>
+          <Txt size={13} color={palette.muted}>{phone || "+962 00 000 0000"}</Txt>
         </PersonRow>
       </Card>
       <SectionTitle title={tr("Preferences", "التفضيلات")} />
@@ -1022,7 +1022,7 @@ function AppContent() {
           <View style={styles.logoutIcon}>
             <AppIcon name="log-out-outline" color={palette.danger} />
           </View>
-          <Txt size={15} weight="700" color={palette.danger} rtl={rtl}>
+          <Txt size={15} weight="700" color={palette.danger}>
             {tr("Log out", "تسجيل الخروج")}
           </Txt>
         </Pressable>
@@ -1036,8 +1036,8 @@ function AppContent() {
         <View style={[styles.profilePhotoRow, rtl && { flexDirection: "row-reverse" }]}>
           <Avatar initials={getInitials(userName, 2)} size={66} />
           <View style={{ flex: 1 }}>
-            <Txt size={16} weight="700" rtl={rtl}>{tr("Profile photo", "الصورة الشخصية")}</Txt>
-            <Txt size={12} color={palette.muted} rtl={rtl}>{tr("Photo upload is not connected.", "رفع الصور غير متصل.")}</Txt>
+            <Txt size={16} weight="700">{tr("Profile photo", "الصورة الشخصية")}</Txt>
+            <Txt size={12} color={palette.muted}>{tr("Photo upload is not connected.", "رفع الصور غير متصل.")}</Txt>
           </View>
           <Pressable accessibilityRole="button" onPress={() => previewAction("Photo picker previewed; no file was selected")}>
             <Txt size={13} weight="700" color={palette.green}>{tr("Change", "تغيير")}</Txt>
@@ -1074,8 +1074,8 @@ function AppContent() {
         >
           <View style={shared.settingIcon}><AppIcon name="shield-checkmark-outline" color={palette.green} /></View>
           <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700" rtl={rtl}>{tr("Two-factor authentication", "المصادقة الثنائية")}</Txt>
-            <Txt size={12} color={palette.muted} rtl={rtl}>{tr("Preference preview only", "معاينة للتفضيل فقط")}</Txt>
+            <Txt size={14} weight="700">{tr("Two-factor authentication", "المصادقة الثنائية")}</Txt>
+            <Txt size={12} color={palette.muted}>{tr("Preference preview only", "معاينة للتفضيل فقط")}</Txt>
           </View>
           <View style={[styles.switchTrack, twoFactorPreview && styles.switchTrackOn]}>
             <View style={[styles.switchKnob, twoFactorPreview && styles.switchKnobOn]} />
@@ -1096,7 +1096,7 @@ function AppContent() {
     <PageScroll>
       <Notice>{tr("Support requests and attachments are not connected to a backend, so this preview will not create a ticket.", "طلبات الدعم والمرفقات غير متصلة بالخادم، لذلك لن تنشئ هذه المعاينة تذكرة.")}</Notice>
       <Card>
-        <Txt size={17} weight="800" color={palette.teal} rtl={rtl}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
+        <Txt size={17} weight="800" color={palette.teal}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
         <ChoiceChips
           variant="chip"
           options={[
@@ -1123,8 +1123,8 @@ function AppContent() {
         >
           <AppIcon name="attach-outline" color={palette.teal} size={21} />
           <View style={{ flex: 1 }}>
-            <Txt size={13} weight="700" rtl={rtl}>{supportEvidence ? tr("Attachment control previewed", "تمت معاينة حقل المرفق") : tr("Add evidence (optional)", "إضافة إثبات (اختياري)")}</Txt>
-            <Txt size={11} color={palette.muted} rtl={rtl}>{tr("File picker is not connected", "اختيار الملفات غير متصل")}</Txt>
+            <Txt size={13} weight="700">{supportEvidence ? tr("Attachment control previewed", "تمت معاينة حقل المرفق") : tr("Add evidence (optional)", "إضافة إثبات (اختياري)")}</Txt>
+            <Txt size={11} color={palette.muted}>{tr("File picker is not connected", "اختيار الملفات غير متصل")}</Txt>
           </View>
         </UploadBox>
         <Button
@@ -1149,12 +1149,12 @@ function AppContent() {
         <Card key={ride.driver + ride.date}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
             <View style={{ flex: 1 }}>
-              <Txt size={15} weight="700" rtl={rtl}>{ride.driver}</Txt>
-              <Txt size={12} color={palette.muted} rtl={rtl}>{ride.date}</Txt>
+              <Txt size={15} weight="700">{ride.driver}</Txt>
+              <Txt size={12} color={palette.muted}>{ride.date}</Txt>
             </View>
             <Chip label={ride.status} tone={ride.status === "Completed" ? "green" : ride.status === "No-show" ? "amber" : "gray"} />
           </View>
-          <Txt size={14} weight="600" rtl={rtl}>{ride.route}</Txt>
+          <Txt size={14} weight="600">{ride.route}</Txt>
           <InfoRow>
             <Txt size={12} color={palette.muted}>{tr("Fare shown", "الأجرة المعروضة")}</Txt>
             <Txt size={13} weight="700">{ride.amount}</Txt>
@@ -1168,7 +1168,7 @@ function AppContent() {
     <PageScroll>
       <Notice>{tr("Driver approval is handled by an administrator. This preview does not upload documents or submit an application.", "تتم الموافقة على السائق من قبل المسؤول. لا ترفع هذه المعاينة وثائق ولا ترسل طلباً.")}</Notice>
       <Card>
-        <Txt size={18} weight="800" color={palette.teal} rtl={rtl}>{tr("Vehicle details", "بيانات المركبة")}</Txt>
+        <Txt size={18} weight="800" color={palette.teal}>{tr("Vehicle details", "بيانات المركبة")}</Txt>
         <Field label={tr("Vehicle make and model", "الشركة والطراز")} placeholder={tr("e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} />
         <Field label={tr("Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" />
         <ChoiceChips
@@ -1182,7 +1182,7 @@ function AppContent() {
         />
       </Card>
       <Card>
-        <Txt size={18} weight="800" color={palette.teal} rtl={rtl}>{tr("Required documents", "الوثائق المطلوبة")}</Txt>
+        <Txt size={18} weight="800" color={palette.teal}>{tr("Required documents", "الوثائق المطلوبة")}</Txt>
         {["Driving licence", "Vehicle licence"].map((document) => (
           <UploadBox
             key={document}
@@ -1193,13 +1193,13 @@ function AppContent() {
           >
             <AppIcon name="document-text-outline" color={palette.teal} size={22} />
             <View style={{ flex: 1 }}>
-              <Txt size={14} weight="700" rtl={rtl}>{tr(document, document === "Driving licence" ? "رخصة القيادة" : "رخصة المركبة")}</Txt>
-              <Txt size={12} color={palette.muted} rtl={rtl}>{tr("Tap to preview selection", "اضغط لمعاينة الاختيار")}</Txt>
+              <Txt size={14} weight="700">{tr(document, document === "Driving licence" ? "رخصة القيادة" : "رخصة المركبة")}</Txt>
+              <Txt size={12} color={palette.muted}>{tr("Tap to preview selection", "اضغط لمعاينة الاختيار")}</Txt>
             </View>
             <AppIcon name="add-circle-outline" color={palette.teal} size={20} />
           </UploadBox>
         ))}
-        <Txt size={12} color={palette.muted} rtl={rtl}>{tr(`${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
+        <Txt size={12} color={palette.muted}>{tr(`${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
       </Card>
       <Pressable
         accessibilityRole="checkbox"
@@ -1210,7 +1210,7 @@ function AppContent() {
         <View style={[styles.checkbox, termsAccepted && styles.checkboxChecked]}>
           {termsAccepted ? <AppIcon name="checkmark" color={palette.white} size={14} /> : null}
         </View>
-        <Txt size={13} color={palette.muted} rtl={rtl} style={{ flex: 1 }}>
+        <Txt size={13} color={palette.muted} style={{ flex: 1 }}>
           {tr("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")}
         </Txt>
       </Pressable>
@@ -1232,15 +1232,15 @@ function AppContent() {
     <PageScroll>
       <View style={[styles.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
         <View style={{ flex: 1 }}>
-          <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Driver preview", "معاينة السائق")}</Txt>
-          <Txt size={23} weight="800" color={palette.teal} rtl={rtl}>{tr("Your rides", "رحلاتك")}</Txt>
+          <Txt size={13} color={palette.muted}>{tr("Driver preview", "معاينة السائق")}</Txt>
+          <Txt size={23} weight="800" color={palette.teal}>{tr("Your rides", "رحلاتك")}</Txt>
         </View>
         <Pressable accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={styles.iconButton}>
           <AppIcon name="notifications-outline" color={palette.teal} />
         </Pressable>
       </View>
       <WalletCard tone="teal">
-        <Txt size={12} weight="600" color="#CDECE5" rtl={rtl}>{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
+        <Txt size={12} weight="600" color="#CDECE5">{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
         <InfoRow>
           <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
           <AppIcon name="wallet-outline" color="#CDECE5" size={24} />
@@ -1260,7 +1260,7 @@ function AppContent() {
           onPress={() => go("offerRide")}
           icon={<AppIcon name="add-circle-outline" color={palette.white} size={19} />}
         />
-        <Txt size={13} color={palette.muted} rtl={rtl}>{tr("Set up a scheduled route and review it before publishing.", "جهّز مساراً مجدولاً وراجعه قبل النشر.")}</Txt>
+        <Txt size={13} color={palette.muted}>{tr("Set up a scheduled route and review it before publishing.", "جهّز مساراً مجدولاً وراجعه قبل النشر.")}</Txt>
       </Card>
       <SectionTitle title={tr("My rides", "رحلاتي")} action={tr("Manage requests", "إدارة الطلبات")} onAction={() => tabTo("requests")} />
       <Card style={styles.driverRideCard}>
@@ -1303,12 +1303,12 @@ function AppContent() {
         <Button title={tr("Add a stop (optional)", "إضافة محطة (اختياري)")} secondary tone="teal" onPress={() => previewAction("Optional stop control shown; route service not connected")} />
       </Card>
       <Card>
-        <Txt size={16} weight="700" color={palette.teal} rtl={rtl}>{tr("Route preview", "معاينة المسار")}</Txt>
+        <Txt size={16} weight="700" color={palette.teal}>{tr("Route preview", "معاينة المسار")}</Txt>
         <View style={[styles.routePreview, rtl && { flexDirection: "row-reverse" }]}>
           <AppIcon name="navigate-outline" color={palette.teal} size={22} />
           <View style={{ flex: 1 }}>
-            <Txt size={13} weight="700" rtl={rtl}>{rideFrom || tr("Start point", "نقطة الانطلاق")} → {rideTo || tr("Destination", "الوجهة")}</Txt>
-            <Txt size={12} color={palette.muted} rtl={rtl}>{tr("OSRM/Nominatim are not connected", "خدمات OSRM وNominatim غير متصلة")}</Txt>
+            <Txt size={13} weight="700">{rideFrom || tr("Start point", "نقطة الانطلاق")} → {rideTo || tr("Destination", "الوجهة")}</Txt>
+            <Txt size={12} color={palette.muted}>{tr("OSRM/Nominatim are not connected", "خدمات OSRM وNominatim غير متصلة")}</Txt>
           </View>
         </View>
       </Card>
@@ -1333,10 +1333,10 @@ function AppContent() {
       {sampleRideRequests.map((request) => (
         <Card key={request.name}>
           <PersonRow avatar={<Avatar initials={request.initials} tone="teal" />} trailing={<Chip label={tr("Pending", "قيد الانتظار")} tone="amber" />}>
-            <Txt size={15} weight="700" rtl={rtl}>{request.name}</Txt>
+            <Txt size={15} weight="700">{request.name}</Txt>
             <Txt size={12} color={palette.muted}>★ {request.rating} · {request.trips}</Txt>
           </PersonRow>
-          <Txt size={13} weight="600" rtl={rtl}>{request.route}</Txt>
+          <Txt size={13} weight="600">{request.route}</Txt>
           <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
             <Button title={tr("Preview accept", "معاينة القبول")} compact tone="teal" onPress={() => previewAction("Request acceptance previewed; no seat was reserved")} />
             <Button title={tr("Reject", "رفض")} compact secondary tone="teal" onPress={() => previewAction("Request rejection previewed; no status changed")} />
@@ -1350,15 +1350,15 @@ function AppContent() {
   const renderChat = () => (
     <View style={styles.chatScreen}>
       <View>
-        <Txt size={16} weight="800" color={palette.teal} rtl={rtl}>{tr("Accepted ride · sample conversation", "رحلة مقبولة · محادثة تجريبية")}</Txt>
-        <Txt size={12} color={palette.muted} rtl={rtl}>{tr("Only confirmed ride participants can message.", "يمكن للمشاركين في الرحلة المؤكدة فقط المراسلة.")}</Txt>
+        <Txt size={16} weight="800" color={palette.teal}>{tr("Accepted ride · sample conversation", "رحلة مقبولة · محادثة تجريبية")}</Txt>
+        <Txt size={12} color={palette.muted}>{tr("Only confirmed ride participants can message.", "يمكن للمشاركين في الرحلة المؤكدة فقط المراسلة.")}</Txt>
       </View>
       <Notice>{tr("Messages stay on this device; chat API is not connected. Maximum length: 1,000 characters.", "تبقى الرسائل على هذا الجهاز؛ المحادثة غير متصلة. الحد الأقصى: 1000 حرف.")}</Notice>
       <ScrollView contentContainerStyle={styles.chatHistory} showsVerticalScrollIndicator={false}>
         {chatMessages.map((message, index) => (
           <View key={`${index}-${message.by}`} style={[styles.chatBubble, message.mine ? styles.chatBubbleMine : styles.chatBubbleOther, rtl && { alignSelf: message.mine ? "flex-start" : "flex-end" }]}>
             {!message.mine ? <Txt size={11} weight="700" color={palette.teal}>{message.by}</Txt> : null}
-            <Txt size={14} rtl={rtl}>{message.text}</Txt>
+            <Txt size={14}>{message.text}</Txt>
           </View>
         ))}
       </ScrollView>
@@ -1371,7 +1371,7 @@ function AppContent() {
           multiline
           maxLength={CHAT_MAX_LENGTH}
           accessibilityLabel={tr("Message", "الرسالة")}
-          style={[styles.chatInput, rtl && { textAlign: "right", writingDirection: "rtl" }]}
+          style={[styles.chatInput, rtl && { textAlign: "right", writingDirection: "auto" }]}
         />
         <Pressable accessibilityRole="button" accessibilityLabel={tr("Send message preview", "معاينة إرسال الرسالة")} onPress={sendChat} style={styles.sendButton}>
           <AppIcon name="send" color={palette.white} size={18} />

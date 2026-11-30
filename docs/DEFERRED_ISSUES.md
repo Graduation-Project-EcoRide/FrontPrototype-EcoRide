@@ -13,7 +13,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render | Phase 2F | Low |
 | DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
-| DI-06 | 33 `Txt` usages without `rtl` (**confirmed on iOS device, I9; the only RTL item left for Phase 2D**) | Phase 2D | Medium |
+| DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
 | DI-09 | Requests screen highlights no tab | Phase 2F | Low |
@@ -79,6 +79,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 ## DI-06: 33 `Txt` usages without the `rtl` prop
 
+- **Status: RESOLVED, verified on an iOS device** (Amr, 2026-11-30; iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). Phase 2D-4 made `Txt` take the language from the `LocaleContext`: in Arabic mode it is right-aligned and uses `writingDirection: "auto"`, so Arabic reads right to left while Latin or number data (amounts, names with periods, times, ratings) keeps its order. On the device the I9 lines (Home booking rating, driver ride line), ride-details labels, wallet and signed amounts, names with periods, times, the CO₂ chip, the chat counter and the notice periods all render correctly and right-aligned. English unchanged. **Android is still unverified on a device** (DI-20). The count in the title (33) was a miscount; a proper parse found 46 `Txt` without `rtl`, 17 of them showing translated text.
 - **Description:** Many `Txt` elements (names, ratings, some Arabic lines) omit `rtl`, so Arabic text can be left-aligned inside a right-to-left layout (for example the Home booking rating line and the driver ride line). This also changes visible alignment when fixed, so it needs approval.
 - **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33. **Confirmed on iOS device: I9 failed** (Arabic text left-aligned; Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). Re-checked after option A: **I9 still fails**, as expected, and it is now the **only RTL item left for Phase 2D** (DI-19 was closed as not reproducible) (iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). Android unverified (DI-20).
 - **Target phase:** Phase 2D. Making `Txt` read language from a context fixes the whole class at once, and avoids touching 33 call sites twice.
