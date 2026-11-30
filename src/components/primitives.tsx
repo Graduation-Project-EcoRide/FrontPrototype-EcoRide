@@ -20,7 +20,6 @@ export function Txt({
   color = palette.text,
   weight = "400",
   style,
-  rtl = false,
   numberOfLines,
 }: {
   children: React.ReactNode;
@@ -28,9 +27,9 @@ export function Txt({
   color?: string;
   weight?: "400" | "500" | "600" | "700" | "800";
   style?: object;
-  rtl?: boolean;
   numberOfLines?: number;
 }) {
+  const { rtl } = useLocale();
   return (
     <Text
       numberOfLines={numberOfLines}
@@ -41,7 +40,10 @@ export function Txt({
           fontWeight: weight,
           lineHeight: Math.round(size * 1.42),
           textAlign: rtl ? "right" : "left",
-          writingDirection: rtl ? "rtl" : "ltr",
+          // Arabic mode: text is right-aligned, and its direction follows its first strong
+          // character. Arabic reads right to left; Latin or number data ("12.50 JOD", "Alex M.",
+          // "★ 4.9 · 6 km") keeps its order instead of having its "·", "." or "+" jump sides.
+          writingDirection: rtl ? "auto" : "ltr",
         },
         style,
       ]}
@@ -113,7 +115,7 @@ export function Field({
   const { rtl } = useLocale();
   return (
     <View style={styles.fieldWrap}>
-      <Txt size={13} weight="600" color={palette.muted} rtl={rtl}>
+      <Txt size={13} weight="600" color={palette.muted}>
         {label}
       </Txt>
       <TextInput
@@ -125,7 +127,9 @@ export function Field({
         style={[
           styles.input,
           multiline && styles.multiline,
-          rtl && { writingDirection: "rtl" },
+          // "auto": the typed text follows its first strong character, so a phone number such as
+          // "+962 79 123 4567" keeps its order while Arabic text still reads right to left.
+          rtl && { writingDirection: "auto" },
           style,
         ]}
       />
@@ -185,12 +189,12 @@ export function SectionTitle({
   const { rtl } = useLocale();
   return (
     <View style={[styles.section, rtl && { flexDirection: "row-reverse" }]}>
-      <Txt size={19} weight="700" rtl={rtl} style={{ flex: 1 }}>
+      <Txt size={19} weight="700" style={{ flex: 1 }}>
         {title}
       </Txt>
       {action && onAction ? (
         <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
-          <Txt size={13} weight="700" color={palette.teal} rtl={rtl}>
+          <Txt size={13} weight="700" color={palette.teal}>
             {action}
           </Txt>
         </Pressable>
@@ -215,10 +219,10 @@ export function RouteLine({
         <View style={styles.routeDotEnd} />
       </View>
       <View style={{ flex: 1, gap: 12 }}>
-        <Txt size={13} color={palette.muted} rtl={rtl} numberOfLines={1}>
+        <Txt size={13} color={palette.muted} numberOfLines={1}>
           {from}
         </Txt>
-        <Txt size={14} weight="600" rtl={rtl} numberOfLines={2}>
+        <Txt size={14} weight="600" numberOfLines={2}>
           {to}
         </Txt>
       </View>
