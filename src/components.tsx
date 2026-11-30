@@ -248,7 +248,7 @@ export function PageScroll({
     <ScrollView
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.pageScroll, rtl && { direction: "rtl" }]}
+      contentContainerStyle={styles.pageScroll}
     >
       {children}
     </ScrollView>

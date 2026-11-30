@@ -4,12 +4,16 @@
  * !! EVIDENCE ONLY - NOT A VISUAL CHECK !!
  * Jest has no layout engine, so nothing here can tell how a screen actually
  * LOOKS. The tests below only inspect the style props the app puts on elements
- * in Arabic mode, to record whether the *preconditions* of the suspected
- * "double flip" are present:
- *   - `direction: "rtl"` on a scroll container (mirrors every row inside it), AND
- *   - `flexDirection: "row-reverse"` on a row inside it (mirrors it back).
- * Whether that really renders wrong is for Amr to judge on a device
- * (checklist I1-I10), which is why those items are `todo` here.
+ * in Arabic mode.
+ *
+ * History (DI-05): the app used to put `direction: "rtl"` on every scroll
+ * container AND a manual `flexDirection: "row-reverse"` on rows inside it, which
+ * mirrors those rows twice. Amr confirmed the double flip on an iPhone (I3, I4,
+ * I5, I6, I8). Phase 2C-pre removed `direction: "rtl"` (option A), so rows now
+ * flip once, through the manual `row-reverse`. These tests pin that state:
+ * no element above any screen content has `direction: "rtl"`.
+ * Whether it LOOKS right is for Amr to judge on a device (checklist I1-I10),
+ * which is why those items are `todo` here.
  */
 import { describe, expect, it } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
@@ -44,28 +48,28 @@ describe("I. RTL style-prop evidence (evidence only - not a visual check)", () =
     expect(f.directionRtl).toBe(false);
   });
 
-  it("I-evidence-3: Home greeting row (inside the scroll area) has BOTH row-reverse and direction:rtl", async () => {
+  it("I-evidence-3: Home greeting row (inside the scroll area) has row-reverse and NO direction:rtl (flips once)", async () => {
     await startApp("ar");
     await login(ar);
     const f = flags(screen.getByText("صباح الخير،"));
     expect(f.rowReverse).toBe(true);
-    expect(f.directionRtl).toBe(true);
+    expect(f.directionRtl).toBe(false);
   });
 
-  it("I-evidence-4: Settings row (inside the scroll area) has BOTH row-reverse and direction:rtl", async () => {
+  it("I-evidence-4: Settings row (inside the scroll area) has row-reverse and NO direction:rtl (flips once)", async () => {
     await startApp("ar");
     await login(ar);
     await openTab(ar("Settings", "الإعدادات"));
     const f = flags(screen.getByText("اللغة"));
     expect(f.rowReverse).toBe(true);
-    expect(f.directionRtl).toBe(true);
+    expect(f.directionRtl).toBe(false);
   });
 
-  it("I-evidence-5: auth header uses direction:rtl together with alignItems:flex-end", async () => {
+  it("I-evidence-5: auth header has alignItems:flex-end and NO direction:rtl (so flex-end is the right edge)", async () => {
     await startApp("ar");
     await press("إنشاء حساب");
     const f = flags(screen.getByText("أنشئ حسابك"));
-    expect(f.directionRtl).toBe(true);
+    expect(f.directionRtl).toBe(false);
     expect(f.alignFlexEnd).toBe(true);
   });
 
