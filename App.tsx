@@ -43,8 +43,6 @@ import {
   CHAT_MAX_LENGTH,
   REQUIRED_DOCUMENT_COUNT,
   OTP_CODE_LENGTH,
-  OTP_EXPIRY_SECONDS,
-  OTP_RESEND_SECONDS,
 } from "./src/constants";
 import {
   initialChatMessages,
@@ -58,6 +56,7 @@ import {
 import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { Ride, ScreenId, TabTarget } from "./src/types";
+import { useOtpTimer } from "./src/hooks/useOtpTimer";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/SessionContext";
 import { getInitials } from "./src/utils";
@@ -119,8 +118,7 @@ function AppContent() {
   const [otp, setOtp] = useState("");
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [otpPurpose, setOtpPurpose] = useState<"signup" | "forgot">("signup");
-  const [resendSeconds, setResendSeconds] = useState(OTP_RESEND_SECONDS);
-  const [otpExpirySeconds, setOtpExpirySeconds] = useState(OTP_EXPIRY_SECONDS);
+  const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = useOtpTimer(screen === "otp");
   const [resetStage, setResetStage] = useState<0 | 2>(0);
   const [searchDone, setSearchDone] = useState(false);
   const [pickup, setPickup] = useState("");
@@ -144,17 +142,6 @@ function AppContent() {
   const [supportEvidence, setSupportEvidence] = useState(false);
   const [twoFactorPreview, setTwoFactorPreview] = useState(true);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-
-  useEffect(() => {
-    if (screen !== "otp") return;
-    setResendSeconds(OTP_RESEND_SECONDS);
-    setOtpExpirySeconds(OTP_EXPIRY_SECONDS);
-    const timer = setInterval(() => {
-      setResendSeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));
-      setOtpExpirySeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [screen]);
 
   // `nextNotice` lets a caller show a message on the destination screen;
   // without it the notice is cleared, as before.
@@ -510,8 +497,7 @@ function AppContent() {
           {resendSeconds === 0 ? (
             <Pressable
               onPress={() => {
-                setResendSeconds(OTP_RESEND_SECONDS);
-                setOtpExpirySeconds(OTP_EXPIRY_SECONDS);
+                restartOtpTimer();
                 previewAction("OTP resend previewed; no code was sent");
               }}
               style={styles.centerLink}
