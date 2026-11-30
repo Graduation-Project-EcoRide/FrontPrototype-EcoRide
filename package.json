@@ -10,7 +10,9 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:smoke": "jest __tests__/smoke"
+    "test:smoke": "jest __tests__/smoke",
+    "test:parity": "jest __tests__/smoke/L_ui_parity",
+    "test:parity:update": "node __tests__/tools/update-parity-golden.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -34,6 +36,7 @@
   "jest": {
     "preset": "jest-expo/android",
     "testTimeout": 30000,
+    "maxWorkers": 2,
     "testMatch": [
       "<rootDir>/__tests__/smoke/**/*.test.tsx"
     ],

@@ -31,6 +31,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
 | DI-23 | Vehicle-type pills have no radio accessibility role or state | Phase 3 | Low |
+| DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
 
 ---
 
@@ -221,3 +222,12 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** the vehicle-type `Pressable` in `renderDriverApply` (`App.tsx`), compared with the payment pills (`accessibilityRole="radio"`) in `renderRideDetail` and the support categories in `renderSupport`; Phase 2C UI parity test (`L_ui_parity`) pins the current props.
 - **Target phase:** Phase 3 (accessibility fix, with Amr's approval; update the parity golden in the same change).
 - **Priority:** Low.
+
+## DI-24: Jest's default worker count thrashes memory on a cold cache
+
+- **Status: RESOLVED** (Amr approved, 2026-11-30): `"maxWorkers": 2` added to the `jest` block of `package.json`, in the 2C-0 commit. Verified with a cold cache (`npx jest --clearCache`, then `npx jest`).
+- **Description:** Jest picks 7 workers on this 8-core, 7.7 GB machine. On a **cold cache** each worker compiles React Native at the same time and Windows pages heavily (about 4,100 pages/s while VS Code and a browser were also open). The first test of each suite then exceeds the 30 s `testTimeout` and fails (7 failures, one per suite), and the run took 574 s. With **2 workers** the same cold run passed everything (11 of 11 suites, 299 tests) in 94 s. The failures are an infrastructure effect, not an app problem; warm runs (about 20 s) are unaffected.
+- **Evidence:** 2C-pre commit verification (2026-11-30): `npx jest --no-cache` and `npx jest` after `npx jest --clearCache` both failed the same 7 first-in-suite tests at 30 s; `npx jest --maxWorkers=2` after `--clearCache` passed 299 of 299 in 94 s. `npx jest --showConfig` shows `maxWorkers: 7`.
+- **Fix (applied, was proposed):** set `"maxWorkers": 2` in the `jest` block of `package.json`. Until then all my checks and cold-cache verifications use `--maxWorkers=2`.
+- **Target phase:** as soon as approved (it is a one-line test config change).
+- **Priority:** Medium (it makes cold verification unreliable, and could affect anyone cloning the repo on a low-memory machine).

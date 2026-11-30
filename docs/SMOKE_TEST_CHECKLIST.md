@@ -177,3 +177,13 @@ In Arabic, check each screen and note whether things are mirrored **once** (corr
 - Total checks: ____  Passed: ____  Failed: ____  Quirks recorded: ____
 - Failures to triage (ID and short note): 
 - RTL double flip confirmed? Yes / No / Partly (describe): 
+
+## UI parity (automated only, section L)
+
+`__tests__/smoke/L_ui_parity.test.tsx` renders 25 screens in English and Arabic and compares a hash of each rendered element tree (styles flattened, accessibility props included) with `__tests__/smoke/L_ui_parity.golden.json`. It runs with the rest of `npm run test:smoke` (or alone with `npm run test:parity`). It proves the same elements, styles and accessibility props are rendered; it does not replace the manual checks above, because it cannot see real layout, fonts or icon drawing.
+
+**The golden file never changes silently.** A normal run only compares, and a changed, missing or stale entry fails the test. To change it on purpose:
+
+1. Run `npm run test:parity:update`. It prints exactly which screens and languages changed, were added or removed.
+2. Send that list to Amr. Do not commit the golden file until Amr approves it.
+3. To see *what* changed on a screen, set `PARITY_DUMP_DIR` (PowerShell: `$env:PARITY_DUMP_DIR="C:\tmp\after"`) and run `npx jest __tests__/smoke/L_ui_parity` once on the last good commit and once on the change; each screen is written as JSON, and the two folders can be diffed.
