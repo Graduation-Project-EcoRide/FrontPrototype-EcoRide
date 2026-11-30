@@ -70,8 +70,10 @@ describe("D. Wallet, profile, support, security, settings", () => {
 
   forLangs("D4", "Settings profile card opens Personal information", async ({ lang, t }) => {
     await atSettings(lang, t);
+    expect(hasText("MA")).toBe(true); // avatar initials (first two name parts)
     await press("Maya Al-Salem");
     expect(isAt.profile(t)).toBe(true);
+    expect(hasText("MA")).toBe(true); // profile avatar
   });
 
   forLangs("D5", "typed email is kept after leaving and reopening Profile", async ({ lang, t }) => {

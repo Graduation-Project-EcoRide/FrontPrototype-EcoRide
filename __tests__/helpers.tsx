@@ -119,12 +119,12 @@ export async function arrowBack(t: Tr) {
 }
 
 /**
- * The back arrow on auth sub-screens has no accessibility label in the app, so
- * it is the first "button" in the scroll content (it renders before any form
- * control). Query depends on that order.
+ * The back arrow on auth sub-screens (sign up, OTP, forgot password). It has the
+ * same accessibility label as the header arrow on the rest of the app; the
+ * header is not rendered on auth screens, so the label is unique there.
  */
-export async function authArrowBack() {
-  await fireEvent.press(screen.getAllByRole("button")[0]);
+export async function authArrowBack(t: Tr) {
+  await pressLabel(t("Back", "رجوع"));
 }
 
 export async function advance(ms: number) {

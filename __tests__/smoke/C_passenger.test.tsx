@@ -38,6 +38,9 @@ describe("C. Passenger flow", () => {
     expect(hasText("12.50 JOD")).toBe(true);
     expect(hasText("Alex M.")).toBe(true);
     expect(hasText("Sam K.")).toBe(true);
+    // avatar initials (all name parts)
+    expect(hasText("AM")).toBe(true);
+    expect(hasText("SK")).toBe(true);
     expect(hasText(t("Pending", "قيد الانتظار"))).toBe(true);
     expect(hasText(t("Booked", "محجوزة"))).toBe(true);
     expect(screen.queryAllByLabelText(t("Notifications", "الإشعارات")).length).toBeGreaterThan(0);
