@@ -59,6 +59,7 @@ import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { Ride, ScreenId, TabTarget } from "./src/types";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
+import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/SessionContext";
 import { getInitials } from "./src/utils";
 import {
   validateChatMessage,
@@ -94,7 +95,9 @@ const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
 export default function App() {
   return (
     <LocaleProvider>
-      <AppContent />
+      <SessionProvider>
+        <AppContent />
+      </SessionProvider>
     </LocaleProvider>
   );
 }
@@ -104,9 +107,7 @@ function AppContent() {
   const [screen, setScreen] = useState<ScreenId>("login");
   const [history, setHistory] = useState<ScreenId[]>([]);
   const [notice, setNotice] = useState("");
-  const [isDriver, setIsDriver] = useState(false);
-  const [userName, setUserName] = useState("Maya Al-Salem");
-  const [phone, setPhone] = useState("");
+  const { isDriver, setIsDriver, userName, setUserName, phone, setPhone } = useSession();
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -205,7 +206,7 @@ function AppContent() {
       );
       return;
     }
-    setUserName(fullName.trim() || "Maya Al-Salem");
+    setUserName(fullName.trim() || DEFAULT_USER_NAME);
     setPassword("");
     setHistory([]);
     setScreen(isDriver ? "driverHome" : "home");
@@ -243,7 +244,7 @@ function AppContent() {
       setHistory([]);
       return;
     }
-    setUserName(fullName.trim() || "Maya Al-Salem");
+    setUserName(fullName.trim() || DEFAULT_USER_NAME);
     setPassword("");
     setOtp("");
     setHistory([]);
@@ -295,7 +296,7 @@ function AppContent() {
     setVehicleYear("");
     setDeparture("");
     setSelectedRide(sampleRides[0]);
-    setUserName("Maya Al-Salem");
+    setUserName(DEFAULT_USER_NAME);
     setIsDriver(false);
     setSearchDone(false);
     setPickup("");
