@@ -97,3 +97,13 @@ export type RideRequest = {
 
 /** Screens the bottom tab bar can open. */
 export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
+
+/** Why the OTP screen was opened. */
+export type OtpPurpose = "signup" | "forgot";
+
+/** 0 = enter the phone number, 2 = choose a new password (the middle step is the OTP screen). */
+export type ResetStage = 0 | 2;
+
+export type VehicleType = "Electric" | "Hybrid";
+
+export type PaymentMethod = "Wallet" | "Cash";
