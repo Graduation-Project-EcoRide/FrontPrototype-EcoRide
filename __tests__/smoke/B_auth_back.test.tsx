@@ -6,6 +6,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   authArrowBack,
   hardwareBack,
+  hasLabel,
   hasText,
   isAt,
   press,
@@ -19,9 +20,9 @@ import {
 type Method = "arrow" | "hardware";
 const methods: Method[] = ["arrow", "hardware"];
 
-async function goBack(method: Method): Promise<boolean> {
+async function goBack(method: Method, t: Tr): Promise<boolean> {
   if (method === "arrow") {
-    await authArrowBack();
+    await authArrowBack(t);
     return false;
   }
   return hardwareBack();
@@ -62,7 +63,7 @@ describe("B. Back in auth", () => {
     await startApp(lang);
     await press(t("Sign up", "إنشاء حساب"));
     expect(hasText(t("Create your account", "أنشئ حسابك"))).toBe(true);
-    const exited = await goBack(method);
+    const exited = await goBack(method, t);
     expect(exited).toBe(false);
     expect(isAt.login(t)).toBe(true);
   });
@@ -71,7 +72,7 @@ describe("B. Back in auth", () => {
     await startApp(lang);
     await toOtpFromSignup(t);
     expect(hasText(t("Verify your phone", "تحقق من هاتفك"))).toBe(true);
-    await goBack(method);
+    await goBack(method, t);
     expect(hasText(t("Create your account", "أنشئ حسابك"))).toBe(true);
   });
 
@@ -79,7 +80,7 @@ describe("B. Back in auth", () => {
     await startApp(lang);
     await press(t("Forgot password?", "هل نسيت كلمة المرور؟"));
     expect(hasText(t("Reset password", "إعادة تعيين كلمة المرور"))).toBe(true);
-    await goBack(method);
+    await goBack(method, t);
     expect(isAt.login(t)).toBe(true);
   });
 
@@ -87,7 +88,7 @@ describe("B. Back in auth", () => {
     await startApp(lang);
     await toOtpFromForgot(t);
     expect(hasText(t("Verify your phone", "تحقق من هاتفك"))).toBe(true);
-    await goBack(method);
+    await goBack(method, t);
     expect(hasText(t("Reset password", "إعادة تعيين كلمة المرور"))).toBe(true);
   });
 
@@ -95,7 +96,7 @@ describe("B. Back in auth", () => {
     await startApp(lang);
     await toNewPasswordStep(t);
     expect(hasText(t("Set a new password", "أنشئ كلمة مرور جديدة"))).toBe(true);
-    await goBack(method);
+    await goBack(method, t);
     expect(isAt.home(t)).toBe(false);
     expect(isAt.login(t)).toBe(true);
   });
@@ -105,6 +106,7 @@ describe("B. Back in auth", () => {
       const t = makeTr(lang);
       await startApp(lang);
       expect(isAt.login(t)).toBe(true);
+      expect(hasLabel(t("Back", "رجوع"))).toBe(false);
       const exited = await hardwareBack();
       expect(exited).toBe(true);
       expect(isAt.login(t)).toBe(true);
