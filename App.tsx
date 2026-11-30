@@ -34,7 +34,9 @@ import {
   PersonRow,
   SettingRow,
   UploadBox,
+  WalletCard,
 } from "./src/components/shared";
+import { MapPreview } from "./src/components/MapPreview";
 import { shared } from "./src/components/sharedStyles";
 import {
   authScreens,
@@ -612,8 +614,8 @@ export default function App() {
           <View style={styles.notificationDot} />
         </Pressable>
       </View>
-      <Card style={styles.walletCard}>
-        <View style={[styles.walletHeader, rtl && { flexDirection: "row-reverse" }]}>
+      <WalletCard>
+        <InfoRow rtl={rtl}>
           <View style={{ flex: 1 }}>
             <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>
               {tr(rtl, "AVAILABLE BALANCE", "الرصيد المتاح")}
@@ -625,14 +627,14 @@ export default function App() {
           <View style={styles.walletIcon}>
             <AppIcon name="wallet-outline" color={palette.green} size={21} />
           </View>
-        </View>
+        </InfoRow>
         <Button
           title={tr(rtl, "Charge account", "شحن المحفظة")}
           secondary
           onPress={() => go("wallet")}
           icon={<AppIcon name="add-circle-outline" color={palette.green} size={18} />}
         />
-      </Card>
+      </WalletCard>
       <DemoBadge rtl={rtl} />
       <SectionTitle
         title={tr(rtl, "Booked rides", "الرحلات المحجوزة")}
@@ -830,21 +832,10 @@ export default function App() {
         <Txt size={23} weight="800" color={palette.teal} rtl={rtl}>{tr(rtl, "Active ride", "الرحلة النشطة")}</Txt>
         <Txt size={13} color={palette.muted} rtl={rtl}>{tr(rtl, "Driver navigation preview", "معاينة تنقل السائق")}</Txt>
       </View>
-      <View style={styles.mapCanvas}>
-        <View style={[styles.mapStreet, styles.mapStreetOne]} />
-        <View style={[styles.mapStreet, styles.mapStreetTwo]} />
-        <View style={[styles.mapStreet, styles.mapStreetThree]} />
-        <View style={[styles.mapBlock, styles.mapBlockOne]} />
-        <View style={[styles.mapBlock, styles.mapBlockTwo]} />
-        <View style={[styles.mapBlock, styles.mapBlockThree]} />
-        <View style={styles.mapRouteLine} />
-        <View style={styles.mapPinStart}><AppIcon name="radio-button-on" color={palette.white} size={12} /></View>
-        <View style={styles.mapPinEnd}><AppIcon name="location" color={palette.white} size={16} /></View>
-        <View style={styles.mapLocationCard}>
-          <Txt size={11} weight="700" color={palette.teal}>{tr(rtl, "ETA · sample", "وقت الوصول · تجريبي")}</Txt>
-          <Txt size={11} color={palette.muted}>12 min · GPS unavailable</Txt>
-        </View>
-      </View>
+      <MapPreview>
+        <Txt size={11} weight="700" color={palette.teal}>{tr(rtl, "ETA · sample", "وقت الوصول · تجريبي")}</Txt>
+        <Txt size={11} color={palette.muted}>12 min · GPS unavailable</Txt>
+      </MapPreview>
       <Notice>{tr(rtl, "Illustrative map only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shared.", "خريطة توضيحية فقط. خدمات GPS وOSRM وOpenStreetMap غير متصلة؛ لا تتم مشاركة موقع مباشر.")}</Notice>
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
@@ -868,21 +859,10 @@ export default function App() {
         <Txt size={24} weight="800" color={palette.teal} rtl={rtl}>{tr(rtl, "Trip map", "خريطة الرحلة")}</Txt>
         <Txt size={14} color={palette.muted} rtl={rtl}>{tr(rtl, "Live trip location", "موقع الرحلة المباشر")}</Txt>
       </View>
-      <View style={styles.mapCanvas}>
-        <View style={[styles.mapStreet, styles.mapStreetOne]} />
-        <View style={[styles.mapStreet, styles.mapStreetTwo]} />
-        <View style={[styles.mapStreet, styles.mapStreetThree]} />
-        <View style={[styles.mapBlock, styles.mapBlockOne]} />
-        <View style={[styles.mapBlock, styles.mapBlockTwo]} />
-        <View style={[styles.mapBlock, styles.mapBlockThree]} />
-        <View style={styles.mapRouteLine} />
-        <View style={styles.mapPinStart}><AppIcon name="radio-button-on" color={palette.white} size={12} /></View>
-        <View style={styles.mapPinEnd}><AppIcon name="location" color={palette.white} size={16} /></View>
-        <View style={styles.mapLocationCard}>
-          <Txt size={11} weight="700" color={palette.teal}>{tr(rtl, "Last known position", "آخر موقع معروف")}</Txt>
-          <Txt size={11} color={palette.muted}>{tr(rtl, "Map service not connected", "خدمة الخرائط غير متصلة")}</Txt>
-        </View>
-      </View>
+      <MapPreview>
+        <Txt size={11} weight="700" color={palette.teal}>{tr(rtl, "Last known position", "آخر موقع معروف")}</Txt>
+        <Txt size={11} color={palette.muted}>{tr(rtl, "Map service not connected", "خدمة الخرائط غير متصلة")}</Txt>
+      </MapPreview>
       <Notice>{tr(rtl, "Illustrative route only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shown.", "مسار توضيحي فقط. GPS وOSRM وOpenStreetMap غير متصلة؛ لا يُعرض موقع مباشر.")}</Notice>
       <Card>
         <RouteLine from={selectedRide.from} to={selectedRide.to} rtl={rtl} />
@@ -896,11 +876,11 @@ export default function App() {
 
   const renderWallet = () => (
     <PageScroll rtl={rtl}>
-      <Card style={styles.walletCard}>
+      <WalletCard>
         <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>{tr(rtl, "WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
         <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
         <Button title={tr(rtl, "Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
-      </Card>
+      </WalletCard>
       <Card>
         <SectionTitle title={tr(rtl, "Request a CliQ top-up", "طلب شحن عبر كليك")} rtl={rtl} />
         <Field
@@ -1281,12 +1261,12 @@ export default function App() {
           <AppIcon name="notifications-outline" color={palette.teal} />
         </Pressable>
       </View>
-      <Card style={[styles.walletCard, { backgroundColor: palette.teal }]}>
+      <WalletCard tone="teal">
         <Txt size={12} weight="600" color="#CDECE5" rtl={rtl}>{tr(rtl, "WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
-        <View style={[styles.walletHeader, rtl && { flexDirection: "row-reverse" }]}>
+        <InfoRow rtl={rtl}>
           <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
           <AppIcon name="wallet-outline" color="#CDECE5" size={24} />
-        </View>
+        </InfoRow>
         <Button
           title={tr(rtl, "Charge account", "شحن المحفظة")}
           secondary
@@ -1294,7 +1274,7 @@ export default function App() {
           onPress={() => go("wallet")}
           icon={<AppIcon name="add-circle-outline" color={palette.teal} size={18} />}
         />
-      </Card>
+      </WalletCard>
       <Card>
         <Button
           title={tr(rtl, "Create new ride", "إنشاء رحلة جديدة")}
@@ -1669,17 +1649,6 @@ const styles = StyleSheet.create({
     top: 9,
     right: 10,
   },
-  walletCard: {
-    backgroundColor: palette.green,
-    borderColor: palette.green,
-    padding: 20,
-  },
-  walletHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
   walletIcon: {
     width: 42,
     height: 42,
@@ -1720,94 +1689,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.warningSoft,
     alignItems: "center",
     justifyContent: "center",
-  },
-  mapCanvas: {
-    height: 280,
-    borderRadius: radius.card,
-    backgroundColor: "#E8F1E8",
-    overflow: "hidden",
-    position: "relative",
-  },
-  mapStreet: {
-    position: "absolute",
-    backgroundColor: palette.white,
-    opacity: 0.82,
-  },
-  mapStreetOne: {
-    width: "120%",
-    height: 15,
-    top: 66,
-    left: -18,
-    transform: [{ rotate: "-17deg" }],
-  },
-  mapStreetTwo: {
-    width: "120%",
-    height: 12,
-    top: 170,
-    left: -14,
-    transform: [{ rotate: "12deg" }],
-  },
-  mapStreetThree: {
-    width: 14,
-    height: "130%",
-    left: "58%",
-    top: -32,
-    transform: [{ rotate: "27deg" }],
-  },
-  mapBlock: {
-    position: "absolute",
-    width: 58,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: "#D9E8D7",
-  },
-  mapBlockOne: { top: 28, left: 26 },
-  mapBlockTwo: { top: 118, right: 24, width: 82, height: 54 },
-  mapBlockThree: { bottom: 22, left: 72, width: 70, height: 50 },
-  mapRouteLine: {
-    position: "absolute",
-    width: 145,
-    height: 5,
-    backgroundColor: palette.green,
-    borderRadius: 3,
-    left: "30%",
-    top: "52%",
-    transform: [{ rotate: "-36deg" }],
-  },
-  mapPinStart: {
-    position: "absolute",
-    left: "26%",
-    top: "58%",
-    width: 25,
-    height: 25,
-    borderRadius: 13,
-    backgroundColor: palette.green,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: palette.white,
-  },
-  mapPinEnd: {
-    position: "absolute",
-    right: "27%",
-    top: "31%",
-    width: 31,
-    height: 31,
-    borderRadius: 16,
-    backgroundColor: palette.teal,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: palette.white,
-  },
-  mapLocationCard: {
-    position: "absolute",
-    top: 12,
-    left: 12,
-    padding: 10,
-    borderRadius: 12,
-    backgroundColor: palette.white,
-    gap: 1,
   },
   transactionCard: {
     flexDirection: "row",

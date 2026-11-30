@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { palette, radius } from "../theme";
 import { tr } from "../utils";
-import { Txt } from "./primitives";
+import { Card, Txt } from "./primitives";
 import { shared } from "./sharedStyles";
 
 export function AppIcon({
@@ -183,7 +183,17 @@ export function ChoiceChips<T extends string>({
   );
 }
 
+/** The coloured balance card shell (green, or teal for the driver). Contents are children. */
+export function WalletCard({ tone = "green", children }: { tone?: "green" | "teal"; children: React.ReactNode }) {
+  return <Card style={tone === "teal" ? [styles.walletCard, { backgroundColor: palette.teal }] : styles.walletCard}>{children}</Card>;
+}
+
 const styles = StyleSheet.create({
+  walletCard: {
+    backgroundColor: palette.green,
+    borderColor: palette.green,
+    padding: 20,
+  },
   choiceRow: {
     flexDirection: "row",
     gap: 10,
