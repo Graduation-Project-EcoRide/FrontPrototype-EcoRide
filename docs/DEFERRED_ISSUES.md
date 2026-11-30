@@ -13,7 +13,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render | Phase 2F | Low |
 | DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
-| DI-06 | 33 `Txt` usages without `rtl` (**confirmed on iOS device**, I9) | Phase 2D | Medium |
+| DI-06 | 33 `Txt` usages without `rtl` (**confirmed on iOS device, I9; the only RTL item left for Phase 2D**) | Phase 2D | Medium |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
 | DI-09 | Requests screen highlights no tab | Phase 2F | Low |
@@ -26,7 +26,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-16 | TypeScript strictness gaps | Phase 5 | Low |
 | DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 2C | Low |
 | DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
-| DI-19 | Chat bubbles in Arabic (I10): corner "tails" and sender label not mirrored; exact failure needs Amr's confirmation | Phase 2D (after confirmation) | Medium |
+| DI-19 | Chat bubbles in Arabic (I10): **closed, not reproducible on device** | Closed | n/a |
 | DI-20 | Android device run of the manual checklist (sections I and J) not done | Phase 3 | Medium |
 | DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
@@ -80,7 +80,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 ## DI-06: 33 `Txt` usages without the `rtl` prop
 
 - **Description:** Many `Txt` elements (names, ratings, some Arabic lines) omit `rtl`, so Arabic text can be left-aligned inside a right-to-left layout (for example the Home booking rating line and the driver ride line). This also changes visible alignment when fixed, so it needs approval.
-- **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33. **Confirmed on iOS device: I9 failed** (Arabic text left-aligned; Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). Re-checked after option A: **I9 still fails**, as expected (iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). Android unverified (DI-20).
+- **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33. **Confirmed on iOS device: I9 failed** (Arabic text left-aligned; Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). Re-checked after option A: **I9 still fails**, as expected, and it is now the **only RTL item left for Phase 2D** (DI-19 was closed as not reproducible) (iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). Android unverified (DI-20).
 - **Target phase:** Phase 2D. Making `Txt` read language from a context fixes the whole class at once, and avoids touching 33 call sites twice.
 - **Priority:** Medium.
 
@@ -172,14 +172,15 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 ## DI-19: Chat bubbles in Arabic (checklist I10)
 
+- **Status: CLOSED, not reproducible on device** (Amr, 2026-11-30; iPhone 14, iOS 26.7.3, Expo Go). On a re-check in Arabic, Amr's messages are on the left and the other person's on the right, which is the expected layout, and the tails and text look fine. The earlier I10 failure was most likely a mis-mark: the chat screen was not changed by option A. **Removed from the Phase 2D plan.** The notes below are kept only as the record of the analysis; the corner "tails" are indeed not mirrored in code (`chatBubbleMine` keeps `borderBottomRightRadius`), but Amr saw no problem on the device, so no change is planned. The sender label ("Sam K.") is a `Txt` without `rtl`, which falls under DI-06.
 - **Description:** Device result **I10: F**. This is **not** the double flip: the chat screen is not inside a `direction: "rtl"` container (verified on the real element tree: no ancestor of a bubble has `direction`). Suspected causes, from the code and the element tree in Arabic:
   1. **Corner "tails" are not mirrored.** The bubble side is mirrored by `alignSelf`, but the tail corners are hardcoded: "mine" keeps `borderBottomRightRadius: 5` while sitting on the left, and "other" keeps `borderBottomLeftRadius: 5` while sitting on the right, so the tails are on the wrong sides.
   2. **Sender label** ("Sam K.") is a `Txt` without `rtl`, so it is left-aligned (`textAlign: "left"`) while the message text in the same bubble is right-aligned (DI-06 family).
   3. **Unconfirmed expectation:** the checklist expects "mine on the left, others on the right" in Arabic, which is what the code does. If the device showed something else, or if the expectation itself is wrong (some chat apps keep "mine" on the right in RTL), the cause is different. **Amr to confirm what exactly looked wrong** (bubble side, tail corner, label alignment, or something else) before this is fixed.
 - **Evidence:** device result I10: F (Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). `App.tsx:1593`-`1594` (bubble `alignSelf` override and sender label), `App.tsx:2270`-`2280` (`chatBubbleMine`/`chatBubbleOther` with `borderBottomRightRadius`/`borderBottomLeftRadius`). Element tree in Arabic (temporary debug test, removed): other bubble `alignSelf: flex-end` with `borderBottomLeftRadius: 5`; mine bubble `alignSelf: flex-start` with `borderBottomRightRadius: 5`; sender label `textAlign: left`; no ancestor with `direction`. Android unverified (DI-20).
-- **Re-check after option A:** I10 still fails, as expected (the chat screen was not affected by the change). Amr will send the symptom details later; this stays open and does not block other work.
-- **Target phase:** Phase 2D (after Amr confirms the symptom), with the other RTL fixes. Needs Amr's approval (visible change).
-- **Priority:** Medium.
+- **Re-check after option A:** first reported as still failing; later re-checked and found fine (see Status).
+- **Target phase:** none (closed).
+- **Priority:** n/a.
 
 ## DI-20: Android device run of the manual checklist not done
 
