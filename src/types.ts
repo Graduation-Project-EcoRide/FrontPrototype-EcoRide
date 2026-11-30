@@ -94,3 +94,6 @@ export type RideRequest = {
   trips: string;
   route: string;
 };
+
+/** Screens the bottom tab bar can open. */
+export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";

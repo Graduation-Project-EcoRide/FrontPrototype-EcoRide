@@ -11,7 +11,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Ionicons } from "@expo/vector-icons";
 import {
   Button,
   Card,
@@ -22,7 +21,11 @@ import {
   RouteLine,
   SectionTitle,
   Txt,
-} from "./src/components";
+} from "./src/components/primitives";
+import { BottomTabs } from "./src/components/BottomTabs";
+import { RideCard } from "./src/components/RideCard";
+import { AppIcon, Avatar, BrandMark, DemoBadge, SettingRow } from "./src/components/shared";
+import { shared } from "./src/components/sharedStyles";
 import {
   authScreens,
   CHAT_MAX_LENGTH,
@@ -42,8 +45,8 @@ import {
 } from "./src/fixtures";
 import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
-import type { Ride, ScreenId } from "./src/types";
-import { getInitials } from "./src/utils";
+import type { Ride, ScreenId, TabTarget } from "./src/types";
+import { getInitials, tr } from "./src/utils";
 import {
   validateChatMessage,
   validateDriverApplication,
@@ -57,8 +60,6 @@ import {
   validateSupportText,
   validateTopUp,
 } from "./src/validation";
-
-const tr = (rtl: boolean, en: string, ar: string) => (rtl ? ar : en);
 
 const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   rideDetail: ["Ride details", "تفاصيل الرحلة"],
@@ -76,180 +77,6 @@ const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
 };
 
 
-
-type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
-
-function AppIcon({
-  name,
-  color = palette.teal,
-  size = 20,
-}: {
-  name: React.ComponentProps<typeof Ionicons>["name"];
-  color?: string;
-  size?: number;
-}) {
-  return <Ionicons name={name} color={color} size={size} />;
-}
-
-function BrandMark({ dark = false }: { dark?: boolean }) {
-  return (
-    <View style={styles.brandLockup}>
-      <View style={[styles.brandLeaf, dark && { backgroundColor: palette.mint }]}>
-        <AppIcon name="leaf" color={dark ? palette.teal : palette.white} size={18} />
-      </View>
-      <Txt size={30} weight="800" color={dark ? palette.white : palette.green}>
-        EcoRide
-      </Txt>
-    </View>
-  );
-}
-
-function Avatar({
-  initials,
-  size = 42,
-  tone = "green",
-}: {
-  initials: string;
-  size?: number;
-  tone?: "green" | "teal";
-}) {
-  return (
-    <View
-      style={[
-        styles.avatar,
-        { width: size, height: size, borderRadius: size / 2 },
-        tone === "teal" && { backgroundColor: palette.tealSoft },
-      ]}
-    >
-      <Txt size={size * 0.3} weight="800" color={tone === "teal" ? palette.teal : palette.green}>
-        {initials}
-      </Txt>
-    </View>
-  );
-}
-
-function DemoBadge({ rtl = false }: { rtl?: boolean }) {
-  return (
-    <View style={[styles.demoBadge, rtl && { flexDirection: "row-reverse" }]}>
-      <View style={styles.demoDot} />
-      <Txt size={11} weight="700" color="#426349" rtl={rtl}>
-        {tr(rtl, "Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
-      </Txt>
-    </View>
-  );
-}
-
-function RideCard({
-  ride,
-  rtl,
-  onOpen,
-}: {
-  ride: Ride;
-  rtl: boolean;
-  onOpen: () => void;
-}) {
-  return (
-    <Card>
-      <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-        <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
-          <Avatar initials={ride.initials} />
-          <View style={{ flex: 1 }}>
-            <Txt size={15} weight="700" rtl={rtl}>
-              {ride.driver}
-            </Txt>
-            <Txt size={12} color={palette.muted} rtl={rtl}>
-              ★ {ride.rating} · {ride.trips} {tr(rtl, "rides", "رحلة")}
-            </Txt>
-          </View>
-        </View>
-        <Chip label={ride.co2} />
-      </View>
-      <Txt size={12} weight="600" color={palette.muted} rtl={rtl}>
-        {ride.time}
-      </Txt>
-      <RouteLine from={ride.from} to={ride.to} rtl={rtl} />
-      <View style={[styles.rideBottom, rtl && { flexDirection: "row-reverse" }]}>
-        <View>
-          <Txt size={23} weight="800" color={palette.green}>
-            {ride.price} JOD
-          </Txt>
-          <Txt size={11} color={palette.muted} rtl={rtl}>
-            {tr(rtl, `Seats ${ride.seats}`, `المقاعد ${ride.seats}`)}
-          </Txt>
-        </View>
-        <Button
-          title={tr(rtl, "View ride", "عرض الرحلة")}
-          compact
-          onPress={onOpen}
-        />
-      </View>
-    </Card>
-  );
-}
-
-function BottomTabs({
-  current,
-  driver,
-  rtl,
-  onSelect,
-}: {
-  current: ScreenId;
-  driver: boolean;
-  rtl: boolean;
-  onSelect: (target: TabTarget) => void;
-}) {
-  const tabs: {
-    id: TabTarget;
-    label: string;
-    labelAr: string;
-    icon: React.ComponentProps<typeof Ionicons>["name"];
-    activeIcon: React.ComponentProps<typeof Ionicons>["name"];
-  }[] = driver
-    ? [
-        { id: "driverHome", label: "Home", labelAr: "الرئيسية", icon: "home-outline", activeIcon: "home" },
-        { id: "chat", label: "Messages", labelAr: "الرسائل", icon: "chatbubble-outline", activeIcon: "chatbubble" },
-        { id: "map", label: "Map", labelAr: "الخريطة", icon: "map-outline", activeIcon: "map" },
-        { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
-      ]
-    : [
-        { id: "home", label: "Home", labelAr: "الرئيسية", icon: "home-outline", activeIcon: "home" },
-        { id: "rides", label: "Rides", labelAr: "الرحلات", icon: "car-outline", activeIcon: "car" },
-        { id: "map", label: "Map", labelAr: "الخريطة", icon: "map-outline", activeIcon: "map" },
-        { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
-      ];
-
-  return (
-    <View style={[styles.tabBar, rtl && { flexDirection: "row-reverse" }]}>
-      {tabs.map((tab) => {
-        const active = current === tab.id;
-        const selectedIcon = active ? tab.activeIcon : tab.icon;
-        return (
-          <Pressable
-            key={tab.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={tr(rtl, tab.label, tab.labelAr)}
-            onPress={() => onSelect(tab.id)}
-            style={[styles.tabItem, active && styles.tabItemActive]}
-          >
-            <AppIcon
-              name={selectedIcon}
-              size={20}
-              color={active ? palette.white : palette.muted}
-            />
-            <Txt
-              size={10}
-              weight={active ? "700" : "500"}
-              color={active ? palette.white : palette.muted}
-            >
-              {tr(rtl, tab.label, tab.labelAr)}
-            </Txt>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>("login");
@@ -805,8 +632,8 @@ export default function App() {
       />
       {sampleBookings.map((booking) => (
         <Card key={booking.driver}>
-          <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-            <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
+            <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
               <Avatar initials={getInitials(booking.driver)} />
               <View style={{ flex: 1 }}>
                 <Txt size={17} weight="700" rtl={rtl}>
@@ -912,8 +739,8 @@ export default function App() {
   const renderRideDetail = () => (
     <PageScroll rtl={rtl}>
       <Card>
-        <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
+        <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
             <Avatar initials={selectedRide.initials} size={54} />
             <View style={{ flex: 1 }}>
               <Txt size={18} weight="800" rtl={rtl}>{selectedRide.driver}</Txt>
@@ -1022,8 +849,8 @@ export default function App() {
       </View>
       <Notice>{tr(rtl, "Illustrative map only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shared.", "خريطة توضيحية فقط. خدمات GPS وOSRM وOpenStreetMap غير متصلة؛ لا تتم مشاركة موقع مباشر.")}</Notice>
       <Card>
-        <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
+        <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
             <Avatar initials="SJ" tone="teal" />
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="800" rtl={rtl}>Sarah J.</Txt>
@@ -1156,7 +983,7 @@ export default function App() {
         <Txt size={14} color={palette.muted} rtl={rtl}>{tr(rtl, "Account, language, and role", "الحساب واللغة والدور")}</Txt>
       </View>
       <Card onPress={() => go("profile")}>
-        <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
+        <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
           <Avatar initials={getInitials(userName, 2)} size={52} />
           <View style={{ flex: 1 }}>
             <Txt size={17} weight="800" rtl={rtl}>{userName}</Txt>
@@ -1291,7 +1118,7 @@ export default function App() {
           }}
           style={[styles.securityToggle, rtl && { flexDirection: "row-reverse" }]}
         >
-          <View style={styles.settingIcon}><AppIcon name="shield-checkmark-outline" color={palette.green} /></View>
+          <View style={shared.settingIcon}><AppIcon name="shield-checkmark-outline" color={palette.green} /></View>
           <View style={{ flex: 1 }}>
             <Txt size={14} weight="700" rtl={rtl}>{tr(rtl, "Two-factor authentication", "المصادقة الثنائية")}</Txt>
             <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, "Preference preview only", "معاينة للتفضيل فقط")}</Txt>
@@ -1379,7 +1206,7 @@ export default function App() {
       <SectionTitle title={tr(rtl, "Recent rides", "الرحلات الأخيرة")} rtl={rtl} />
       {sampleHistory.map((ride) => (
         <Card key={ride.driver + ride.date}>
-          <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
             <View style={{ flex: 1 }}>
               <Txt size={15} weight="700" rtl={rtl}>{ride.driver}</Txt>
               <Txt size={12} color={palette.muted} rtl={rtl}>{ride.date}</Txt>
@@ -1502,7 +1329,7 @@ export default function App() {
       </Card>
       <SectionTitle title={tr(rtl, "My rides", "رحلاتي")} action={tr(rtl, "Manage requests", "إدارة الطلبات")} rtl={rtl} onAction={() => tabTo("requests")} />
       <Card style={styles.driverRideCard}>
-        <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
+        <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
           <Chip label={tr(rtl, ridePublishedLocally ? "Local preview" : "Active · sample", ridePublishedLocally ? "معاينة محلية" : "نشطة · مثال")} tone="teal" />
           <Txt size={13} weight="700" color={palette.teal}>45.00 JOD</Txt>
         </View>
@@ -1570,7 +1397,7 @@ export default function App() {
       <Notice>{tr(rtl, "Requests shown are fictional. Accept/reject actions do not change a ride.", "الطلبات المعروضة خيالية. إجراءات القبول والرفض لا تغيّر الرحلة.")}</Notice>
       {sampleRideRequests.map((request) => (
         <Card key={request.name}>
-          <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
             <Avatar initials={request.initials} tone="teal" />
             <View style={{ flex: 1 }}>
               <Txt size={15} weight="700" rtl={rtl}>{request.name}</Txt>
@@ -1739,31 +1566,6 @@ export default function App() {
   );
 }
 
-function SettingRow({
-  icon,
-  title,
-  detail,
-  onPress,
-  rtl = false,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  title: string;
-  detail: string;
-  onPress: () => void;
-  rtl?: boolean;
-}) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.settingRow, rtl && { flexDirection: "row-reverse" }]}>
-      <View style={styles.settingIcon}><AppIcon name={icon} color={palette.teal} /></View>
-      <View style={{ flex: 1 }}>
-        <Txt size={14} weight="700" rtl={rtl}>{title}</Txt>
-        <Txt size={12} color={palette.muted} rtl={rtl}>{detail}</Txt>
-      </View>
-      <AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} size={17} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -1813,19 +1615,6 @@ const styles = StyleSheet.create({
   },
   authForm: {
     gap: 14,
-  },
-  brandLockup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-  },
-  brandLeaf: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: palette.green,
-    alignItems: "center",
-    justifyContent: "center",
   },
   backButton: {
     width: 42,
@@ -1882,22 +1671,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     opacity: 0,
   },
-  demoBadge: {
-    flexDirection: "row",
-    gap: 7,
-    alignItems: "center",
-    alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.65)",
-  },
-  demoDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#6A9F6E",
-  },
   greetingRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1941,31 +1714,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.mint,
     alignItems: "center",
     justifyContent: "center",
-  },
-  rideTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  person: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    flex: 1,
-  },
-  avatar: {
-    backgroundColor: palette.greenSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rideBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 5,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.line,
   },
   buttonRow: {
     flexDirection: "row",
@@ -2117,25 +1865,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.greenSoft,
-  },
-  settingRow: {
-    minHeight: 70,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 13,
-    borderRadius: radius.medium,
-    backgroundColor: palette.white,
-    borderWidth: 1,
-    borderColor: "#E6ECE6",
-  },
-  settingIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: palette.tealSoft,
-    alignItems: "center",
-    justifyContent: "center",
   },
   securityToggle: {
     minHeight: 68,
@@ -2312,32 +2041,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.green,
     alignItems: "center",
     justifyContent: "center",
-  },
-  tabBar: {
-    minHeight: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-    paddingHorizontal: 12,
-    paddingTop: 5,
-    paddingBottom: Platform.OS === "ios" ? 5 : 8,
-    backgroundColor: palette.surfaceSoft,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    borderColor: "#E5EAE5",
-  },
-  tabItem: {
-    minWidth: 68,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    borderRadius: radius.pill,
-    paddingHorizontal: 9,
-  },
-  tabItemActive: {
-    backgroundColor: palette.green,
   },
   logoutSection: {
     marginTop: 8,
