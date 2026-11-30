@@ -1,6 +1,10 @@
 export const palette = {
   background: "#F7FAF7",
   surface: "#FFFFFF",
+  // Pure white for text/icons on colored fills and for plain white backgrounds.
+  // Same value as `surface`, kept separate so "card surface" can change without
+  // touching white-on-green text.
+  white: "#FFFFFF",
   surfaceSoft: "#F1F4F1",
   line: "#DCE4DC",
   text: "#181C1B",

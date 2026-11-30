@@ -86,14 +86,14 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={secondary ? (tone === "teal" ? palette.teal : palette.green) : "#FFFFFF"} />
+        <ActivityIndicator color={secondary ? (tone === "teal" ? palette.teal : palette.green) : palette.white} />
       ) : (
         <>
           {icon}
           <Txt
             size={compact ? 13 : 15}
             weight="700"
-            color={secondary ? (tone === "teal" ? palette.teal : palette.green) : "#FFFFFF"}
+            color={secondary ? (tone === "teal" ? palette.teal : palette.green) : palette.white}
           >
             {title}
           </Txt>
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonSecondary: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     borderWidth: 1.5,
     borderColor: palette.green,
   },
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     borderColor: palette.line,
     borderRadius: radius.pill,
     paddingHorizontal: 17,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     color: palette.text,
     fontSize: 15,
   },
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     borderWidth: 2,
     borderColor: palette.teal,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
   notice: {
     borderRadius: radius.medium,
