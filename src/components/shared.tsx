@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
-import { tr } from "../utils";
 import { Card, Txt } from "./primitives";
 import { shared } from "./sharedStyles";
 
@@ -55,12 +55,13 @@ export function Avatar({
   );
 }
 
-export function DemoBadge({ rtl = false }: { rtl?: boolean }) {
+export function DemoBadge() {
+  const { rtl, tr } = useLocale();
   return (
     <View style={[styles.demoBadge, rtl && { flexDirection: "row-reverse" }]}>
       <View style={styles.demoDot} />
       <Txt size={11} weight="700" color="#426349" rtl={rtl}>
-        {tr(rtl, "Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
+        {tr("Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
       </Txt>
     </View>
   );
@@ -71,14 +72,13 @@ export function SettingRow({
   title,
   detail,
   onPress,
-  rtl = false,
 }: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
   title: string;
   detail: string;
   onPress: () => void;
-  rtl?: boolean;
 }) {
+  const { rtl } = useLocale();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.settingRow, rtl && { flexDirection: "row-reverse" }]}>
       <View style={shared.settingIcon}><AppIcon name={icon} color={palette.teal} /></View>
@@ -96,16 +96,15 @@ export function SettingRow({
  * Owns the row layout and its Arabic flip; call sites keep their own <Txt> children.
  */
 export function PersonRow({
-  rtl,
   avatar,
   children,
   trailing,
 }: {
-  rtl: boolean;
   avatar: React.ReactNode;
   children: React.ReactNode;
   trailing?: React.ReactNode;
 }) {
+  const { rtl } = useLocale();
   return (
     <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
       {avatar}
@@ -115,7 +114,8 @@ export function PersonRow({
   );
 }
 /** A label and a value (or control) on one row, spaced apart. Owns the row flip; children stay at the call site. */
-export function InfoRow({ rtl, children }: { rtl: boolean; children: React.ReactNode }) {
+export function InfoRow({ children }: { children: React.ReactNode }) {
+  const { rtl } = useLocale();
   return <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>{children}</View>;
 }
 /**
@@ -123,14 +123,13 @@ export function InfoRow({ rtl, children }: { rtl: boolean; children: React.React
  * the icon, the text column and any trailing icon are passed as children.
  */
 export function UploadBox({
-  rtl,
   onPress,
   children,
 }: {
-  rtl: boolean;
   onPress: () => void;
   children: React.ReactNode;
 }) {
+  const { rtl } = useLocale();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.uploadBox, rtl && { flexDirection: "row-reverse" }]}>
       {children}
@@ -144,20 +143,19 @@ export function UploadBox({
  * `radio={false}` to keep today's behavior (DI-23).
  */
 export function ChoiceChips<T extends string>({
-  rtl,
   options,
   value,
   onSelect,
   variant = "pill",
   radio = true,
 }: {
-  rtl: boolean;
   options: { value: T; label: string }[];
   value: T;
   onSelect: (value: T) => void;
   variant?: "pill" | "chip";
   radio?: boolean;
 }) {
+  const { rtl } = useLocale();
   const pill = variant === "pill";
   return (
     <View style={[pill ? styles.choiceRow : styles.categoryWrap, rtl && { flexDirection: "row-reverse" }]}>
