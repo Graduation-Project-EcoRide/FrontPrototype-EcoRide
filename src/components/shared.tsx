@@ -118,7 +118,120 @@ export function PersonRow({
 export function InfoRow({ rtl, children }: { rtl: boolean; children: React.ReactNode }) {
   return <View style={[styles.infoRow, rtl && { flexDirection: "row-reverse" }]}>{children}</View>;
 }
+/**
+ * A dashed, tappable box for adding a file or document. Owns the shell and its row flip;
+ * the icon, the text column and any trailing icon are passed as children.
+ */
+export function UploadBox({
+  rtl,
+  onPress,
+  children,
+}: {
+  rtl: boolean;
+  onPress: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.uploadBox, rtl && { flexDirection: "row-reverse" }]}>
+      {children}
+    </Pressable>
+  );
+}
+/**
+ * A row (or wrapping group) of selectable pills. Owns the layout, the selected look and the
+ * row flip. `variant="pill"` is the equal-width pill row; `"chip"` is the compact wrapping chip.
+ * `radio` adds radio accessibility (role and selected state); the vehicle-type pills pass
+ * `radio={false}` to keep today's behavior (DI-23).
+ */
+export function ChoiceChips<T extends string>({
+  rtl,
+  options,
+  value,
+  onSelect,
+  variant = "pill",
+  radio = true,
+}: {
+  rtl: boolean;
+  options: { value: T; label: string }[];
+  value: T;
+  onSelect: (value: T) => void;
+  variant?: "pill" | "chip";
+  radio?: boolean;
+}) {
+  const pill = variant === "pill";
+  return (
+    <View style={[pill ? styles.choiceRow : styles.categoryWrap, rtl && { flexDirection: "row-reverse" }]}>
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            {...(radio ? { accessibilityRole: "radio" as const, accessibilityState: { selected } } : {})}
+            onPress={() => onSelect(option.value)}
+            style={[
+              pill ? styles.choice : styles.categoryChip,
+              selected && (pill ? styles.choiceActive : styles.categoryChipActive),
+            ]}
+          >
+            <Txt size={pill ? 13 : 12} weight="700" color={selected ? palette.white : palette.teal}>
+              {option.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  choiceRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  choice: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: palette.teal,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.white,
+  },
+  choiceActive: {
+    backgroundColor: palette.teal,
+  },
+  categoryWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  categoryChip: {
+    minHeight: 36,
+    paddingHorizontal: 13,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: "#9AB8A8",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.white,
+  },
+  categoryChipActive: {
+    backgroundColor: palette.teal,
+    borderColor: palette.teal,
+  },
+  uploadBox: {
+    minHeight: 66,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "#AFC7B3",
+    backgroundColor: "#F9FCF9",
+  },
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
