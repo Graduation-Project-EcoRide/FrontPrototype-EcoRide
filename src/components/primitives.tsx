@@ -11,7 +11,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { palette, radius } from "./theme";
+import { palette, radius } from "../theme";
 
 export function Txt({
   children,
