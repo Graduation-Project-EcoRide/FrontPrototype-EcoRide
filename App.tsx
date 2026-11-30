@@ -45,7 +45,6 @@ import {
   OTP_CODE_LENGTH,
 } from "./src/constants";
 import {
-  initialChatMessages,
   sampleAlerts,
   sampleBookings,
   sampleHistory,
@@ -59,6 +58,7 @@ import type { Ride, ScreenId, TabTarget } from "./src/types";
 import { useOtpTimer } from "./src/hooks/useOtpTimer";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/SessionContext";
+import { INITIAL_APP_STATE as INITIAL } from "./src/state/initialState";
 import { getInitials } from "./src/utils";
 import {
   validateChatMessage,
@@ -103,45 +103,45 @@ export default function App() {
 
 function AppContent() {
   const { rtl, toggleLanguage: toggleLocale, tr } = useLocale();
-  const [screen, setScreen] = useState<ScreenId>("login");
-  const [history, setHistory] = useState<ScreenId[]>([]);
-  const [notice, setNotice] = useState("");
-  const { isDriver, setIsDriver, userName, setUserName, phone, setPhone } = useSession();
-  const [password, setPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [email, setEmail] = useState("");
-  const [vehicleMake, setVehicleMake] = useState("");
-  const [vehicleYear, setVehicleYear] = useState("");
-  const [departure, setDeparture] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [otp, setOtp] = useState("");
+  const [screen, setScreen] = useState(INITIAL.screen);
+  const [history, setHistory] = useState(INITIAL.history);
+  const [notice, setNotice] = useState(INITIAL.notice);
+  const { isDriver, setIsDriver, userName, setUserName, phone, setPhone, resetSession } = useSession();
+  const [password, setPassword] = useState(INITIAL.password);
+  const [newPassword, setNewPassword] = useState(INITIAL.newPassword);
+  const [confirmPassword, setConfirmPassword] = useState(INITIAL.confirmPassword);
+  const [email, setEmail] = useState(INITIAL.email);
+  const [vehicleMake, setVehicleMake] = useState(INITIAL.vehicleMake);
+  const [vehicleYear, setVehicleYear] = useState(INITIAL.vehicleYear);
+  const [departure, setDeparture] = useState(INITIAL.departure);
+  const [fullName, setFullName] = useState(INITIAL.fullName);
+  const [otp, setOtp] = useState(INITIAL.otp);
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [otpPurpose, setOtpPurpose] = useState<"signup" | "forgot">("signup");
+  const [otpPurpose, setOtpPurpose] = useState(INITIAL.otpPurpose);
   const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = useOtpTimer(screen === "otp");
-  const [resetStage, setResetStage] = useState<0 | 2>(0);
-  const [searchDone, setSearchDone] = useState(false);
-  const [pickup, setPickup] = useState("");
-  const [dropoff, setDropoff] = useState("");
-  const [selectedRide, setSelectedRide] = useState<Ride>(sampleRides[0]);
-  const [chatDraft, setChatDraft] = useState("");
-  const [chatMessages, setChatMessages] = useState(initialChatMessages);
-  const [vehicleType, setVehicleType] = useState<"Electric" | "Hybrid">("Electric");
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [documentCount, setDocumentCount] = useState(0);
-  const [ridePublishedLocally, setRidePublishedLocally] = useState(false);
-  const [rideFrom, setRideFrom] = useState("");
-  const [rideTo, setRideTo] = useState("");
-  const [seatCount, setSeatCount] = useState("3");
-  const [evidenceAdded, setEvidenceAdded] = useState(false);
-  const [topUpAmount, setTopUpAmount] = useState("");
-  const [messageCount, setMessageCount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cash">("Wallet");
-  const [supportCategory, setSupportCategory] = useState("Ride");
-  const [supportDescription, setSupportDescription] = useState("");
-  const [supportEvidence, setSupportEvidence] = useState(false);
-  const [twoFactorPreview, setTwoFactorPreview] = useState(true);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [resetStage, setResetStage] = useState(INITIAL.resetStage);
+  const [searchDone, setSearchDone] = useState(INITIAL.searchDone);
+  const [pickup, setPickup] = useState(INITIAL.pickup);
+  const [dropoff, setDropoff] = useState(INITIAL.dropoff);
+  const [selectedRide, setSelectedRide] = useState(INITIAL.selectedRide);
+  const [chatDraft, setChatDraft] = useState(INITIAL.chatDraft);
+  const [chatMessages, setChatMessages] = useState(INITIAL.chatMessages);
+  const [vehicleType, setVehicleType] = useState(INITIAL.vehicleType);
+  const [termsAccepted, setTermsAccepted] = useState(INITIAL.termsAccepted);
+  const [documentCount, setDocumentCount] = useState(INITIAL.documentCount);
+  const [ridePublishedLocally, setRidePublishedLocally] = useState(INITIAL.ridePublishedLocally);
+  const [rideFrom, setRideFrom] = useState(INITIAL.rideFrom);
+  const [rideTo, setRideTo] = useState(INITIAL.rideTo);
+  const [seatCount, setSeatCount] = useState(INITIAL.seatCount);
+  const [evidenceAdded, setEvidenceAdded] = useState(INITIAL.evidenceAdded);
+  const [topUpAmount, setTopUpAmount] = useState(INITIAL.topUpAmount);
+  const [messageCount, setMessageCount] = useState(INITIAL.messageCount);
+  const [paymentMethod, setPaymentMethod] = useState(INITIAL.paymentMethod);
+  const [supportCategory, setSupportCategory] = useState(INITIAL.supportCategory);
+  const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
+  const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
+  const [twoFactorPreview, setTwoFactorPreview] = useState(INITIAL.twoFactorPreview);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(INITIAL.showLogoutConfirm);
 
   // `nextNotice` lets a caller show a message on the destination screen;
   // without it the notice is cleared, as before.
@@ -268,47 +268,53 @@ function AppContent() {
     setNotice("");
   };
 
+  // Every piece of app-level state that logout resets, paired with its setter. The type makes
+  // TypeScript fail if a key is added to INITIAL_APP_STATE without a setter here, so logout cannot
+  // silently drift from the starting values. Language is kept on purpose.
+  const appStateSetters: { [K in keyof typeof INITIAL]: (value: (typeof INITIAL)[K]) => void } = {
+    screen: setScreen,
+    history: setHistory,
+    notice: setNotice,
+    showLogoutConfirm: setShowLogoutConfirm,
+    fullName: setFullName,
+    password: setPassword,
+    newPassword: setNewPassword,
+    confirmPassword: setConfirmPassword,
+    otp: setOtp,
+    otpPurpose: setOtpPurpose,
+    resetStage: setResetStage,
+    pickup: setPickup,
+    dropoff: setDropoff,
+    searchDone: setSearchDone,
+    selectedRide: setSelectedRide,
+    paymentMethod: setPaymentMethod,
+    chatDraft: setChatDraft,
+    chatMessages: setChatMessages,
+    messageCount: setMessageCount,
+    topUpAmount: setTopUpAmount,
+    evidenceAdded: setEvidenceAdded,
+    supportCategory: setSupportCategory,
+    supportDescription: setSupportDescription,
+    supportEvidence: setSupportEvidence,
+    twoFactorPreview: setTwoFactorPreview,
+    email: setEmail,
+    vehicleMake: setVehicleMake,
+    vehicleYear: setVehicleYear,
+    vehicleType: setVehicleType,
+    termsAccepted: setTermsAccepted,
+    documentCount: setDocumentCount,
+    departure: setDeparture,
+    rideFrom: setRideFrom,
+    rideTo: setRideTo,
+    seatCount: setSeatCount,
+    ridePublishedLocally: setRidePublishedLocally,
+  };
+
   const logout = () => {
-    // Reset all session state
-    setPhone("");
-    setPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setFullName("");
-    setOtp("");
-    setOtpPurpose("signup");
-    setResetStage(0);
-    setEmail("");
-    setVehicleMake("");
-    setVehicleYear("");
-    setDeparture("");
-    setSelectedRide(sampleRides[0]);
-    setUserName(DEFAULT_USER_NAME);
-    setIsDriver(false);
-    setSearchDone(false);
-    setPickup("");
-    setDropoff("");
-    setChatDraft("");
-    setChatMessages(initialChatMessages);
-    setVehicleType("Electric");
-    setTermsAccepted(false);
-    setDocumentCount(0);
-    setRidePublishedLocally(false);
-    setRideFrom("");
-    setRideTo("");
-    setSeatCount("3");
-    setEvidenceAdded(false);
-    setTopUpAmount("");
-    setMessageCount(0);
-    setPaymentMethod("Wallet");
-    setSupportCategory("Ride");
-    setSupportDescription("");
-    setSupportEvidence(false);
-    setTwoFactorPreview(true);
-    setShowLogoutConfirm(false);
-    setNotice("");
-    setHistory([]);
-    setScreen("login");
+    (Object.keys(INITIAL) as (keyof typeof INITIAL)[]).forEach((key) => {
+      (appStateSetters[key] as (value: unknown) => void)(INITIAL[key]);
+    });
+    resetSession();
   };
 
   const showBack = !["login", "signup", "forgot", "otp", "home", "rides", "map", "settings", "driverHome", "requests"].includes(screen);
