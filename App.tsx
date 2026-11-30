@@ -58,6 +58,7 @@ import {
 import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { Ride, ScreenId, TabTarget } from "./src/types";
+import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { getInitials, tr } from "./src/utils";
 import {
   validateChatMessage,
@@ -91,10 +92,18 @@ const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
 
 
 export default function App() {
+  return (
+    <LocaleProvider>
+      <AppContent />
+    </LocaleProvider>
+  );
+}
+
+function AppContent() {
+  const { rtl, toggleLanguage: toggleLocale } = useLocale();
   const [screen, setScreen] = useState<ScreenId>("login");
   const [history, setHistory] = useState<ScreenId[]>([]);
   const [notice, setNotice] = useState("");
-  const [rtl, setRtl] = useState(false);
   const [isDriver, setIsDriver] = useState(false);
   const [userName, setUserName] = useState("Maya Al-Salem");
   const [phone, setPhone] = useState("");
@@ -268,7 +277,7 @@ export default function App() {
   };
 
   const toggleLanguage = () => {
-    setRtl((current) => !current);
+    toggleLocale();
     setNotice("");
   };
 
