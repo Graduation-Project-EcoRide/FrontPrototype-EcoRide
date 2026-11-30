@@ -107,6 +107,7 @@ export function Field({
   label,
   rtl = false,
   multiline = false,
+  style,
   ...props
 }: TextInputProps & { label: string; rtl?: boolean }) {
   return (
@@ -118,13 +119,14 @@ export function Field({
         placeholderTextColor="#98A39A"
         accessibilityLabel={label}
         textAlign={rtl ? "right" : "left"}
+        {...props}
         multiline={multiline}
         style={[
           styles.input,
           multiline && styles.multiline,
           rtl && { writingDirection: "rtl" },
+          style,
         ]}
-        {...props}
       />
     </View>
   );
