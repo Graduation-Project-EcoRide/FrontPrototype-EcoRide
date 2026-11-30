@@ -12,10 +12,10 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render | Phase 2F | Low |
-| DI-05 | RTL double flip, **confirmed on iOS device** (I3, I4, I5, I8); Android unverified | Phase 2D | High |
+| DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-06 | 33 `Txt` usages without `rtl` (**confirmed on iOS device**, I9) | Phase 2D | Medium |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
-| DI-08 | Logout overlay is not a `Modal` | Phase 2C | Medium |
+| DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
 | DI-09 | Requests screen highlights no tab | Phase 2F | Low |
 | DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
 | DI-11 | `login()` driver branch (reachable via D11; fix together with DI-01) | Phase 3, right after DI-01 | Medium |
@@ -25,10 +25,12 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-15 | `expo` is one minor version behind SDK 58 expectation | Phase 6 (separate step) | Low |
 | DI-16 | TypeScript strictness gaps | Phase 5 | Low |
 | DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 2C | Low |
-| DI-18 | Auth header misaligned in Arabic (I6): `alignItems: flex-end` inside a `direction: rtl` container | Phase 2D (with DI-05) | High |
+| DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-19 | Chat bubbles in Arabic (I10): corner "tails" and sender label not mirrored; exact failure needs Amr's confirmation | Phase 2D (after confirmation) | Medium |
 | DI-20 | Android device run of the manual checklist (sections I and J) not done | Phase 3 | Medium |
 | DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
+| DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
+| DI-23 | Vehicle-type pills have no radio accessibility role or state | Phase 3 | Low |
 
 ---
 
@@ -63,7 +65,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 ## DI-05: RTL double flip: confirmed on iOS device (Android unverified)
 
-- **Status:** **confirmed on an iOS device** (Amr, 2026-11-30). Device: iPhone 14, iOS 26.7.3, run via Expo Go, phone language unchanged, Arabic via the in-app toggle. **Android RTL is still unverified on a device**; the Jest suite uses the Android preset but cannot judge layout, so Android may differ (DI-20).
+- **Status: FIXED and VERIFIED on an iOS device** (Amr, 2026-11-30; iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). Option A was applied in Phase 2C-pre: `direction: "rtl"` removed from `PageScroll` and the auth scroll container, so rows flip once. After the change I1 to I8 are all correct on the device (I3, I4, I5, I6, I8 fixed; I1, I2, I7 unchanged). **Android RTL is still unverified on a device** (DI-20). I9 (DI-06) and I10 (DI-19) are separate and still open.
 - **Description:** In Arabic, scroll content gets `direction: "rtl"` (which mirrors rows by itself) **and** rows also get a manual `flexDirection: "row-reverse"`, which mirrors them back. The app shell (header and tab bar) sits outside the scroll area, has no `direction: "rtl"`, and flips correctly once.
 - **Device evidence:**
   - Failing: **I3** (Home greeting row), **I4** (ride card), **I5** (Settings row), **I8** (info and button rows in ride details and booking), all row layouts inside scroll content. The auth header (**I6**) fails too, by a related mechanism (DI-18).
@@ -77,7 +79,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 ## DI-06: 33 `Txt` usages without the `rtl` prop
 
 - **Description:** Many `Txt` elements (names, ratings, some Arabic lines) omit `rtl`, so Arabic text can be left-aligned inside a right-to-left layout (for example the Home booking rating line and the driver ride line). This also changes visible alignment when fixed, so it needs approval.
-- **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33. **Confirmed on iOS device: I9 failed** (Arabic text left-aligned; Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). Android unverified (DI-20).
+- **Evidence:** `grep -n "<Txt" App.tsx | grep -vc rtl` gives 33. **Confirmed on iOS device: I9 failed** (Arabic text left-aligned; Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). Re-checked after option A: **I9 still fails**, as expected (iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). Android unverified (DI-20).
 - **Target phase:** Phase 2D. Making `Txt` read language from a context fixes the whole class at once, and avoids touching 33 call sites twice.
 - **Priority:** Medium.
 
@@ -92,7 +94,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** The logout confirmation is an absolutely positioned `View`, so there is no focus trap and assistive technology can still reach content underneath. Android Back already closes it (tested in H2).
 - **Evidence:** `App.tsx:1699`–`:1722` (overlay render), `App.tsx:2350` (`logoutOverlay` style); tests `H1`–`H4`.
-- **Target phase:** Phase 2C, when a `ConfirmDialog` component is extracted; behavior and appearance must stay the same.
+- **Target phase:** Phase 3 (moved from Phase 2C by Amr's decision: it is used once, so it is not extracted in 2C, and converting it to a `Modal` is a behavior change that needs approval).
 - **Priority:** Medium.
 
 ## DI-09: Requests screen highlights no tab
@@ -161,6 +163,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 ## DI-18: Auth header misaligned in Arabic (checklist I6)
 
+- **Status: FIXED and VERIFIED on an iOS device** (iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle): option A (DI-05) removed the container `direction: "rtl"`, so the existing `alignItems: "flex-end"` is the right edge. I6 is correct. Android unverified (DI-20).
 - **Description:** On sign up, OTP and forgot-password in Arabic, the title and back arrow are not on the right. Suspected cause: the auth scroll content has `direction: "rtl"`, and the header additionally gets `alignItems: "flex-end"`. In a column, `flex-end` is the cross-axis end; under `direction: "rtl"` the cross-axis end resolves to the **left**, so the manual alignment cancels the automatic mirroring. This is the same double-mirroring family as DI-05, but a different property (`alignItems`, not `row-reverse`), so it is listed separately. Suspected, not proven; iOS only so far.
 - **Evidence:** device result **I6: F** (Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). `App.tsx:494` (`direction: "rtl"` on the auth scroll content) and `App.tsx:505` (`rtl && { alignItems: "flex-end" }` on the auth header); test `I-evidence-5` (both style props present). Android unverified (DI-20).
 - **Target phase:** Phase 2D, fixed in the same change as DI-05 (one RTL mechanism). Needs Amr's approval (visible layout change).
@@ -173,6 +176,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
   2. **Sender label** ("Sam K.") is a `Txt` without `rtl`, so it is left-aligned (`textAlign: "left"`) while the message text in the same bubble is right-aligned (DI-06 family).
   3. **Unconfirmed expectation:** the checklist expects "mine on the left, others on the right" in Arabic, which is what the code does. If the device showed something else, or if the expectation itself is wrong (some chat apps keep "mine" on the right in RTL), the cause is different. **Amr to confirm what exactly looked wrong** (bubble side, tail corner, label alignment, or something else) before this is fixed.
 - **Evidence:** device result I10: F (Amr, 2026-11-30, iPhone 14, iOS 26.7.3, Expo Go). `App.tsx:1593`-`1594` (bubble `alignSelf` override and sender label), `App.tsx:2270`-`2280` (`chatBubbleMine`/`chatBubbleOther` with `borderBottomRightRadius`/`borderBottomLeftRadius`). Element tree in Arabic (temporary debug test, removed): other bubble `alignSelf: flex-end` with `borderBottomLeftRadius: 5`; mine bubble `alignSelf: flex-start` with `borderBottomRightRadius: 5`; sender label `textAlign: left`; no ancestor with `direction`. Android unverified (DI-20).
+- **Re-check after option A:** I10 still fails, as expected (the chat screen was not affected by the change). Amr will send the symptom details later; this stays open and does not block other work.
 - **Target phase:** Phase 2D (after Amr confirms the symptom), with the other RTL fixes. Needs Amr's approval (visible change).
 - **Priority:** Medium.
 
@@ -193,3 +197,27 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** tests `K9` (top-up), `K10` (seats), `K12` (repeated document tap) and `K1e` (login spaces) in `__tests__/smoke/K_validation_boundaries.test.tsx`; code: `topUpAmount.trim() || !evidenceAdded` check, `setDocumentCount((count) => Math.min(count + 1, 2))`, and the `login()` password check in `App.tsx`.
 - **Target phase:** Phase 3, with Amr's approval for each (they change what input is accepted). When one is fixed, its K test must be updated in the same change.
 - **Priority:** Medium.
+
+## DI-22: Layouts that relied on the container's `direction: "rtl"` (side effects of option A)
+
+- **Status: CLOSED, checked on an iOS device, no action** (Amr, 2026-11-30; iPhone 14, iOS 26.7.3, Expo Go, Arabic via the in-app toggle). All eight items (wallet rows, icon buttons, booking status row, language toggle, brand mark, OTP boxes, CO₂ chip, two-factor switch) look right in Arabic; no manual flips are needed. The description below is kept as the record of what was checked. Android not checked (DI-20).
+- **Description:** Phase 2C-pre removed `direction: "rtl"` from `PageScroll` and the auth scroll container (DI-05, option A). The change itself is two lines, and an element-tree comparison of 25 screens in both languages shows **nothing else changed**: English is identical on all 25, and in Arabic the only difference is that property. But some layouts have **no manual `row-reverse` of their own** and were being mirrored *only* by that container direction. In Arabic they are no longer mirrored, which may be a regression for some and arguably better for others. This is what to judge on the device:
+  1. **Wallet activity rows** (`transactionCard`: icon, title, amount): were mirrored, now left-to-right. Likely a regression in Arabic.
+  2. **Buttons with an icon** (`Button`'s row; 7 buttons have one, e.g. "Charge account", "Find a ride", "Create new ride"): icon was on the right of the label, now on the left. Likely a regression.
+  3. **Booking status row** (`previewStatus`: clock icon and text on the booking screen): was mirrored, now left-to-right.
+  4. **Language toggle on auth screens** (`authLanguage`: icon and label): icon side swapped.
+  5. **Brand mark on the login screen** (`brandLockup`: leaf and "EcoRide"): was mirrored, now left-to-right. Arguably better, since a logo usually does not mirror.
+  6. **OTP boxes** (`otpRow`): digits used to fill from the right, now from the left. Arguably better, since digits are usually entered left to right.
+  7. **Home CO₂ chip under a booking** (a `Chip` with `alignSelf: "flex-start"` directly in a column): was on the right in Arabic, now on the left. Likely a regression.
+  8. **Two-factor switch knob** (`switchKnobOn` with `alignSelf: "flex-end"`): the ON knob was on the left in Arabic (mirrored), now on the right.
+  Items 5 and 6 are matters of taste; 1, 2, 3, 4, 7 and 8 would need a manual flip (the same `rtl && row-reverse` or an `rtl`-aware alignment) to keep the old mirrored look.
+- **Evidence:** `grep` over the style definitions: every style with `flexDirection: "row"` was checked for a manual `row-reverse` at its use sites. Only these have none: `brandLockup`, `authLanguage`, `otpRow`, `previewStatus`, `transactionCard`, and `Button`'s inner row in `src/components.tsx`. Direction-dependent alignment: `Chip` (`alignSelf: "flex-start"`, `src/components.tsx`), `switchKnobOn` (`alignSelf: "flex-end"`). Element-tree comparison before and after (temporary harness, removed): 50 snapshots, English identical, Arabic differs only by `contentContainerStyle.direction`. The chat screen has no scroll container and is unchanged. Not yet verified on a device.
+- **Target phase:** Phase 2D, decided after Amr's iPhone re-check of I1-I10 and a look at the items above. Needs Amr's approval (visible change).
+- **Priority:** High until the device re-check shows how bad each item is.
+
+## DI-23: Vehicle-type pills have no radio accessibility role or state
+
+- **Description:** In Driver apply, the "Electric" / "Hybrid" pills are `Pressable`s without `accessibilityRole="radio"` or `accessibilityState={{ selected }}`, unlike the payment-method pills (ride details) and the support-category pills, which have both. Screen readers do not announce which vehicle type is selected. Found while planning Phase 2C; deliberately **not changed** there (Amr's decision), so the extraction keeps today's semantics.
+- **Evidence:** the vehicle-type `Pressable` in `renderDriverApply` (`App.tsx`), compared with the payment pills (`accessibilityRole="radio"`) in `renderRideDetail` and the support categories in `renderSupport`; Phase 2C UI parity test (`L_ui_parity`) pins the current props.
+- **Target phase:** Phase 3 (accessibility fix, with Amr's approval; update the parity golden in the same change).
+- **Priority:** Low.

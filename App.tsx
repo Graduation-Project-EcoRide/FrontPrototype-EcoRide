@@ -505,7 +505,7 @@ export default function App() {
   const renderAuth = () => (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.authPage, rtl && { direction: "rtl" }]}
+      contentContainerStyle={styles.authPage}
       showsVerticalScrollIndicator={false}
     >
       {screen === "login" ? (
