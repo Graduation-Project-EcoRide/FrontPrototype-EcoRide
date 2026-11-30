@@ -4,7 +4,7 @@ import { palette } from "../theme";
 import type { Ride } from "../types";
 import { tr } from "../utils";
 import { Button, Card, Chip, RouteLine, Txt } from "./primitives";
-import { Avatar } from "./shared";
+import { Avatar, PersonRow } from "./shared";
 import { shared } from "./sharedStyles";
 
 export function RideCard({
@@ -19,17 +19,14 @@ export function RideCard({
   return (
     <Card>
       <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-        <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
-          <Avatar initials={ride.initials} />
-          <View style={{ flex: 1 }}>
-            <Txt size={15} weight="700" rtl={rtl}>
-              {ride.driver}
-            </Txt>
-            <Txt size={12} color={palette.muted} rtl={rtl}>
-              ★ {ride.rating} · {ride.trips} {tr(rtl, "rides", "رحلة")}
-            </Txt>
-          </View>
-        </View>
+        <PersonRow rtl={rtl} avatar={<Avatar initials={ride.initials} />}>
+          <Txt size={15} weight="700" rtl={rtl}>
+            {ride.driver}
+          </Txt>
+          <Txt size={12} color={palette.muted} rtl={rtl}>
+            ★ {ride.rating} · {ride.trips} {tr(rtl, "rides", "رحلة")}
+          </Txt>
+        </PersonRow>
         <Chip label={ride.co2} />
       </View>
       <Txt size={12} weight="600" color={palette.muted} rtl={rtl}>

@@ -24,7 +24,7 @@ import {
 } from "./src/components/primitives";
 import { BottomTabs } from "./src/components/BottomTabs";
 import { RideCard } from "./src/components/RideCard";
-import { AppIcon, Avatar, BrandMark, DemoBadge, SettingRow } from "./src/components/shared";
+import { AppIcon, Avatar, BrandMark, DemoBadge, PersonRow, SettingRow } from "./src/components/shared";
 import { shared } from "./src/components/sharedStyles";
 import {
   authScreens,
@@ -633,17 +633,14 @@ export default function App() {
       {sampleBookings.map((booking) => (
         <Card key={booking.driver}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-            <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
-              <Avatar initials={getInitials(booking.driver)} />
-              <View style={{ flex: 1 }}>
-                <Txt size={17} weight="700" rtl={rtl}>
-                  {booking.driver}
-                </Txt>
-                <Txt size={12} color={palette.muted}>
-                  ★ {booking.rating} · {tr(rtl, `Seats ${booking.seats}`, `المقاعد ${booking.seats}`)}
-                </Txt>
-              </View>
-            </View>
+            <PersonRow rtl={rtl} avatar={<Avatar initials={getInitials(booking.driver)} />}>
+              <Txt size={17} weight="700" rtl={rtl}>
+                {booking.driver}
+              </Txt>
+              <Txt size={12} color={palette.muted}>
+                ★ {booking.rating} · {tr(rtl, `Seats ${booking.seats}`, `المقاعد ${booking.seats}`)}
+              </Txt>
+            </PersonRow>
             <Chip label={booking.status === "Pending" ? tr(rtl, "Pending", "قيد الانتظار") : tr(rtl, "Booked", "محجوزة")} tone={booking.status === "Pending" ? "amber" : "green"} />
           </View>
           <Chip label={booking.co2} />
@@ -740,13 +737,10 @@ export default function App() {
     <PageScroll rtl={rtl}>
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
-            <Avatar initials={selectedRide.initials} size={54} />
-            <View style={{ flex: 1 }}>
-              <Txt size={18} weight="800" rtl={rtl}>{selectedRide.driver}</Txt>
-              <Txt size={13} color={palette.muted}>★ {selectedRide.rating} · {selectedRide.trips} {tr(rtl, "rides", "رحلة")}</Txt>
-            </View>
-          </View>
+          <PersonRow rtl={rtl} avatar={<Avatar initials={selectedRide.initials} size={54} />}>
+            <Txt size={18} weight="800" rtl={rtl}>{selectedRide.driver}</Txt>
+            <Txt size={13} color={palette.muted}>★ {selectedRide.rating} · {selectedRide.trips} {tr(rtl, "rides", "رحلة")}</Txt>
+          </PersonRow>
           <Chip label={tr(rtl, "Verified profile", "ملف موثق")} />
         </View>
         <View style={styles.softDivider} />
@@ -850,13 +844,10 @@ export default function App() {
       <Notice>{tr(rtl, "Illustrative map only. GPS, OSRM, and OpenStreetMap are not connected; no live location is shared.", "خريطة توضيحية فقط. خدمات GPS وOSRM وOpenStreetMap غير متصلة؛ لا تتم مشاركة موقع مباشر.")}</Notice>
       <Card>
         <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
-            <Avatar initials="SJ" tone="teal" />
-            <View style={{ flex: 1 }}>
-              <Txt size={16} weight="800" rtl={rtl}>Sarah J.</Txt>
-              <Txt size={12} color={palette.muted}>★ 4.9 · 6 km · sample</Txt>
-            </View>
-          </View>
+          <PersonRow rtl={rtl} avatar={<Avatar initials="SJ" tone="teal" />}>
+            <Txt size={16} weight="800" rtl={rtl}>Sarah J.</Txt>
+            <Txt size={12} color={palette.muted}>★ 4.9 · 6 km · sample</Txt>
+          </PersonRow>
           <Chip label={tr(rtl, "12 min", "12 دقيقة")} tone="teal" />
         </View>
         <RouteLine from="Pickup · Downtown Station" to="Drop-off · 124 Central Park West" rtl={rtl} />
@@ -983,14 +974,10 @@ export default function App() {
         <Txt size={14} color={palette.muted} rtl={rtl}>{tr(rtl, "Account, language, and role", "الحساب واللغة والدور")}</Txt>
       </View>
       <Card onPress={() => go("profile")}>
-        <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
-          <Avatar initials={getInitials(userName, 2)} size={52} />
-          <View style={{ flex: 1 }}>
-            <Txt size={17} weight="800" rtl={rtl}>{userName}</Txt>
-            <Txt size={13} color={palette.muted} rtl={rtl}>{phone || "+962 00 000 0000"}</Txt>
-          </View>
-          <AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />
-        </View>
+        <PersonRow rtl={rtl} avatar={<Avatar initials={getInitials(userName, 2)} size={52} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
+          <Txt size={17} weight="800" rtl={rtl}>{userName}</Txt>
+          <Txt size={13} color={palette.muted} rtl={rtl}>{phone || "+962 00 000 0000"}</Txt>
+        </PersonRow>
       </Card>
       <SectionTitle title={tr(rtl, "Preferences", "التفضيلات")} rtl={rtl} />
       <SettingRow
@@ -1397,14 +1384,10 @@ export default function App() {
       <Notice>{tr(rtl, "Requests shown are fictional. Accept/reject actions do not change a ride.", "الطلبات المعروضة خيالية. إجراءات القبول والرفض لا تغيّر الرحلة.")}</Notice>
       {sampleRideRequests.map((request) => (
         <Card key={request.name}>
-          <View style={[shared.person, rtl && { flexDirection: "row-reverse" }]}>
-            <Avatar initials={request.initials} tone="teal" />
-            <View style={{ flex: 1 }}>
-              <Txt size={15} weight="700" rtl={rtl}>{request.name}</Txt>
-              <Txt size={12} color={palette.muted}>★ {request.rating} · {request.trips}</Txt>
-            </View>
-            <Chip label={tr(rtl, "Pending", "قيد الانتظار")} tone="amber" />
-          </View>
+          <PersonRow rtl={rtl} avatar={<Avatar initials={request.initials} tone="teal" />} trailing={<Chip label={tr(rtl, "Pending", "قيد الانتظار")} tone="amber" />}>
+            <Txt size={15} weight="700" rtl={rtl}>{request.name}</Txt>
+            <Txt size={12} color={palette.muted}>★ {request.rating} · {request.trips}</Txt>
+          </PersonRow>
           <Txt size={13} weight="600" rtl={rtl}>{request.route}</Txt>
           <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
             <Button title={tr(rtl, "Preview accept", "معاينة القبول")} compact tone="teal" onPress={() => previewAction("Request acceptance previewed; no seat was reserved")} />

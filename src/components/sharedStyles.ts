@@ -12,12 +12,6 @@ export const shared = StyleSheet.create({
     justifyContent: "space-between",
     gap: 10,
   },
-  person: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    flex: 1,
-  },
   settingIcon: {
     width: 40,
     height: 40,

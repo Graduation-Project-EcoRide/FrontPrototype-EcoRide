@@ -91,7 +91,36 @@ export function SettingRow({
   );
 }
 
+/**
+ * Avatar plus a flexible text column and an optional trailing element, in one row.
+ * Owns the row layout and its Arabic flip; call sites keep their own <Txt> children.
+ */
+export function PersonRow({
+  rtl,
+  avatar,
+  children,
+  trailing,
+}: {
+  rtl: boolean;
+  avatar: React.ReactNode;
+  children: React.ReactNode;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
+      {avatar}
+      <View style={{ flex: 1 }}>{children}</View>
+      {trailing}
+    </View>
+  );
+}
 const styles = StyleSheet.create({
+  person: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    flex: 1,
+  },
   brandLockup: {
     flexDirection: "row",
     alignItems: "center",
