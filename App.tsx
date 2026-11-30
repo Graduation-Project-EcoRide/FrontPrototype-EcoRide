@@ -23,10 +23,30 @@ import {
   SectionTitle,
   Txt,
 } from "./src/components";
-import { sampleBookings, sampleRides, sampleTransactions } from "./src/fixtures";
+import {
+  authScreens,
+  CHAT_MAX_LENGTH,
+  MIN_NAME_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  MIN_PHONE_LENGTH,
+  MIN_SUPPORT_TEXT_LENGTH,
+  OTP_EXPIRY_SECONDS,
+  OTP_RESEND_SECONDS,
+  RESET_PASSWORD_MIN_LENGTH,
+} from "./src/constants";
+import {
+  initialChatMessages,
+  sampleAlerts,
+  sampleBookings,
+  sampleHistory,
+  sampleRideRequests,
+  sampleRides,
+  sampleTransactions,
+} from "./src/fixtures";
 import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { Ride, ScreenId } from "./src/types";
+import { getInitials } from "./src/utils";
 
 const tr = (rtl: boolean, en: string, ar: string) => (rtl ? ar : en);
 
@@ -45,15 +65,7 @@ const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   chat: ["Messages", "الرسائل"],
 };
 
-const authScreens: ScreenId[] = ["login", "signup", "otp", "forgot"];
 
-// Seed conversation shared by the initial state and the logout reset.
-const initialChatMessages = [
-  { by: "Sam K.", text: "I’ll be at the north entrance.", mine: false },
-  { by: "You", text: "Thanks, I’ll look for you there.", mine: true },
-];
-
-const CHAT_MAX_LENGTH = 1000;
 
 type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
 
@@ -73,9 +85,9 @@ function BrandMark({ dark = false }: { dark?: boolean }) {
   return (
     <View style={styles.brandLockup}>
       <View style={[styles.brandLeaf, dark && { backgroundColor: palette.mint }]}>
-        <AppIcon name="leaf" color={dark ? palette.teal : "#FFFFFF"} size={18} />
+        <AppIcon name="leaf" color={dark ? palette.teal : palette.white} size={18} />
       </View>
-      <Txt size={30} weight="800" color={dark ? "#FFFFFF" : palette.green}>
+      <Txt size={30} weight="800" color={dark ? palette.white : palette.green}>
         EcoRide
       </Txt>
     </View>
@@ -213,12 +225,12 @@ function BottomTabs({
             <AppIcon
               name={selectedIcon}
               size={20}
-              color={active ? "#FFFFFF" : palette.muted}
+              color={active ? palette.white : palette.muted}
             />
             <Txt
               size={10}
               weight={active ? "700" : "500"}
-              color={active ? "#FFFFFF" : palette.muted}
+              color={active ? palette.white : palette.muted}
             >
               {tr(rtl, tab.label, tab.labelAr)}
             </Txt>
@@ -248,8 +260,8 @@ export default function App() {
   const [otp, setOtp] = useState("");
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [otpPurpose, setOtpPurpose] = useState<"signup" | "forgot">("signup");
-  const [resendSeconds, setResendSeconds] = useState(60);
-  const [otpExpirySeconds, setOtpExpirySeconds] = useState(300);
+  const [resendSeconds, setResendSeconds] = useState(OTP_RESEND_SECONDS);
+  const [otpExpirySeconds, setOtpExpirySeconds] = useState(OTP_EXPIRY_SECONDS);
   const [resetStage, setResetStage] = useState<0 | 2>(0);
   const [searchDone, setSearchDone] = useState(false);
   const [pickup, setPickup] = useState("");
@@ -276,8 +288,8 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "otp") return;
-    setResendSeconds(60);
-    setOtpExpirySeconds(300);
+    setResendSeconds(OTP_RESEND_SECONDS);
+    setOtpExpirySeconds(OTP_EXPIRY_SECONDS);
     const timer = setInterval(() => {
       setResendSeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));
       setOtpExpirySeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));
@@ -326,7 +338,7 @@ export default function App() {
   const previewAction = (label: string) => setNotice(demoOnly(label));
 
   const login = () => {
-    if (phone.trim().length < 7 || password.length < 6) {
+    if (phone.trim().length < MIN_PHONE_LENGTH || password.length < MIN_PASSWORD_LENGTH) {
       setNotice(
         tr(
           rtl,
@@ -491,7 +503,12 @@ export default function App() {
         </View>
       ) : (
         <View style={[styles.authHeader, rtl && { alignItems: "flex-end" }]}>
-          <Pressable accessibilityRole="button" onPress={back} style={styles.backButton}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr(rtl, "Back", "رجوع")}
+            onPress={back}
+            style={styles.backButton}
+          >
             <AppIcon name={rtl ? "arrow-forward" : "arrow-back"} />
           </Pressable>
           <Txt size={26} weight="800" color={palette.teal} rtl={rtl}>
@@ -582,7 +599,7 @@ export default function App() {
           <Button
             title={tr(rtl, "Continue", "متابعة")}
             onPress={() => {
-              if (fullName.trim().length < 2 || phone.trim().length < 7 || password.length < 6) {
+              if (fullName.trim().length < MIN_NAME_LENGTH || phone.trim().length < MIN_PHONE_LENGTH || password.length < MIN_PASSWORD_LENGTH) {
                 setNotice(tr(rtl, "Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."));
                 return;
               }
@@ -636,8 +653,8 @@ export default function App() {
           {resendSeconds === 0 ? (
             <Pressable
               onPress={() => {
-                setResendSeconds(60);
-                setOtpExpirySeconds(300);
+                setResendSeconds(OTP_RESEND_SECONDS);
+                setOtpExpirySeconds(OTP_EXPIRY_SECONDS);
                 previewAction("OTP resend previewed; no code was sent");
               }}
               style={styles.centerLink}
@@ -664,7 +681,7 @@ export default function App() {
               <Button
                 title={tr(rtl, "Continue", "متابعة")}
                 onPress={() => {
-                  if (phone.trim().length < 7) {
+                  if (phone.trim().length < MIN_PHONE_LENGTH) {
                     setNotice(tr(rtl, "Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."));
                     return;
                   }
@@ -697,7 +714,7 @@ export default function App() {
                 title={tr(rtl, "Save new password", "حفظ كلمة المرور")}
                 onPress={() => {
                   const strongPassword =
-                    newPassword.length >= 12 &&
+                    newPassword.length >= RESET_PASSWORD_MIN_LENGTH &&
                     /[a-z]/.test(newPassword) &&
                     /[A-Z]/.test(newPassword) &&
                     /\d/.test(newPassword) &&
@@ -756,7 +773,7 @@ export default function App() {
             <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>
               {tr(rtl, "AVAILABLE BALANCE", "الرصيد المتاح")}
             </Txt>
-            <Txt size={27} weight="800" color="#FFFFFF">
+            <Txt size={27} weight="800" color={palette.white}>
               12.50 JOD
             </Txt>
           </View>
@@ -782,7 +799,7 @@ export default function App() {
         <Card key={booking.driver}>
           <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
             <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
-              <Avatar initials={booking.driver.split(" ").map((part) => part[0]).join("")} />
+              <Avatar initials={getInitials(booking.driver)} />
               <View style={{ flex: 1 }}>
                 <Txt size={17} weight="700" rtl={rtl}>
                   {booking.driver}
@@ -817,7 +834,7 @@ export default function App() {
       <Button
         title={tr(rtl, "Find a ride", "ابحث عن رحلة")}
         onPress={() => tabTo("rides")}
-        icon={<AppIcon name="search-outline" color="#FFFFFF" size={18} />}
+        icon={<AppIcon name="search-outline" color={palette.white} size={18} />}
       />
       <Button
         title={tr(rtl, "View ride history", "عرض سجل الرحلات")}
@@ -855,7 +872,7 @@ export default function App() {
         <Button
           title={tr(rtl, "Search rides", "ابحث عن رحلات")}
           onPress={doSearch}
-          icon={<AppIcon name="search-outline" color="#FFFFFF" size={18} />}
+          icon={<AppIcon name="search-outline" color={palette.white} size={18} />}
         />
         <Txt size={12} color={palette.muted} rtl={rtl}>
           {tr(rtl, "The app shows sample results here until a ride-search API is provided.", "تظهر نتائج تجريبية هنا إلى حين توفير واجهة البحث عن الرحلات.")}
@@ -919,7 +936,7 @@ export default function App() {
                 onPress={() => setPaymentMethod(method)}
                 style={[styles.choice, paymentMethod === method && styles.choiceActive]}
               >
-                <Txt size={13} weight="700" color={paymentMethod === method ? "#FFFFFF" : palette.teal}>
+                <Txt size={13} weight="700" color={paymentMethod === method ? palette.white : palette.teal}>
                   {tr(rtl, method, method === "Wallet" ? "المحفظة" : "نقداً")}
                 </Txt>
               </Pressable>
@@ -988,8 +1005,8 @@ export default function App() {
         <View style={[styles.mapBlock, styles.mapBlockTwo]} />
         <View style={[styles.mapBlock, styles.mapBlockThree]} />
         <View style={styles.mapRouteLine} />
-        <View style={styles.mapPinStart}><AppIcon name="radio-button-on" color="#FFFFFF" size={12} /></View>
-        <View style={styles.mapPinEnd}><AppIcon name="location" color="#FFFFFF" size={16} /></View>
+        <View style={styles.mapPinStart}><AppIcon name="radio-button-on" color={palette.white} size={12} /></View>
+        <View style={styles.mapPinEnd}><AppIcon name="location" color={palette.white} size={16} /></View>
         <View style={styles.mapLocationCard}>
           <Txt size={11} weight="700" color={palette.teal}>{tr(rtl, "ETA · sample", "وقت الوصول · تجريبي")}</Txt>
           <Txt size={11} color={palette.muted}>12 min · GPS unavailable</Txt>
@@ -1029,8 +1046,8 @@ export default function App() {
         <View style={[styles.mapBlock, styles.mapBlockTwo]} />
         <View style={[styles.mapBlock, styles.mapBlockThree]} />
         <View style={styles.mapRouteLine} />
-        <View style={styles.mapPinStart}><AppIcon name="radio-button-on" color="#FFFFFF" size={12} /></View>
-        <View style={styles.mapPinEnd}><AppIcon name="location" color="#FFFFFF" size={16} /></View>
+        <View style={styles.mapPinStart}><AppIcon name="radio-button-on" color={palette.white} size={12} /></View>
+        <View style={styles.mapPinEnd}><AppIcon name="location" color={palette.white} size={16} /></View>
         <View style={styles.mapLocationCard}>
           <Txt size={11} weight="700" color={palette.teal}>{tr(rtl, "Last known position", "آخر موقع معروف")}</Txt>
           <Txt size={11} color={palette.muted}>{tr(rtl, "Map service not connected", "خدمة الخرائط غير متصلة")}</Txt>
@@ -1051,7 +1068,7 @@ export default function App() {
     <PageScroll rtl={rtl}>
       <Card style={styles.walletCard}>
         <Txt size={12} weight="600" color="#E7F5EA" rtl={rtl}>{tr(rtl, "WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
-        <Txt size={34} weight="800" color="#FFFFFF">12.50 JOD</Txt>
+        <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
         <Button title={tr(rtl, "Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
       </Card>
       <Card>
@@ -1109,11 +1126,7 @@ export default function App() {
   const renderAlerts = () => (
     <PageScroll rtl={rtl}>
       <Notice>{tr(rtl, "Notifications below are examples; push delivery is not connected.", "الإشعارات أدناه أمثلة؛ خدمة الإشعارات غير متصلة.")}</Notice>
-      {[
-        { icon: "car-outline" as const, title: "Your ride request is pending", desc: "Alex M. · Today, 08:00 AM", target: "booking" as ScreenId },
-        { icon: "wallet-outline" as const, title: "Wallet activity updated", desc: "Sample top-up · Yesterday", target: "wallet" as ScreenId },
-        { icon: "chatbubble-outline" as const, title: "New message from Sam K.", desc: "I’ll be at the north entrance.", target: "chat" as ScreenId },
-      ].map((item) => (
+      {sampleAlerts.map((item) => (
         <Card key={item.title} onPress={() => go(item.target)}>
           <View style={[styles.alertRow, rtl && { flexDirection: "row-reverse" }]}>
             <View style={styles.alertIcon}><AppIcon name={item.icon} color={palette.green} /></View>
@@ -1136,7 +1149,7 @@ export default function App() {
       </View>
       <Card onPress={() => go("profile")}>
         <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
-          <Avatar initials={userName.split(" ").map((part) => part[0]).slice(0, 2).join("")} size={52} />
+          <Avatar initials={getInitials(userName, 2)} size={52} />
           <View style={{ flex: 1 }}>
             <Txt size={17} weight="800" rtl={rtl}>{userName}</Txt>
             <Txt size={13} color={palette.muted} rtl={rtl}>{phone || "+962 00 000 0000"}</Txt>
@@ -1231,7 +1244,7 @@ export default function App() {
     <PageScroll rtl={rtl}>
       <Card>
         <View style={[styles.profilePhotoRow, rtl && { flexDirection: "row-reverse" }]}>
-          <Avatar initials={userName.split(" ").map((part) => part[0]).slice(0, 2).join("")} size={66} />
+          <Avatar initials={getInitials(userName, 2)} size={66} />
           <View style={{ flex: 1 }}>
             <Txt size={16} weight="700" rtl={rtl}>{tr(rtl, "Profile photo", "الصورة الشخصية")}</Txt>
             <Txt size={12} color={palette.muted} rtl={rtl}>{tr(rtl, "Photo upload is not connected.", "رفع الصور غير متصل.")}</Txt>
@@ -1310,7 +1323,7 @@ export default function App() {
               onPress={() => setSupportCategory(category)}
               style={[styles.categoryChip, supportCategory === category && styles.categoryChipActive]}
             >
-              <Txt size={12} weight="700" color={supportCategory === category ? "#FFFFFF" : palette.teal}>
+              <Txt size={12} weight="700" color={supportCategory === category ? palette.white : palette.teal}>
                 {tr(rtl, category, categoryAr)}
               </Txt>
             </Pressable>
@@ -1341,7 +1354,7 @@ export default function App() {
         <Button
           title={tr(rtl, "Preview support request", "معاينة طلب الدعم")}
           onPress={() => {
-            if (supportDescription.trim().length < 8) {
+            if (supportDescription.trim().length < MIN_SUPPORT_TEXT_LENGTH) {
               setNotice(tr(rtl, "Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
               return;
             }
@@ -1356,11 +1369,7 @@ export default function App() {
     <PageScroll rtl={rtl}>
       <Notice>{tr(rtl, "History is populated with fictional examples until a booking API is available.", "يعرض السجل أمثلة خيالية إلى حين توفر واجهة الحجوزات.")}</Notice>
       <SectionTitle title={tr(rtl, "Recent rides", "الرحلات الأخيرة")} rtl={rtl} />
-      {[
-        { driver: "Sam K.", route: "Central Station → City Library", date: "Nov 12 · 10:30 AM", status: "Completed", amount: "8.50 JOD" },
-        { driver: "Alex M.", route: "Downtown → Tech Park", date: "Nov 10 · 08:00 AM", status: "Cancelled", amount: "0.00 JOD" },
-        { driver: "Sarah C.", route: "Eco Library → Central Square", date: "Nov 08 · 09:15 AM", status: "No-show", amount: "1.00 JOD" },
-      ].map((ride) => (
+      {sampleHistory.map((ride) => (
         <Card key={ride.driver + ride.date}>
           <View style={[styles.rideTop, rtl && { flexDirection: "row-reverse" }]}>
             <View style={{ flex: 1 }}>
@@ -1393,7 +1402,7 @@ export default function App() {
               onPress={() => setVehicleType(type)}
               style={[styles.choice, vehicleType === type && styles.choiceActive]}
             >
-              <Txt size={13} weight="700" color={vehicleType === type ? "#FFFFFF" : palette.teal}>
+              <Txt size={13} weight="700" color={vehicleType === type ? palette.white : palette.teal}>
                 {tr(rtl, type, type === "Electric" ? "كهربائية" : "هجينة")}
               </Txt>
             </Pressable>
@@ -1429,7 +1438,7 @@ export default function App() {
         style={[styles.termsRow, rtl && { flexDirection: "row-reverse" }]}
       >
         <View style={[styles.checkbox, termsAccepted && styles.checkboxChecked]}>
-          {termsAccepted ? <AppIcon name="checkmark" color="#FFFFFF" size={14} /> : null}
+          {termsAccepted ? <AppIcon name="checkmark" color={palette.white} size={14} /> : null}
         </View>
         <Txt size={13} color={palette.muted} rtl={rtl} style={{ flex: 1 }}>
           {tr(rtl, "I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")}
@@ -1463,7 +1472,7 @@ export default function App() {
       <Card style={[styles.walletCard, { backgroundColor: palette.teal }]}>
         <Txt size={12} weight="600" color="#CDECE5" rtl={rtl}>{tr(rtl, "WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
         <View style={[styles.walletHeader, rtl && { flexDirection: "row-reverse" }]}>
-          <Txt size={29} weight="800" color="#FFFFFF">124.50 JOD</Txt>
+          <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
           <AppIcon name="wallet-outline" color="#CDECE5" size={24} />
         </View>
         <Button
@@ -1479,7 +1488,7 @@ export default function App() {
           title={tr(rtl, "Create new ride", "إنشاء رحلة جديدة")}
           tone="teal"
           onPress={() => go("offerRide")}
-          icon={<AppIcon name="add-circle-outline" color="#FFFFFF" size={19} />}
+          icon={<AppIcon name="add-circle-outline" color={palette.white} size={19} />}
         />
         <Txt size={13} color={palette.muted} rtl={rtl}>{tr(rtl, "Set up a scheduled route and review it before publishing.", "جهّز مساراً مجدولاً وراجعه قبل النشر.")}</Txt>
       </Card>
@@ -1551,10 +1560,7 @@ export default function App() {
   const renderRequests = () => (
     <PageScroll rtl={rtl}>
       <Notice>{tr(rtl, "Requests shown are fictional. Accept/reject actions do not change a ride.", "الطلبات المعروضة خيالية. إجراءات القبول والرفض لا تغيّر الرحلة.")}</Notice>
-      {[
-        { name: "Nour A.", initials: "NA", rating: "4.9", trips: "18 rides", route: "West End Mall → Innovation Hub" },
-        { name: "Omar R.", initials: "OR", rating: "4.7", trips: "9 rides", route: "Central Station → City Library" },
-      ].map((request) => (
+      {sampleRideRequests.map((request) => (
         <Card key={request.name}>
           <View style={[styles.person, rtl && { flexDirection: "row-reverse" }]}>
             <Avatar initials={request.initials} tone="teal" />
@@ -1602,7 +1608,7 @@ export default function App() {
           style={[styles.chatInput, rtl && { textAlign: "right", writingDirection: "rtl" }]}
         />
         <Pressable accessibilityRole="button" accessibilityLabel={tr(rtl, "Send message preview", "معاينة إرسال الرسالة")} onPress={sendChat} style={styles.sendButton}>
-          <AppIcon name="send" color="#FFFFFF" size={18} />
+          <AppIcon name="send" color={palette.white} size={18} />
         </Pressable>
       </View>
       <Txt size={11} color={palette.muted} style={{ textAlign: rtl ? "left" : "right" }}>{chatDraft.length}/1000 · {messageCount} {tr(rtl, "local messages", "رسائل محلية")}</Txt>
@@ -1655,7 +1661,7 @@ export default function App() {
     }
   };
 
-  const isAuth = ["login", "signup", "otp", "forgot"].includes(screen);
+  const isAuth = authScreens.includes(screen);
   if (isAuth) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: screen === "login" ? "#A8E2B6" : palette.background }]}>
@@ -1766,9 +1772,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    backgroundColor: "#F7FAF7",
+    backgroundColor: palette.background,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#DCE4DC",
+    borderBottomColor: palette.line,
   },
   headerAction: {
     width: 42,
@@ -1817,7 +1823,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     borderWidth: 1,
     borderColor: palette.line,
     alignItems: "center",
@@ -1858,7 +1864,7 @@ const styles = StyleSheet.create({
   },
   otpCellFilled: {
     borderColor: palette.green,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
   otpHiddenInput: {
     position: "absolute",
@@ -1893,7 +1899,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -2001,7 +2007,7 @@ const styles = StyleSheet.create({
   },
   mapStreet: {
     position: "absolute",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     opacity: 0.82,
   },
   mapStreetOne: {
@@ -2056,7 +2062,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: "#FFFFFF",
+    borderColor: palette.white,
   },
   mapPinEnd: {
     position: "absolute",
@@ -2069,7 +2075,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: "#FFFFFF",
+    borderColor: palette.white,
   },
   mapLocationCard: {
     position: "absolute",
@@ -2077,7 +2083,7 @@ const styles = StyleSheet.create({
     left: 12,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     gap: 1,
   },
   transactionCard: {
@@ -2111,7 +2117,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 13,
     borderRadius: radius.medium,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     borderWidth: 1,
     borderColor: "#E6ECE6",
   },
@@ -2144,7 +2150,7 @@ const styles = StyleSheet.create({
     width: 21,
     height: 21,
     borderRadius: 11,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
   switchKnobOn: {
     alignSelf: "flex-end",
@@ -2179,7 +2185,7 @@ const styles = StyleSheet.create({
     borderColor: palette.teal,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
   choiceActive: {
     backgroundColor: palette.teal,
@@ -2197,7 +2203,7 @@ const styles = StyleSheet.create({
     borderColor: "#9AB8A8",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
   categoryChipActive: {
     backgroundColor: palette.teal,
@@ -2217,7 +2223,7 @@ const styles = StyleSheet.create({
     borderColor: "#94A69A",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
   checkboxChecked: {
     backgroundColor: palette.teal,
@@ -2268,7 +2274,7 @@ const styles = StyleSheet.create({
   },
   chatBubbleOther: {
     alignSelf: "flex-start",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     borderWidth: 1,
     borderColor: palette.line,
     borderBottomLeftRadius: 5,
@@ -2283,7 +2289,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     maxHeight: 110,
     borderRadius: 23,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     borderWidth: 1,
     borderColor: palette.line,
     paddingHorizontal: 15,
@@ -2307,7 +2313,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 5,
     paddingBottom: Platform.OS === "ios" ? 5 : 8,
-    backgroundColor: "#F1F4F1",
+    backgroundColor: palette.surfaceSoft,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
@@ -2343,7 +2349,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2361,7 +2367,7 @@ const styles = StyleSheet.create({
   logoutModal: {
     width: "85%",
     maxWidth: 340,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
     borderRadius: radius.card,
     padding: 28,
     gap: 16,

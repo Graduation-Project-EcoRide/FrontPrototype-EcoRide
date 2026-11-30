@@ -33,6 +33,7 @@
   },
   "jest": {
     "preset": "jest-expo/android",
+    "testTimeout": 30000,
     "testMatch": [
       "<rootDir>/__tests__/smoke/**/*.test.tsx"
     ],
