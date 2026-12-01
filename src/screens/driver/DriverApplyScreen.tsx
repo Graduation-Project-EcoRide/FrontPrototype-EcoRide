@@ -11,7 +11,7 @@ import { validateDriverApplication } from "../../validation";
 
 export function DriverApplyScreen() {
   const { tr, rtl } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const {
     vehicleMake, setVehicleMake, vehicleYear, setVehicleYear, vehicleType, setVehicleType,
     setDocumentCount, documentCount, termsAccepted, setTermsAccepted,
@@ -71,7 +71,7 @@ export function DriverApplyScreen() {
         title={tr("Preview application", "معاينة الطلب")}
         onPress={() => {
           if (!validateDriverApplication({ termsAccepted, documentCount }).ok) {
-            setNotice(tr("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
+            showNotice(tr("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
             return;
           }
           previewAction("Driver application previewed; it was not submitted");

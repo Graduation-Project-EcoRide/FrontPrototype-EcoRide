@@ -13,18 +13,18 @@ import { validateSearch } from "../../validation";
 
 export function RidesScreen() {
   const { tr } = useLocale();
-  const { setNotice, go } = useNavigation();
+  const { go, showNotice } = useNavigation();
   const {
     pickup, setPickup, dropoff, setDropoff, searchDone, setSearchDone, setSelectedRide,
   } = useAppState();
 
   const doSearch = () => {
     if (!validateSearch({ pickup, dropoff }).ok) {
-      setNotice(tr("Add both pickup and drop-off locations first.", "أضف موقع الانطلاق والوجهة أولاً."));
+      showNotice(tr("Add both pickup and drop-off locations first.", "أضف موقع الانطلاق والوجهة أولاً."));
       return;
     }
     setSearchDone(true);
-    setNotice(tr("Showing sample rides for this preview.", "تُعرض رحلات تجريبية في هذه المعاينة."));
+    showNotice(tr("Showing sample rides for this preview.", "تُعرض رحلات تجريبية في هذه المعاينة."));
   };
 
   const openRide = (ride: Ride) => {

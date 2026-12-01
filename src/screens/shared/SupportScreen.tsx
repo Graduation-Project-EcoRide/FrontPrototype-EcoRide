@@ -10,7 +10,7 @@ import { validateSupportText } from "../../validation";
 
 export function SupportScreen() {
   const { tr } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const {
     supportCategory, setSupportCategory, supportDescription, setSupportDescription,
     setSupportEvidence, supportEvidence,
@@ -54,7 +54,7 @@ export function SupportScreen() {
           title={tr("Preview support request", "معاينة طلب الدعم")}
           onPress={() => {
             if (!validateSupportText(supportDescription).ok) {
-              setNotice(tr("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
+              showNotice(tr("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
               return;
             }
             previewAction("Support request previewed; no ticket was created");

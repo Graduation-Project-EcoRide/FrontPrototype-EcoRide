@@ -22,7 +22,7 @@ import {
 export function AuthScreen() {
   const { tr, rtl } = useLocale();
   const {
-    screen, back, go, setNotice, previewAction, setScreen, setHistory, notice,
+    screen, back, go, previewAction, notice, replaceWith, showNotice, clearNotice,
   } = useNavigation();
   const { phone, setPhone, setUserName, isDriver } = useSession();
   const {
@@ -37,7 +37,7 @@ export function AuthScreen() {
 
   const login = () => {
     if (!validateLogin({ phone, password }).ok) {
-      setNotice(
+      showNotice(
         tr(
           "Enter a phone number and a password with at least 6 characters.",
           "أدخل رقم هاتف وكلمة مرور من 6 أحرف على الأقل.",
@@ -47,34 +47,29 @@ export function AuthScreen() {
     }
     setUserName(fullName.trim() || DEFAULT_USER_NAME);
     setPassword("");
-    setHistory([]);
-    setScreen(isDriver ? "driverHome" : "home");
-    setNotice(demoOnly("Local demo session opened"));
+    replaceWith(isDriver ? "driverHome" : "home", demoOnly("Local demo session opened"));
   };
 
   const submitOtp = () => {
     const otpCheck = validateOtp({ code: otp, expirySeconds: otpExpirySeconds });
     if (!otpCheck.ok) {
-      setNotice(
+      showNotice(
         otpCheck.reason === "expired"
           ? tr("This preview code expired. Resend to restart the timer.", "انتهت صلاحية الرمز التجريبي. أعد الإرسال لإعادة تشغيل المؤقت.")
           : tr("Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
       );
       return;
     }
-    setNotice("");
+    clearNotice();
     if (otpPurpose === "forgot") {
       setResetStage(2);
-      setScreen("forgot");
-      setHistory([]);
+      replaceWith("forgot");
       return;
     }
     setUserName(fullName.trim() || DEFAULT_USER_NAME);
     setPassword("");
     setOtp("");
-    setHistory([]);
-    setScreen("home");
-    setNotice(demoOnly("Registration flow previewed; account was not created"));
+    replaceWith("home", demoOnly("Registration flow previewed; account was not created"));
   };
 
   return (
@@ -184,12 +179,12 @@ export function AuthScreen() {
             title={tr("Continue", "متابعة")}
             onPress={() => {
               if (!validateSignup({ fullName, phone, password }).ok) {
-                setNotice(tr("Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."));
+                showNotice(tr("Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."));
                 return;
               }
               setOtpPurpose("signup");
               setOtp("");
-              setNotice("");
+              clearNotice();
               go("otp");
             }}
           />
@@ -264,7 +259,7 @@ export function AuthScreen() {
                 title={tr("Continue", "متابعة")}
                 onPress={() => {
                   if (!validatePhone(phone).ok) {
-                    setNotice(tr("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."));
+                    showNotice(tr("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."));
                     return;
                   }
                   setOtpPurpose("forgot");
@@ -294,15 +289,13 @@ export function AuthScreen() {
                 title={tr("Save new password", "حفظ كلمة المرور")}
                 onPress={() => {
                   if (!validateResetPassword({ newPassword, confirmPassword }).ok) {
-                    setNotice(tr("Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."));
+                    showNotice(tr("Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."));
                     return;
                   }
-                  setScreen("login");
-                  setHistory([]);
                   setResetStage(0);
                   setNewPassword("");
                   setConfirmPassword("");
-                  setNotice(demoOnly("Password reset previewed; no account was changed"));
+                  replaceWith("login", demoOnly("Password reset previewed; no account was changed"));
                 }}
               />
             </>

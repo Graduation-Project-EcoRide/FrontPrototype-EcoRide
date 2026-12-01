@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
 import { authScreens } from "../constants";
 import { demoOnly } from "../services/ecoRideApi";
 import type { ScreenId, TabTarget } from "../types";
@@ -15,11 +14,13 @@ type Navigation = {
   history: ScreenId[];
   /** The message shown under the header; cleared on every navigation. */
   notice: string;
-  setScreen: Dispatch<SetStateAction<ScreenId>>;
-  setHistory: Dispatch<SetStateAction<ScreenId[]>>;
-  setNotice: Dispatch<SetStateAction<string>>;
   /** `nextNotice` lets a caller show a message on the destination screen. */
   go: (next: ScreenId, nextNotice?: string) => void;
+  /** Open `next` as the new root screen: the history is cleared. The notice is optional. */
+  replaceWith: (next: ScreenId, nextNotice?: string) => void;
+  /** Show a message under the header on the current screen. */
+  showNotice: (message: string) => void;
+  clearNotice: () => void;
   /** Open a bottom-tab screen; the history is cleared. */
   tabTo: (next: TabTarget) => void;
   back: () => void;
@@ -50,6 +51,16 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     setHistory((current) => [...current, screen]);
     setScreen(next);
   };
+
+  const replaceWith = (next: ScreenId, nextNotice = "") => {
+    setNotice(nextNotice);
+    setHistory([]);
+    setScreen(next);
+  };
+
+  const showNotice = (message: string) => setNotice(message);
+
+  const clearNotice = () => setNotice("");
 
   const tabTo = (next: TabTarget) => {
     setNotice("");
@@ -102,10 +113,10 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     screen,
     history,
     notice,
-    setScreen,
-    setHistory,
-    setNotice,
     go,
+    replaceWith,
+    showNotice,
+    clearNotice,
     tabTo,
     back,
     previewAction,

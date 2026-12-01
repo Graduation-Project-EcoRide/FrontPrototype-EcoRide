@@ -12,7 +12,7 @@ import { validateChatMessage } from "../../validation";
 
 export function ChatScreen() {
   const { tr, rtl } = useLocale();
-  const { setNotice } = useNavigation();
+  const { showNotice } = useNavigation();
   const {
     chatMessages, chatDraft, setChatDraft, messageCount, setChatMessages, setMessageCount,
   } = useAppState();
@@ -22,7 +22,7 @@ export function ChatScreen() {
     if (!check.ok) {
       // A blank message is ignored silently; only an over-long one shows a notice.
       if (check.reason === "tooLong") {
-        setNotice(tr("Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
+        showNotice(tr("Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
       }
       return;
     }
@@ -30,7 +30,7 @@ export function ChatScreen() {
     setChatMessages((current) => [...current, { by: "You", text: message, mine: true }]);
     setChatDraft("");
     setMessageCount((count) => count + 1);
-    setNotice(demoOnly("Message added to this local preview"));
+    showNotice(demoOnly("Message added to this local preview"));
   };
 
   return (

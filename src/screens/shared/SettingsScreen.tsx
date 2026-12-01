@@ -13,7 +13,7 @@ import { getInitials } from "../../utils";
 
 export function SettingsScreen() {
   const { tr, rtl } = useLocale();
-  const { go, previewAction, setHistory, setNotice, setScreen } = useNavigation();
+  const { go, previewAction, replaceWith } = useNavigation();
   const { userName, phone, isDriver, setIsDriver } = useSession();
   const { setShowLogoutConfirm } = useAppState();
   const toggleLanguage = useToggleLanguage();
@@ -21,9 +21,7 @@ export function SettingsScreen() {
   const toggleDriver = () => {
     const nextDriver = !isDriver;
     setIsDriver(nextDriver);
-    setHistory([]);
-    setNotice(demoOnly("Role switch shown for preview; driver approval is not verified"));
-    setScreen(nextDriver ? "driverHome" : "home");
+    replaceWith(nextDriver ? "driverHome" : "home", demoOnly("Role switch shown for preview; driver approval is not verified"));
   };
 
   return (

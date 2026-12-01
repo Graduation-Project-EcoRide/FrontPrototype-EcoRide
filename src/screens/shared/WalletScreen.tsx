@@ -19,7 +19,7 @@ import { validateTopUp } from "../../validation";
 
 export function WalletScreen() {
   const { tr } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const { topUpAmount, setTopUpAmount, setEvidenceAdded, evidenceAdded } = useAppState();
   return (
     <PageScroll>
@@ -53,7 +53,7 @@ export function WalletScreen() {
           title={tr("Preview top-up request", "معاينة طلب الشحن")}
           onPress={() => {
             if (!validateTopUp({ amount: topUpAmount, evidenceAdded }).ok) {
-              setNotice(tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."));
+              showNotice(tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."));
               return;
             }
             previewAction("CliQ top-up request preview; nothing was submitted");
