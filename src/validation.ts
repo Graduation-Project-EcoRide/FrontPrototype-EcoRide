@@ -93,9 +93,20 @@ export function validateRideOffer(input: { from: string; to: string }): Result<"
 
 // ---- Wallet, support, driver application -----------------------------------
 
-/** The amount only has to be non-blank (it is NOT checked as a number); evidence must have been added. */
-export function validateTopUp(input: { amount: string; evidenceAdded: boolean }): Result<"missing"> {
-  return !input.amount.trim() || !input.evidenceAdded ? fail("missing") : OK;
+/** A positive number written with digits and an optional decimal point ("10", "10.5", ".5"). It is trimmed first. */
+function isPositiveAmount(text: string): boolean {
+  const value = text.trim();
+  return /^(\d+\.?\d*|\.\d+)$/.test(value) && Number(value) > 0;
+}
+
+/**
+ * The amount must be a positive number and the evidence control must have been previewed. A blank
+ * amount or missing evidence reports "missing"; text that is not a positive number reports "amount".
+ */
+export function validateTopUp(input: { amount: string; evidenceAdded: boolean }): Result<"missing" | "amount"> {
+  if (!input.amount.trim()) return fail("missing");
+  if (!isPositiveAmount(input.amount)) return fail("amount");
+  return input.evidenceAdded ? OK : fail("missing");
 }
 
 export function validateSupportText(description: string): Result<"tooShort"> {

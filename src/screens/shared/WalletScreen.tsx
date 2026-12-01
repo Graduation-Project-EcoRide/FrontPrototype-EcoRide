@@ -52,8 +52,13 @@ export function WalletScreen() {
         <Button
           title={tr("Preview top-up request", "معاينة طلب الشحن")}
           onPress={() => {
-            if (!validateTopUp({ amount: topUpAmount, evidenceAdded }).ok) {
-              showNotice(tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."));
+            const check = validateTopUp({ amount: topUpAmount, evidenceAdded });
+            if (!check.ok) {
+              showNotice(
+                check.reason === "amount"
+                  ? tr("Enter a valid amount.", "أدخل مبلغاً صحيحاً.")
+                  : tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
+              );
               return;
             }
             previewAction("CliQ top-up request preview; nothing was submitted");

@@ -45,6 +45,7 @@ const M = {
   supportBad: (t: Tr) => t("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."),
   topUpBad: (t: Tr) =>
     t("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
+  amountBad: (t: Tr) => t("Enter a valid amount.", "أدخل مبلغاً صحيحاً."),
   rideBad: (t: Tr) => t("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
   applyBad: (t: Tr) =>
     t("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."),
@@ -300,12 +301,13 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- wallet top-up -------------------------------------------------------
-  forLangs("K9", "top-up: needs a non-blank amount AND evidence; the amount is not checked as a number", async ({ lang, t }) => {
+  forLangs("K9", "top-up: needs a positive-number amount AND evidence (DI-21 #1)", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Charge account", "شحن المحفظة"));
     const amount = t("Amount (JOD)", "المبلغ (دينار)");
     const preview = t("Preview top-up request", "معاينة طلب الشحن");
     const evidence = t("Add transfer evidence", "إضافة إثبات التحويل");
+    const previewed = /CliQ top-up request preview; nothing was submitted/;
     await typeInto(amount, "10"); // amount only
     await press(preview);
     expect(hasText(M.topUpBad(t))).toBe(true);
@@ -313,9 +315,31 @@ describe("K. Validation boundaries (characterization)", () => {
     await press(evidence);
     await press(preview);
     expect(hasText(M.topUpBad(t))).toBe(true);
-    await typeInto(amount, "abc"); // QUIRK pinned: non-numeric text passes
-    await press(preview);
-    expect(hasText(/CliQ top-up request preview; nothing was submitted/)).toBe(true);
+    // text that is not a positive number is rejected with its own notice
+    for (const bad of ["abc", "0", "0.00", "-5", "1e3", "1.2.3", "."]) {
+      await typeInto(amount, bad);
+      await press(preview);
+      expect(hasText(M.amountBad(t))).toBe(true);
+      expect(hasText(previewed)).toBe(false);
+    }
+    // positive numbers pass (trimmed; a leading or trailing decimal point is allowed)
+    for (const good of ["10", "10.5", "0.5", ".5", "10.", "  12  "]) {
+      await typeInto(amount, "abc"); // put the invalid notice back so each pass is seen on its own
+      await press(preview);
+      expect(hasText(M.amountBad(t))).toBe(true);
+      await typeInto(amount, good);
+      await press(preview);
+      expect(hasText(previewed)).toBe(true);
+    }
+  });
+
+  forLangs("K9b", "top-up: an invalid amount is reported as invalid even before evidence is added", async ({ lang, t }) => {
+    await atHome(lang, t);
+    await press(t("Charge account", "شحن المحفظة"));
+    await typeInto(t("Amount (JOD)", "المبلغ (دينار)"), "abc");
+    await press(t("Preview top-up request", "معاينة طلب الشحن"));
+    expect(hasText(M.amountBad(t))).toBe(true);
+    expect(hasText(M.topUpBad(t))).toBe(false);
   });
 
   // ---- driver: create ride and apply ---------------------------------------
