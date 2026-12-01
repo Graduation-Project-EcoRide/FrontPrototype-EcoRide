@@ -8,7 +8,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 | ID | Title | Target phase | Priority |
 |---|---|---|---|
-| DI-01 | Change password lands on Login without logout (D11). **Group A:** fixed together with DI-11 and DI-26 | Phase 3, group A (with DI-01, DI-11, DI-26) | High |
+| DI-01 | Change password lands on Login without logout (D11). **Decided:** stay signed in, return to Security. **Group A** with DI-26 | Phase 3, group A (with DI-26) | High |
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render: **resolved** (`useAndroidBack`, one subscription) | Done (Phase 2F-3) | n/a |
@@ -18,22 +18,25 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
 | DI-09 | Requests screen highlights no tab | Phase 3 (UI decision) | Low |
 | DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
-| DI-11 | `login()` driver branch (reachable via D11). **Group A:** fixed together with DI-01 and DI-26 | Phase 3, group A (with DI-01, DI-11, DI-26) | Medium |
+| DI-11 | Login opens the last-used mode (spec UC-ER-02): **keep** the `login()` driver branch and pin it with a test | Phase 3 (test only) | Low |
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
 | DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
 | DI-15 | `expo` is one minor version behind SDK 58 expectation | Phase 6 (separate step) | Low |
 | DI-16 | TypeScript strictness gaps | Phase 5 | Low |
-| DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 2C | Low |
+| DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 5 | Low |
 | DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-19 | Chat bubbles in Arabic (I10): **closed, not reproducible on device** | Closed | n/a |
-| DI-20 | Android device run of the manual checklist (sections I and J) not done | Phase 3 | Medium |
+| DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 3 | Medium |
 | DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
 | DI-23 | Vehicle-type pills have no radio accessibility role or state | Phase 3 | Low |
 | DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
 | DI-25 | `AppStateProvider` holds 36 unrelated states; split it by domain once the screens are extracted | Phase 4 | Medium |
-| DI-26 | `login()` uses the Sign-up full-name draft as the display name. **Group A:** fixed together with DI-01 and DI-11 | Phase 3, group A (with DI-01, DI-11, DI-26) | Low |
+| DI-26 | `login()` uses the Sign-up full-name draft as the display name. **Decided:** Login never sets the name; sign-up completion keeps setting it (UC-ER-01). **Group A** with DI-01 | Phase 3, group A (with DI-01) | Low |
+| DI-27 | Driver application is smaller than the spec: 2 documents and no expiry dates, no plate, colour or seat capacity (FR01, UC-ER-15) | Backend integration | Medium |
+| DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
+| DI-29 | Logout resets the role to passenger, but the spec says login opens the last-used mode (UC-ER-02) | Backend integration | Low |
 
 ---
 
@@ -41,8 +44,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** Security → "Change password" opens the **logged-out** forgot-password flow (phone → OTP → new password). After saving, the app goes to the Login screen **without logging out**. After logging in again, the role and the chat history survive, but the user's name resets to the default ("Maya Al-Salem"), because `login()` re-reads the signup name field, which is empty.
 - **Evidence:** `App.tsx:1257` (the row calls `setResetStage(0); go("forgot")`); `App.tsx:339` and `:376` (`setUserName(fullName.trim() || "Maya Al-Salem")`); test `D11` in `__tests__/smoke/D_account.test.tsx`, which pins this behavior (its assertions must be updated when the flow changes).
-- **Target phase:** Phase 3 (needs Amr's approval, because the options change the UI flow: explicit logout, or a dedicated "Change password" screen with current/new/confirm that returns to Security). **Fix together with DI-11** (the `login()` driver branch, which this flow makes reachable) **and DI-26** (the Sign-up name draft that `login()` reads): group A.
-- **Group A (decided and fixed together):** DI-01 is one of three items with one cause: `login()` reads the Sign-up `fullName` draft (`setUserName(fullName.trim() || DEFAULT_USER_NAME)`) and the role that survives the change-password flow. The three are DI-01 (change password lands on Login without logout), DI-11 (`login()` driver branch) and DI-26 (the Sign-up name draft used as the display name). One decision covers all three, one change fixes them, and the D11 and M11 tests that pin today's behavior are updated in that same change. Do not fix any one of them alone.
+- **Target phase:** Phase 3, group A with DI-26.
+- **Decision (Amr, 2026-12-02): option A, stay signed in.** Save on the Security > Change password flow returns to Security with the notice, and Back from that flow also returns to Security. The spec has no "change password while signed in" flow, so this is the project's own decision. The logged-out Forgot-password flow stays exactly as it is: per UC-ER-02 it returns to Login. Needs one new app-state value (`resetOrigin`, with the typed logout reset). **Group A:** fixed together with DI-26 (Login no longer sets the name). DI-11 is decided separately (keep the branch). The D11 and M11 tests that pin today's behavior are updated in the same change.
 - **Priority:** High.
 
 ## DI-02: Auth back arrow has no accessibility label
@@ -117,14 +120,13 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Target phase:** Phase 2B surfaces the thresholds as named constants and validators (no behavior change); the policy decision and any fix happen in Phase 3 with Amr's approval.
 - **Priority:** Medium.
 
-## DI-11: `login()` driver branch is reachable through the D11 flow
+## DI-11: Login opens the last-used mode (spec UC-ER-02): keep the `login()` driver branch
 
-- **Description:** `login()` opens `driverHome` when `isDriver` is true. In a fresh session `isDriver` is false at login (logout resets it), so the branch looks dead, but it is **reachable**: after Security → Change password the role survives (DI-01), so the next login lands on Driver home. Removing or changing the branch now would change the role-after-reset behavior before DI-01 is decided, which is a business-logic change and must not happen during Phase 2.
-- **Evidence:** `App.tsx:342` (`setScreen(isDriver ? "driverHome" : "home")`); test `D11` asserts that the role survives and the re-login opens Driver home.
-- **Dependency:** depends on DI-01, and shares its cause with DI-26 (group A). Decide and fix all three together (DI-01, DI-11, DI-26); DI-11 follows DI-01 in the same phase. Until then, leave `login()` unchanged and keep the `D11` test as the pin.
-- **Target phase:** Phase 3, right after DI-01 (moved from Phase 2G by Amr's decision), with Amr's approval, since it is a logic change.
-- **Group A (decided and fixed together):** DI-11 is one of three items with one cause: `login()` reads the Sign-up `fullName` draft (`setUserName(fullName.trim() || DEFAULT_USER_NAME)`) and the role that survives the change-password flow. The three are DI-01 (change password lands on Login without logout), DI-11 (`login()` driver branch) and DI-26 (the Sign-up name draft used as the display name). One decision covers all three, one change fixes them, and the D11 and M11 tests that pin today's behavior are updated in that same change. Do not fix any one of them alone.
-- **Priority:** Medium.
+- **Description:** `login()` opens `driverHome` when `isDriver` is true and `home` otherwise. In a fresh session `isDriver` is false at login (logout resets it, H6), so the driver branch only runs when the role survived (today through the Change-password flow, D11). It was first filed as a dead branch to remove. **Decision (Amr, 2026-12-02): keep it.** Spec UC-ER-02 says login "opens the home screen in the last used mode", so opening Driver home when the role is driver matches the spec. What is missing is *remembering* the last-used mode across logout: that is DI-29.
+- **Evidence:** `src/screens/auth/LoginView.tsx` (`replaceWith(isDriver ? "driverHome" : "home", ...)`); D11 asserts that the role survives and the re-login opens Driver home. A new test in Phase 3 (group A) pins the branch directly.
+- **Dependency:** none. It was grouped with DI-01 and DI-26 because one flow reaches it; after the group A change (stay signed in) the Change-password flow no longer passes through Login, so the branch is pinned by its own test.
+- **Target phase:** Phase 3, test only (no behavior change).
+- **Priority:** Low.
 
 ## DI-12: `tabTo` sets the role as a hidden side effect
 
@@ -166,7 +168,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** Phase 2A replaced every `#FFFFFF` with `palette.white` and the three exact palette matches (`#F7FAF7`, `#DCE4DC`, `#F1F4F1`). **26 distinct hex values (30 occurrences) remain** in `App.tsx` and `src/components.tsx`, none equal to a palette token, plus 3 `rgba(...)` values. Turning them into tokens, or snapping them to existing ones, changes visible colors, so it is a design decision, left for Phase 2C (when components and their styles move) with Amr's approval.
 - **Evidence:** values and counts (App.tsx unless noted): `#E7F5EA`×2, `#CDECE5`×2, `#98A39A`×2 (one in `components.tsx`), `#E6ECE6`×2 (one in `components.tsx`), and once each: `#F9FCF9`, `#F1F7F5`, `#F0C9C4`, `#E8F1E8`, `#E5EAE5`, `#E47A52`, `#E1F5E4`, `#D9E8D7`, `#D4DCD5`, `#BFCFC2`, `#B9EBC2`, `#AFC7B3`, `#A8E2B6`, `#9AB8A8`, `#94A69A`, `#6A9F6E`, `#426349`; in `src/components.tsx` only: `#EEF7EF`, `#D9ECDC`, `#9BB8A2`, `#315B3B`, `#0B3D2E`. `rgba(255,255,255,0.5)`, `rgba(255,255,255,0.65)` and `rgba(0, 0, 0, 0.45)` in `App.tsx`.
-- **Target phase:** Phase 2C.
+- **Target phase:** Phase 5 (Amr's decision, 2026-12-02): the color decision waits for the quality review.
 - **Priority:** Low.
 
 ## DI-18: Auth header misaligned in Arabic (checklist I6)
@@ -194,6 +196,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Description:** Sections I (RTL layout) and J (cold start, background, keyboard) were run on **iOS only** (iPhone 14, iOS 26.7.3, Expo Go; all of J passed). The automated Jest suite uses the Android preset but is a simulation and cannot judge layout, startup or keyboard behavior. **Android RTL is still unverified on a device**, and RTL layout can differ between platforms.
 - **Evidence:** Amr's device results (2026-11-30); the Jest suite's `I-evidence-*` tests only record style props.
 - **Target phase:** Phase 3 (runtime testing), and again after the Phase 2D RTL fix, since that change affects layout on both platforms.
+- **Decision (Amr, 2026-12-02):** a teammate runs a short Android checklist on a physical Android phone with Expo Go: sections I and J, hardware Back, the keyboard in the auth screens, and the logout dialog. The checklist is `docs/ANDROID_CHECKLIST.md`.
 - **Priority:** Medium.
 
 ## DI-21: Input-rule gaps pinned by the K characterization tests
@@ -251,6 +254,27 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** `login()` sets the display name with `setUserName(fullName.trim() || DEFAULT_USER_NAME)`. `fullName` is the draft from the Sign-up form. If someone types a name on Sign up, goes back to Login and logs in, the app shows that name for the demo user (Home greeting, Settings, Profile). Without a typed name it shows the default (Maya Al-Salem). Logout clears the draft and the name. This is existing behavior: found while writing the M11 draft test, not changed in Phase 2.
 - **Evidence:** `App.tsx` `login()` (about line 196); `__tests__/smoke/M_draft_persistence.test.tsx` M11 pins it (the Settings profile card reads "Lina Haddad" before logout and "Maya Al-Salem" after).
-- **Target phase:** Phase 3, group A with DI-01 and DI-11 (it is a business-logic change, so it needs approval; DI-01's options decide it).
-- **Group A (decided and fixed together):** DI-26 is one of three items with one cause: `login()` reads the Sign-up `fullName` draft (`setUserName(fullName.trim() || DEFAULT_USER_NAME)`) and the role that survives the change-password flow. The three are DI-01 (change password lands on Login without logout), DI-11 (`login()` driver branch) and DI-26 (the Sign-up name draft used as the display name). One decision covers all three, one change fixes them, and the D11 and M11 tests that pin today's behavior are updated in that same change. Do not fix any one of them alone.
+- **Target phase:** Phase 3, group A with DI-01.
+- **Decision (Amr, 2026-12-02): option (a).** Login never sets the name; sign-up completion keeps setting it (spec UC-ER-01, test A13). The name then survives logging in again and the Change-password flow. M11 (which pins today's quirk) and D11 change in the same task, and a new test pins that a name typed on Sign up does not rename at login. **Group A:** fixed together with DI-01.
 - **Priority:** Low on its own; the group is High (DI-01).
+
+## DI-27: Driver application is smaller than the spec
+
+- **Description:** The spec requires three documents (driving licence, vehicle licence, car insurance) with licence expiry dates, plus the plate number, colour and seat capacity (FR01, UC-ER-15). The prototype's Driver apply screen has two documents, no expiry dates, and only the vehicle make, year and type. `REQUIRED_DOCUMENT_COUNT` is 2. This is also why seat validation (DI-21 #2) cannot yet use the spec rule of 1 to capacity minus 1 (FR14): there is no capacity field.
+- **Evidence:** `src/constants.ts` (`REQUIRED_DOCUMENT_COUNT`), `src/screens/driver/DriverApplyScreen.tsx`, `validateDriverApplication` in `src/validation.ts`; project specification (EcoRide_x4.docx).
+- **Target phase:** backend integration (a spec gap, not Phase 3 scope: it would add fields and a document, which is a new feature).
+- **Priority:** Medium (priority is Claude's suggestion).
+
+## DI-28: Top-up has no CliQ reference number or transfer time
+
+- **Description:** The spec requires the CliQ reference number and the transfer time for a top-up request (FR03). The prototype has only the amount and an evidence control (a screenshot placeholder).
+- **Evidence:** `src/screens/shared/WalletScreen.tsx`, `validateTopUp` in `src/validation.ts`; project specification (EcoRide_x4.docx).
+- **Target phase:** backend integration (a spec gap, not Phase 3 scope: new fields are a new feature).
+- **Priority:** Medium (priority is Claude's suggestion).
+
+## DI-29: Logout resets the role, but the spec says login opens the last-used mode
+
+- **Description:** Spec UC-ER-02 says login opens the home screen in the last used mode (passenger or driver). Logout currently resets the role to passenger (`resetSession`, test H6), and nothing is stored between sessions, so the next login always opens the passenger Home. Remembering the mode needs persistence or a backend. See DI-11 (the login branch is kept for this reason).
+- **Evidence:** `src/state/SessionContext.tsx` (`resetSession`), `src/screens/auth/LoginView.tsx`, test `H6`; project specification (EcoRide_x4.docx).
+- **Target phase:** backend integration (needs storage or a backend; not Phase 3 scope).
+- **Priority:** Low (priority is Claude's suggestion).
