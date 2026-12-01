@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -44,14 +44,7 @@ import {
   REQUIRED_DOCUMENT_COUNT,
   OTP_CODE_LENGTH,
 } from "./src/constants";
-import {
-  sampleAlerts,
-  sampleBookings,
-  sampleHistory,
-  sampleRideRequests,
-  sampleRides,
-  sampleTransactions,
-} from "./src/fixtures";
+import { sampleBookings, sampleRideRequests, sampleRides } from "./src/fixtures";
 import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { Ride, ScreenId } from "./src/types";
@@ -72,8 +65,10 @@ import {
   validateSearch,
   validateSignup,
   validateSupportText,
-  validateTopUp,
 } from "./src/validation";
+import { WalletScreen } from "./src/screens/shared/WalletScreen";
+import { AlertsScreen } from "./src/screens/shared/AlertsScreen";
+import { HistoryScreen } from "./src/screens/shared/HistoryScreen";
 
 const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   rideDetail: ["Ride details", "تفاصيل الرحلة"],
@@ -110,43 +105,22 @@ function AppContent() {
   const { rtl, toggleLanguage: toggleLocale, tr } = useLocale();
   const { isDriver, setIsDriver, userName, setUserName, phone, setPhone, resetSession } = useSession();
   const {
-    showLogoutConfirm, setShowLogoutConfirm,
-    fullName, setFullName,
-    password, setPassword,
-    newPassword, setNewPassword,
-    confirmPassword, setConfirmPassword,
-    otp, setOtp,
-    otpPurpose, setOtpPurpose,
-    resetStage, setResetStage,
-    pickup, setPickup,
-    dropoff, setDropoff,
-    searchDone, setSearchDone,
-    selectedRide, setSelectedRide,
-    paymentMethod, setPaymentMethod,
-    chatDraft, setChatDraft,
-    chatMessages, setChatMessages,
-    messageCount, setMessageCount,
-    topUpAmount, setTopUpAmount,
-    evidenceAdded, setEvidenceAdded,
-    supportCategory, setSupportCategory,
-    supportDescription, setSupportDescription,
-    supportEvidence, setSupportEvidence,
-    twoFactorPreview, setTwoFactorPreview,
-    email, setEmail,
-    vehicleMake, setVehicleMake,
-    vehicleYear, setVehicleYear,
-    vehicleType, setVehicleType,
-    termsAccepted, setTermsAccepted,
-    documentCount, setDocumentCount,
-    departure, setDeparture,
-    rideFrom, setRideFrom,
-    rideTo, setRideTo,
-    seatCount, setSeatCount,
-    ridePublishedLocally, setRidePublishedLocally,
-    resetAppState,
+      showLogoutConfirm, setShowLogoutConfirm, fullName, setFullName, password, setPassword,
+      newPassword, setNewPassword, confirmPassword, setConfirmPassword, otp, setOtp, otpPurpose,
+      setOtpPurpose, resetStage, setResetStage, pickup, setPickup, dropoff, setDropoff, searchDone,
+      setSearchDone, selectedRide, setSelectedRide, paymentMethod, setPaymentMethod, chatDraft,
+      setChatDraft, chatMessages, setChatMessages, messageCount, setMessageCount, supportCategory,
+      setSupportCategory, supportDescription, setSupportDescription, supportEvidence,
+      setSupportEvidence, twoFactorPreview, setTwoFactorPreview, email, setEmail, vehicleMake,
+      setVehicleMake, vehicleYear, setVehicleYear, vehicleType, setVehicleType, termsAccepted,
+      setTermsAccepted, documentCount, setDocumentCount, departure, setDeparture, rideFrom,
+      setRideFrom, rideTo, setRideTo, seatCount, setSeatCount, ridePublishedLocally,
+      setRidePublishedLocally, resetAppState,
   } = useAppState();
-  const { screen, history, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction, resetNavigation } =
-    useNavigation();
+  const {
+      screen, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction,
+      resetNavigation,
+  } = useNavigation();
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = useOtpTimer(screen === "otp");
 
@@ -789,80 +763,6 @@ function AppContent() {
     </PageScroll>
   );
 
-  const renderWallet = () => (
-    <PageScroll>
-      <WalletCard>
-        <Txt size={12} weight="600" color="#E7F5EA">{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
-        <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
-        <Button title={tr("Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
-      </WalletCard>
-      <Card>
-        <SectionTitle title={tr("Request a CliQ top-up", "طلب شحن عبر كليك")} />
-        <Field
-          label={tr("Amount (JOD)", "المبلغ (دينار)")}
-          placeholder="10.00"
-          keyboardType="decimal-pad"
-          value={topUpAmount}
-          onChangeText={setTopUpAmount}
-        />
-        <UploadBox
-          onPress={() => {
-            setEvidenceAdded(true);
-            previewAction("Evidence attachment control previewed; no file was uploaded");
-          }}
-        >
-          <AppIcon name="cloud-upload-outline" color={palette.green} size={23} />
-          <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700">{evidenceAdded ? tr("Evidence control previewed", "تمت معاينة إرفاق الإثبات") : tr("Add transfer evidence", "إضافة إثبات التحويل")}</Txt>
-            <Txt size={12} color={palette.muted}>{tr("File upload is not connected", "رفع الملفات غير متصل")}</Txt>
-          </View>
-        </UploadBox>
-        <Button
-          title={tr("Preview top-up request", "معاينة طلب الشحن")}
-          onPress={() => {
-            if (!validateTopUp({ amount: topUpAmount, evidenceAdded }).ok) {
-              setNotice(tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."));
-              return;
-            }
-            previewAction("CliQ top-up request preview; nothing was submitted");
-          }}
-        />
-        <Notice>{tr("CliQ top-ups require manual review in the real project; this demo does not submit evidence.", "تتطلب عمليات شحن كليك مراجعة يدوية في المشروع الفعلي؛ هذه المعاينة لا ترسل إثباتاً.")}</Notice>
-      </Card>
-      <SectionTitle title={tr("Recent activity · sample", "النشاط الأخير · تجريبي")} />
-      {sampleTransactions.map((transaction) => (
-        <Card key={transaction.title} style={styles.transactionCard}>
-          <View style={[styles.transactionIcon, { backgroundColor: transaction.amount.startsWith("+") ? palette.greenSoft : palette.surfaceSoft }]}>
-            <AppIcon name={transaction.amount.startsWith("+") ? "add" : "car-outline"} color={palette.green} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700">{transaction.title}</Txt>
-            <Txt size={12} color={palette.muted}>{transaction.date}</Txt>
-          </View>
-          <Txt size={13} weight="700" color={transaction.amount.startsWith("+") ? palette.green : palette.text}>{transaction.amount}</Txt>
-        </Card>
-      ))}
-    </PageScroll>
-  );
-
-  const renderAlerts = () => (
-    <PageScroll>
-      <Notice>{tr("Notifications below are examples; push delivery is not connected.", "الإشعارات أدناه أمثلة؛ خدمة الإشعارات غير متصلة.")}</Notice>
-      {sampleAlerts.map((item) => (
-        <Card key={item.title} onPress={() => go(item.target)}>
-          <View style={[styles.alertRow, rtl && { flexDirection: "row-reverse" }]}>
-            <View style={styles.alertIcon}><AppIcon name={item.icon} color={palette.green} /></View>
-            <View style={{ flex: 1 }}>
-              <Txt size={14} weight="700">{item.title}</Txt>
-              <Txt size={12} color={palette.muted}>{item.desc}</Txt>
-            </View>
-            <AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} size={17} />
-          </View>
-        </Card>
-      ))}
-    </PageScroll>
-  );
-
   const renderSettings = () => (
     <PageScroll>
       <View>
@@ -1057,29 +957,6 @@ function AppContent() {
           }}
         />
       </Card>
-    </PageScroll>
-  );
-
-  const renderHistory = () => (
-    <PageScroll>
-      <Notice>{tr("History is populated with fictional examples until a booking API is available.", "يعرض السجل أمثلة خيالية إلى حين توفر واجهة الحجوزات.")}</Notice>
-      <SectionTitle title={tr("Recent rides", "الرحلات الأخيرة")} />
-      {sampleHistory.map((ride) => (
-        <Card key={ride.driver + ride.date}>
-          <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-            <View style={{ flex: 1 }}>
-              <Txt size={15} weight="700">{ride.driver}</Txt>
-              <Txt size={12} color={palette.muted}>{ride.date}</Txt>
-            </View>
-            <Chip label={ride.status} tone={ride.status === "Completed" ? "green" : ride.status === "No-show" ? "amber" : "gray"} />
-          </View>
-          <Txt size={14} weight="600">{ride.route}</Txt>
-          <InfoRow>
-            <Txt size={12} color={palette.muted}>{tr("Fare shown", "الأجرة المعروضة")}</Txt>
-            <Txt size={13} weight="700">{ride.amount}</Txt>
-          </InfoRow>
-        </Card>
-      ))}
     </PageScroll>
   );
 
@@ -1318,9 +1195,9 @@ function AppContent() {
       case "map":
         return renderMap();
       case "wallet":
-        return renderWallet();
+        return <WalletScreen />;
       case "alerts":
-        return renderAlerts();
+        return <AlertsScreen />;
       case "settings":
         return renderSettings();
       case "profile":
@@ -1330,7 +1207,7 @@ function AppContent() {
       case "support":
         return renderSupport();
       case "history":
-        return renderHistory();
+        return <HistoryScreen />;
       case "driverApply":
         return renderDriverApply();
       case "driverHome":
@@ -1586,30 +1463,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.warningSoft,
     alignItems: "center",
     justifyContent: "center",
-  },
-  transactionCard: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  transactionIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  alertRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  alertIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: palette.greenSoft,
   },
   securityToggle: {
     minHeight: 68,
