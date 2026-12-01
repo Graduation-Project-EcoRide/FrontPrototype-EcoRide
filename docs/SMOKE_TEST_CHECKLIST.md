@@ -144,6 +144,7 @@ For each screen, open it and press the on-screen back arrow, then the Android Ba
 | H4 | Log out → confirm | Login screen; **language is kept** | | | |
 | H5 | Log in again as before | Role is passenger; chat has only the 2 seeded messages; search, pickup, drop-off, vehicle, email and departure fields are empty; booked-ride and wallet screens show defaults | | | |
 | H6 | Log out while in driver mode, log in | Passenger home, not driver | | | |
+| H7 | Turn on VoiceOver (iPhone) or TalkBack (Android). Settings → Log out, then swipe through the items | Only the dialog's items can be reached (title, text, Log out, Cancel), **not the Settings rows or the tab bar behind it**. After Cancel everything is reachable again (added in Phase 3-7) | | | |
 
 ## I. RTL layout (Arabic) – decides the double-flip question
 

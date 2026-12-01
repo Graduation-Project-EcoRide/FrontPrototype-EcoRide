@@ -15,7 +15,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
-| DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
+| DI-08 | Logout overlay is not a `Modal`: **resolved** by accessibility isolation, no `Modal` (iOS check by Amr pending) | Done (Phase 3-7) | n/a |
 | DI-09 | Requests screen highlights no tab: **resolved** (the driver's Home tab is highlighted) | Done (Phase 3-6) | n/a |
 | DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
 | DI-11 | Login opens the last-used mode (spec UC-ER-02): **keep** the `login()` driver branch and pin it with a test | Phase 3 (test only) | Low |
@@ -103,7 +103,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** The logout confirmation is an absolutely positioned `View`, so there is no focus trap and assistive technology can still reach content underneath. Android Back already closes it (tested in H2).
 - **Evidence:** `App.tsx:1699`–`:1722` (overlay render), `App.tsx:2350` (`logoutOverlay` style); tests `H1`–`H4`.
-- **Target phase:** Phase 3 (moved from Phase 2C by Amr's decision: it is used once, so it is not extracted in 2C, and converting it to a `Modal` is a behavior change that needs approval).
+- **Status: RESOLVED** (Phase 3-7, Amr chose option 1 on 2026-12-02: accessibility isolation, no `Modal`): while the dialog is open, the screen behind it gets `accessibilityElementsHidden` (iOS) and `importantForAccessibility="no-hide-descendants"` (Android), and the dialog is `accessibilityViewIsModal`. The props are only added while the dialog is open, so the layout and every other screen are unchanged. New test H7 (it failed before the change). The parity golden changes for `logout-dialog` (en, ar) only. **To check by hand:** VoiceOver on the iPhone (Amr) and TalkBack on Android (the teammate, `docs/ANDROID_CHECKLIST.md` 3.4). Jest can only check the props and what the accessibility queries can see; it cannot run a screen reader.
+- **Target phase:** Phase 3 (done).
 - **Priority:** Medium.
 
 ## DI-09: Requests screen highlights no tab

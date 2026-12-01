@@ -20,6 +20,13 @@ import { useAppState } from "../state/AppStateContext";
 import { useNavigation } from "../state/NavigationContext";
 import { ScreenRouter } from "../screens/ScreenRouter";
 
+// While the logout dialog is open, the screen behind it is hidden from VoiceOver (iOS) and TalkBack
+// (Android). The props are only added while the dialog is open, so nothing else changes. DI-08.
+const hiddenFromAssistiveTech = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
+
 export function AppShell() {
   const { rtl, tr } = useLocale();
   const { isDriver, resetSession } = useSession();
@@ -70,7 +77,11 @@ export function AppShell() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.app}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.app}
+        {...(showLogoutConfirm ? hiddenFromAssistiveTech : {})}
+      >
         <View style={[styles.header, rtl && { flexDirection: "row-reverse" }]}>
           {showBack ? (
             <Pressable accessibilityRole="button" accessibilityLabel={tr("Back", "رجوع")} onPress={back} style={styles.headerAction}>
@@ -97,7 +108,7 @@ export function AppShell() {
         ) : null}
       </KeyboardAvoidingView>
       {showLogoutConfirm ? (
-        <View style={styles.logoutOverlay}>
+        <View style={styles.logoutOverlay} accessibilityViewIsModal>
           <View style={styles.logoutModal}>
             <View style={styles.logoutModalIcon}>
               <AppIcon name="log-out-outline" color={palette.danger} size={28} />

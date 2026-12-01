@@ -1,7 +1,8 @@
 /**
- * Section H: Logout. Mirrors docs/SMOKE_TEST_CHECKLIST.md H1-H6.
+ * Section H: Logout. Mirrors docs/SMOKE_TEST_CHECKLIST.md H1-H6. H7 is automated only (DI-08).
  */
 import { describe, expect } from "@jest/globals";
+import { screen } from "@testing-library/react-native";
 import {
   arrowBack,
   forLangs,
@@ -110,5 +111,34 @@ describe("H. Logout", () => {
     await login(t);
     expect(isAt.home(t)).toBe(true);
     expect(isAt.driverHome(t)).toBe(false);
+  });
+  forLangs("H7", "while the dialog is open the screen behind it is hidden from assistive technology (DI-08)", async ({ lang, t }) => {
+    await atSettings(lang, t);
+    const preferences = t("Preferences", "التفضيلات");
+    // before: the Settings screen and the tab bar are reachable
+    expect(screen.queryByText(preferences)).toBeTruthy();
+    expect(screen.queryAllByRole("tab").length).toBe(4);
+
+    await press(logoutLabel(t));
+    expect(hasText(dialogTitle(t))).toBe(true);
+    // the dialog is reachable ...
+    expect(screen.getByRole("button", { name: t("Cancel", "إلغاء") })).toBeTruthy();
+    // ... and the screen behind it is not, although it is still rendered (the layout is unchanged)
+    expect(screen.queryByText(preferences)).toBeNull();
+    expect(screen.queryAllByRole("tab").length).toBe(0);
+    expect(screen.queryByText(preferences, { includeHiddenElements: true })).toBeTruthy();
+    // the dialog is marked as a modal view (VoiceOver ignores everything outside it)
+    let node = screen.getByText(dialogTitle(t)).parent as { props: Record<string, unknown>; parent: unknown } | null;
+    let isModal = false;
+    while (node) {
+      if (node.props.accessibilityViewIsModal === true) isModal = true;
+      node = node.parent as typeof node;
+    }
+    expect(isModal).toBe(true);
+
+    // closing the dialog gives the screen back
+    await press(t("Cancel", "إلغاء"));
+    expect(screen.queryByText(preferences)).toBeTruthy();
+    expect(screen.queryAllByRole("tab").length).toBe(4);
   });
 });
