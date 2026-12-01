@@ -32,8 +32,13 @@ const fail = <Reason extends string>(reason: Reason): Invalid<Reason> => ({ ok: 
 // ---- Authentication --------------------------------------------------------
 
 /** Phone is trimmed; the password is NOT trimmed (spaces count). */
+/** The phone is trimmed. The password counts by its full length, but a password of only spaces is rejected. */
 export function validateLogin(input: { phone: string; password: string }): Result<"invalid"> {
-  if (input.phone.trim().length < MIN_PHONE_LENGTH || input.password.length < MIN_PASSWORD_LENGTH) {
+  if (
+    input.phone.trim().length < MIN_PHONE_LENGTH ||
+    input.password.length < MIN_PASSWORD_LENGTH ||
+    input.password.trim().length === 0
+  ) {
     return fail("invalid");
   }
   return OK;

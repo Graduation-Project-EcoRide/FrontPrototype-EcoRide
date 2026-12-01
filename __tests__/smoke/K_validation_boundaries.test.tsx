@@ -120,9 +120,14 @@ describe("K. Validation boundaries (characterization)", () => {
     expect(isAt.home(t)).toBe(false);
   });
 
-  forLangs("K1e", "login: password is NOT trimmed (6 spaces count as a valid password)", async ({ lang, t }) => {
+  forLangs("K1e", "login: a password of only spaces is rejected (DI-21 #4); spaces with a real character still count by full length", async ({ lang, t }) => {
     await startApp(lang);
     await tryLogin(t, "0790000000", "      ");
+    expect(hasText(M.loginBad(t))).toBe(true);
+    expect(isAt.home(t)).toBe(false);
+    // only an all-space password is rejected; a 6-character password with one real character is accepted
+    await typeIntoPlaceholder("••••••••", "a     ");
+    await press(t("Login", "تسجيل الدخول"));
     expect(isAt.home(t)).toBe(true);
   });
 

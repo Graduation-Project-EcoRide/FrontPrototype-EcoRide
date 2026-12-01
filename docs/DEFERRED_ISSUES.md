@@ -28,7 +28,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-19 | Chat bubbles in Arabic (I10): **closed, not reproducible on device** | Closed | n/a |
 | DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 3 | Medium |
-| DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
+| DI-21 | Input-rule gaps pinned by the K tests: #4 resolved (3-2); #1 top-up, #2 seats, #3 documents open | Phase 3 | Medium |
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
 | DI-23 | Vehicle-type pills have no radio accessibility role or state: **resolved** (Phase 3-1) | Done (Phase 3-1) | n/a |
 | DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
@@ -206,6 +206,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
   2. **Seats are not validated** when previewing a ride. Any text, including "abc", is accepted.
   3. **The same document can be tapped twice** in Driver apply and the counter reaches 2/2, because each tap adds one up to a maximum of two without tracking which document it was.
   4. **The login password is not trimmed**, so a password of 6 spaces is accepted (phone numbers and names are trimmed).
+- **Status (Phase 3, decisions by Amr 2026-12-02):** #4 (login password) RESOLVED in Phase 3-2: an all-space password is rejected with the existing login notice; a password with a real character still counts by its full length (K1e updated). #1, #2 and #3 are open.
 - **Evidence:** tests `K9` (top-up), `K10` (seats), `K12` (repeated document tap) and `K1e` (login spaces) in `__tests__/smoke/K_validation_boundaries.test.tsx`; code: `topUpAmount.trim() || !evidenceAdded` check, `setDocumentCount((count) => Math.min(count + 1, 2))`, and the `login()` password check in `App.tsx`.
 - **Target phase:** Phase 3, with Amr's approval for each (they change what input is accepted). When one is fixed, its K test must be updated in the same change.
 - **Priority:** Medium.
