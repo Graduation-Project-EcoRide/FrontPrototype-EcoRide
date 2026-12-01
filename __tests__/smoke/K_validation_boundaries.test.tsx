@@ -46,6 +46,7 @@ const M = {
   topUpBad: (t: Tr) =>
     t("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
   amountBad: (t: Tr) => t("Enter a valid amount.", "أدخل مبلغاً صحيحاً."),
+  seatsBad: (t: Tr) => t("Enter the number of seats (1 or more).", "أدخل عدد المقاعد (1 أو أكثر)."),
   rideBad: (t: Tr) => t("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
   applyBad: (t: Tr) =>
     t("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."),
@@ -349,12 +350,14 @@ describe("K. Validation boundaries (characterization)", () => {
     await press(rows.switchRole(t));
   }
 
-  forLangs("K10", "create ride: blank start or destination rejected; seats are not validated", async ({ lang, t }) => {
+  forLangs("K10", "create ride: blank start or destination rejected; seats must be a whole number, 1 or more (DI-21 #2)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await press(t("Create new ride", "إنشاء رحلة جديدة"));
     const start = t("Start location", "موقع الانطلاق");
     const dest = t("Destination", "الوجهة");
+    const seats = t("Seats", "المقاعد");
     const preview = t("Preview ride", "معاينة الرحلة");
+    const saved = /Ride preview saved locally; it was not published/;
     await typeInto(start, "   ");
     await typeInto(dest, "Northtown");
     await press(preview);
@@ -363,10 +366,28 @@ describe("K. Validation boundaries (characterization)", () => {
     await typeInto(dest, "   ");
     await press(preview);
     expect(hasText(M.rideBad(t))).toBe(true);
-    await typeInto(dest, "Northtown");
-    await typeInto(t("Seats", "المقاعد"), "abc"); // QUIRK pinned: non-numeric seats pass
+    // the start and destination are checked first, so invalid seats do not hide that notice
+    await typeInto(seats, "abc");
     await press(preview);
-    expect(hasText(/Ride preview saved locally; it was not published/)).toBe(true);
+    expect(hasText(M.rideBad(t))).toBe(true);
+    expect(hasText(M.seatsBad(t))).toBe(false);
+    await typeInto(dest, "Northtown");
+    // seats that are not a whole number of 1 or more are rejected with their own notice
+    for (const bad of ["abc", "0", "00", "-1", "2.5", "", "   ", "1e1"]) {
+      await typeInto(seats, bad);
+      await press(preview);
+      expect(hasText(M.seatsBad(t))).toBe(true);
+      expect(hasText(saved)).toBe(false);
+    }
+    // whole numbers of 1 or more pass (trimmed; no maximum for now)
+    for (const good of ["1", "3", "03", "10", "  4  ", "250"]) {
+      await typeInto(seats, "abc"); // put the invalid notice back so each pass is seen on its own
+      await press(preview);
+      expect(hasText(M.seatsBad(t))).toBe(true);
+      await typeInto(seats, good);
+      await press(preview);
+      expect(hasText(saved)).toBe(true);
+    }
   });
 
   forLangs("K11", "driver apply: needs 2 document taps AND the terms; a repeated tap counts", async ({ lang, t }) => {

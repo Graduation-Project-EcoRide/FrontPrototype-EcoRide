@@ -45,8 +45,13 @@ export function OfferRideScreen() {
         tone="teal"
         title={tr("Preview ride", "معاينة الرحلة")}
         onPress={() => {
-          if (!validateRideOffer({ from: rideFrom, to: rideTo }).ok) {
-            showNotice(tr("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."));
+          const check = validateRideOffer({ from: rideFrom, to: rideTo, seats: seatCount });
+          if (!check.ok) {
+            showNotice(
+              check.reason === "seats"
+                ? tr("Enter the number of seats (1 or more).", "أدخل عدد المقاعد (1 أو أكثر).")
+                : tr("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
+            );
             return;
           }
           setRidePublishedLocally(true);

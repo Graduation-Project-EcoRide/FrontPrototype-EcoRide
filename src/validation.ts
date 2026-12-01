@@ -86,9 +86,15 @@ export function validateSearch(input: { pickup: string; dropoff: string }): Resu
   return !input.pickup.trim() || !input.dropoff.trim() ? fail("missing") : OK;
 }
 
-/** Only start and destination are required; departure and seats are not validated. */
-export function validateRideOffer(input: { from: string; to: string }): Result<"missing"> {
-  return !input.from.trim() || !input.to.trim() ? fail("missing") : OK;
+/**
+ * Start and destination are required (checked first, "missing"). Seats must be a whole number of
+ * 1 or more ("seats"); there is no maximum yet because the prototype has no vehicle capacity field
+ * (the spec rule is 1 to capacity minus 1, see DI-27). The departure is not validated.
+ */
+export function validateRideOffer(input: { from: string; to: string; seats: string }): Result<"missing" | "seats"> {
+  if (!input.from.trim() || !input.to.trim()) return fail("missing");
+  const seats = input.seats.trim();
+  return /^\d+$/.test(seats) && Number(seats) >= 1 ? OK : fail("seats");
 }
 
 // ---- Wallet, support, driver application -----------------------------------
