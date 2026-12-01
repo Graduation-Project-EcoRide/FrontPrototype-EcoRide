@@ -2,15 +2,22 @@ import { initialChatMessages, sampleRides } from "../fixtures";
 import type { OtpPurpose, PaymentMethod, ResetStage, ScreenId, VehicleType } from "../types";
 
 /**
- * Starting values of the app-level state kept in App.tsx. Both `useState` and `logout()` use
- * these, so logging out always returns to exactly the values the app started with.
- * (Language, the session fields and the OTP timers have their own providers or hooks.)
+ * Starting values of the navigation state (see NavigationContext). The navigation provider
+ * uses these for its `useState` calls and for `resetNavigation()` on logout.
  */
-export const INITIAL_APP_STATE = {
-  // navigation and shell (move with the navigation work)
+export const INITIAL_NAVIGATION_STATE = {
   screen: "login" as ScreenId,
   history: [] as ScreenId[],
   notice: "",
+};
+
+/**
+ * Starting values of the app-level state held by AppStateProvider. Both its `useState` calls
+ * and `resetAppState()` (logout) use these, so logging out always returns to exactly the
+ * values the app started with. (Language, the session fields, the navigation state and the OTP
+ * timers have their own providers or hooks.)
+ */
+export const INITIAL_APP_STATE = {
   showLogoutConfirm: false,
 
   // sign-in, sign-up and password reset
