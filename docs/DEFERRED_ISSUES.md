@@ -8,7 +8,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 | ID | Title | Target phase | Priority |
 |---|---|---|---|
-| DI-01 | Change password lands on Login without logout (D11) | Phase 3 | High |
+| DI-01 | Change password lands on Login without logout (D11). **Group A:** fixed together with DI-11 and DI-26 | Phase 3, group A (with DI-01, DI-11, DI-26) | High |
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render | Phase 2F | Low |
@@ -18,7 +18,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
 | DI-09 | Requests screen highlights no tab | Phase 2F | Low |
 | DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
-| DI-11 | `login()` driver branch (reachable via D11; fix together with DI-01) | Phase 3, right after DI-01 | Medium |
+| DI-11 | `login()` driver branch (reachable via D11). **Group A:** fixed together with DI-01 and DI-26 | Phase 3, group A (with DI-01, DI-11, DI-26) | Medium |
 | DI-12 | `tabTo` sets the role as a hidden side effect | Phase 2F | Medium |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
 | DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
@@ -32,6 +32,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
 | DI-23 | Vehicle-type pills have no radio accessibility role or state | Phase 3 | Low |
 | DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
+| DI-25 | `AppStateProvider` holds 36 unrelated states; split it by domain once the screens are extracted | Phase 4 | Medium |
+| DI-26 | `login()` uses the Sign-up full-name draft as the display name. **Group A:** fixed together with DI-01 and DI-11 | Phase 3, group A (with DI-01, DI-11, DI-26) | Low |
 
 ---
 
@@ -39,7 +41,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** Security → "Change password" opens the **logged-out** forgot-password flow (phone → OTP → new password). After saving, the app goes to the Login screen **without logging out**. After logging in again, the role and the chat history survive, but the user's name resets to the default ("Maya Al-Salem"), because `login()` re-reads the signup name field, which is empty.
 - **Evidence:** `App.tsx:1257` (the row calls `setResetStage(0); go("forgot")`); `App.tsx:339` and `:376` (`setUserName(fullName.trim() || "Maya Al-Salem")`); test `D11` in `__tests__/smoke/D_account.test.tsx`, which pins this behavior (its assertions must be updated when the flow changes).
-- **Target phase:** Phase 3 (needs Amr's approval, because the options change the UI flow: explicit logout, or a dedicated "Change password" screen with current/new/confirm that returns to Security). **Fix together with DI-11** (the `login()` driver branch), which this flow makes reachable.
+- **Target phase:** Phase 3 (needs Amr's approval, because the options change the UI flow: explicit logout, or a dedicated "Change password" screen with current/new/confirm that returns to Security). **Fix together with DI-11** (the `login()` driver branch, which this flow makes reachable) **and DI-26** (the Sign-up name draft that `login()` reads): group A.
+- **Group A (decided and fixed together):** DI-01 is one of three items with one cause: `login()` reads the Sign-up `fullName` draft (`setUserName(fullName.trim() || DEFAULT_USER_NAME)`) and the role that survives the change-password flow. The three are DI-01 (change password lands on Login without logout), DI-11 (`login()` driver branch) and DI-26 (the Sign-up name draft used as the display name). One decision covers all three, one change fixes them, and the D11 and M11 tests that pin today's behavior are updated in that same change. Do not fix any one of them alone.
 - **Priority:** High.
 
 ## DI-02: Auth back arrow has no accessibility label
@@ -117,8 +120,9 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** `login()` opens `driverHome` when `isDriver` is true. In a fresh session `isDriver` is false at login (logout resets it), so the branch looks dead, but it is **reachable**: after Security → Change password the role survives (DI-01), so the next login lands on Driver home. Removing or changing the branch now would change the role-after-reset behavior before DI-01 is decided, which is a business-logic change and must not happen during Phase 2.
 - **Evidence:** `App.tsx:342` (`setScreen(isDriver ? "driverHome" : "home")`); test `D11` asserts that the role survives and the re-login opens Driver home.
-- **Dependency:** depends on DI-01. Decide and fix both together; DI-11 follows DI-01 in the same phase. Until then, leave `login()` unchanged and keep the `D11` test as the pin.
+- **Dependency:** depends on DI-01, and shares its cause with DI-26 (group A). Decide and fix all three together (DI-01, DI-11, DI-26); DI-11 follows DI-01 in the same phase. Until then, leave `login()` unchanged and keep the `D11` test as the pin.
 - **Target phase:** Phase 3, right after DI-01 (moved from Phase 2G by Amr's decision), with Amr's approval, since it is a logic change.
+- **Group A (decided and fixed together):** DI-11 is one of three items with one cause: `login()` reads the Sign-up `fullName` draft (`setUserName(fullName.trim() || DEFAULT_USER_NAME)`) and the role that survives the change-password flow. The three are DI-01 (change password lands on Login without logout), DI-11 (`login()` driver branch) and DI-26 (the Sign-up name draft used as the display name). One decision covers all three, one change fixes them, and the D11 and M11 tests that pin today's behavior are updated in that same change. Do not fix any one of them alone.
 - **Priority:** Medium.
 
 ## DI-12: `tabTo` sets the role as a hidden side effect
@@ -233,3 +237,18 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Fix (applied, was proposed):** set `"maxWorkers": 2` in the `jest` block of `package.json`. Until then all my checks and cold-cache verifications use `--maxWorkers=2`.
 - **Target phase:** as soon as approved (it is a one-line test config change).
 - **Priority:** Medium (it makes cold verification unreliable, and could affect anyone cloning the repo on a low-memory machine).
+
+## DI-25: `AppStateProvider` holds 36 unrelated states; split it by domain
+
+- **Description:** In Phase 2E the app-level state moves out of `AppContent` into one `AppStateProvider` (36 values: navigation excluded, which has its own provider). This is an intermediate step. It keeps every draft alive when a screen unmounts (checklist D5, E5, E13, H5), and it keeps the typed logout reset in one place. But it is one context with unrelated values: any change re-renders every consumer. Planned split: auth (fullName, password, otp, otpPurpose, resetStage, newPassword, confirmPassword), ride (pickup, dropoff, searchDone, selectedRide, paymentMethod), driver (vehicle fields, documents, terms, ride form), wallet/support (topUpAmount, evidence, support fields, twoFactorPreview, email), chat (chatDraft, chatMessages, messageCount). Each provider keeps its own slice of `INITIAL_APP_STATE` and its own logout reset.
+- **Evidence:** `src/state/initialState.ts` (36 keys in 6 groups) and the Phase 2E plan. The draft tests in `__tests__/smoke/M_draft_persistence.test.tsx` guard the behavior while this is split.
+- **Target phase:** Phase 4 (performance). Reason: 2G is only the App.tsx bootstrap cleanup and should not also restructure state. The split matters most for re-renders, and Phase 4 measures re-renders first, so the profiler shows which domains to split and whether it is worth it. The M tests and the parity golden must stay green through the split.
+- **Priority:** Medium.
+
+## DI-26: `login()` uses the Sign-up full-name draft as the display name
+
+- **Description:** `login()` sets the display name with `setUserName(fullName.trim() || DEFAULT_USER_NAME)`. `fullName` is the draft from the Sign-up form. If someone types a name on Sign up, goes back to Login and logs in, the app shows that name for the demo user (Home greeting, Settings, Profile). Without a typed name it shows the default (Maya Al-Salem). Logout clears the draft and the name. This is existing behavior: found while writing the M11 draft test, not changed in Phase 2.
+- **Evidence:** `App.tsx` `login()` (about line 196); `__tests__/smoke/M_draft_persistence.test.tsx` M11 pins it (the Settings profile card reads "Lina Haddad" before logout and "Maya Al-Salem" after).
+- **Target phase:** Phase 3, group A with DI-01 and DI-11 (it is a business-logic change, so it needs approval; DI-01's options decide it).
+- **Group A (decided and fixed together):** DI-26 is one of three items with one cause: `login()` reads the Sign-up `fullName` draft (`setUserName(fullName.trim() || DEFAULT_USER_NAME)`) and the role that survives the change-password flow. The three are DI-01 (change password lands on Login without logout), DI-11 (`login()` driver branch) and DI-26 (the Sign-up name draft used as the display name). One decision covers all three, one change fixes them, and the D11 and M11 tests that pin today's behavior are updated in that same change. Do not fix any one of them alone.
+- **Priority:** Low on its own; the group is High (DI-01).
