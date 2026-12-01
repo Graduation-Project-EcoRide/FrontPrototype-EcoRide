@@ -31,7 +31,6 @@ import {
   DemoBadge,
   InfoRow,
   PersonRow,
-  SettingRow,
   UploadBox,
   WalletCard,
 } from "./src/components/shared";
@@ -48,11 +47,11 @@ import { demoOnly } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { ScreenId } from "./src/types";
 import { useOtpTimer } from "./src/hooks/useOtpTimer";
+import { useToggleLanguage } from "./src/hooks/useToggleLanguage";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/SessionContext";
 import { AppStateProvider, useAppState } from "./src/state/AppStateContext";
 import { NavigationProvider, useNavigation } from "./src/state/NavigationContext";
-import { getInitials } from "./src/utils";
 import {
   validateChatMessage,
   validateDriverApplication,
@@ -62,7 +61,6 @@ import {
   validateResetPassword,
   validateRideOffer,
   validateSignup,
-  validateSupportText,
 } from "./src/validation";
 import { WalletScreen } from "./src/screens/shared/WalletScreen";
 import { AlertsScreen } from "./src/screens/shared/AlertsScreen";
@@ -71,6 +69,10 @@ import { HomeScreen } from "./src/screens/passenger/HomeScreen";
 import { RidesScreen } from "./src/screens/passenger/RidesScreen";
 import { RideDetailScreen } from "./src/screens/passenger/RideDetailScreen";
 import { BookingScreen } from "./src/screens/passenger/BookingScreen";
+import { SettingsScreen } from "./src/screens/shared/SettingsScreen";
+import { ProfileScreen } from "./src/screens/shared/ProfileScreen";
+import { SecurityScreen } from "./src/screens/shared/SecurityScreen";
+import { SupportScreen } from "./src/screens/shared/SupportScreen";
 
 const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   rideDetail: ["Ride details", "تفاصيل الرحلة"],
@@ -104,19 +106,16 @@ export default function App() {
 }
 
 function AppContent() {
-  const { rtl, toggleLanguage: toggleLocale, tr } = useLocale();
-  const { isDriver, setIsDriver, userName, setUserName, phone, setPhone, resetSession } = useSession();
+  const { rtl, tr } = useLocale();
+  const { isDriver, setUserName, phone, setPhone, resetSession } = useSession();
   const {
     showLogoutConfirm, setShowLogoutConfirm, fullName, setFullName, password, setPassword,
     newPassword, setNewPassword, confirmPassword, setConfirmPassword, otp, setOtp, otpPurpose,
     setOtpPurpose, resetStage, setResetStage, selectedRide, chatDraft, setChatDraft, chatMessages,
-    setChatMessages, messageCount, setMessageCount, supportCategory, setSupportCategory,
-    supportDescription, setSupportDescription, supportEvidence, setSupportEvidence,
-    twoFactorPreview, setTwoFactorPreview, email, setEmail, vehicleMake, setVehicleMake,
-    vehicleYear, setVehicleYear, vehicleType, setVehicleType, termsAccepted, setTermsAccepted,
-    documentCount, setDocumentCount, departure, setDeparture, rideFrom, setRideFrom, rideTo,
-    setRideTo, seatCount, setSeatCount, ridePublishedLocally, setRidePublishedLocally,
-    resetAppState,
+    setChatMessages, messageCount, setMessageCount, vehicleMake, setVehicleMake, vehicleYear,
+    setVehicleYear, vehicleType, setVehicleType, termsAccepted, setTermsAccepted, documentCount,
+    setDocumentCount, departure, setDeparture, rideFrom, setRideFrom, rideTo, setRideTo,
+    seatCount, setSeatCount, ridePublishedLocally, setRidePublishedLocally, resetAppState,
   } = useAppState();
   const {
     screen, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction,
@@ -183,18 +182,7 @@ function AppContent() {
     setNotice(demoOnly("Message added to this local preview"));
   };
 
-  const toggleDriver = () => {
-    const nextDriver = !isDriver;
-    setIsDriver(nextDriver);
-    setHistory([]);
-    setNotice(demoOnly("Role switch shown for preview; driver approval is not verified"));
-    setScreen(nextDriver ? "driverHome" : "home");
-  };
-
-  const toggleLanguage = () => {
-    toggleLocale();
-    setNotice("");
-  };
+  const toggleLanguage = useToggleLanguage();
 
   // Logout: navigation back to the start, the app-level state back to its starting values,
   // and the session. Language is kept on purpose.
@@ -521,203 +509,6 @@ function AppContent() {
     </PageScroll>
   );
 
-  const renderSettings = () => (
-    <PageScroll>
-      <View>
-        <Txt size={24} weight="800" color={palette.teal}>{tr("Settings", "الإعدادات")}</Txt>
-        <Txt size={14} color={palette.muted}>{tr("Account, language, and role", "الحساب واللغة والدور")}</Txt>
-      </View>
-      <Card onPress={() => go("profile")}>
-        <PersonRow avatar={<Avatar initials={getInitials(userName, 2)} size={52} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
-          <Txt size={17} weight="800">{userName}</Txt>
-          <Txt size={13} color={palette.muted}>{phone || "+962 00 000 0000"}</Txt>
-        </PersonRow>
-      </Card>
-      <SectionTitle title={tr("Preferences", "التفضيلات")} />
-      <SettingRow
-        icon="language-outline"
-        title={tr("Language", "اللغة")}
-        detail={rtl ? "العربية · RTL" : "English · LTR"}
-        onPress={toggleLanguage}
-      />
-      <SettingRow
-        icon="swap-horizontal-outline"
-        title={tr("Switch role", "تبديل الدور")}
-        detail={isDriver ? tr("Driver preview", "معاينة السائق") : tr("Passenger preview", "معاينة الراكب")}
-        onPress={toggleDriver}
-      />
-      <SettingRow
-        icon="car-sport-outline"
-        title={tr("Apply to drive", "التقديم كسائق")}
-        detail={tr("Vehicle and document details", "بيانات المركبة والوثائق")}
-        onPress={() => go("driverApply")}
-      />
-      <SettingRow
-        icon="wallet-outline"
-        title={tr("Wallet", "المحفظة")}
-        detail={tr("Balance and activity", "الرصيد والنشاط")}
-        onPress={() => go("wallet")}
-      />
-      <SettingRow
-        icon="time-outline"
-        title={tr("Ride history", "سجل الرحلات")}
-        detail={tr("Past bookings and offered rides", "الحجوزات والرحلات السابقة")}
-        onPress={() => go("history")}
-      />
-      <SettingRow
-        icon="notifications-outline"
-        title={tr("Notifications", "الإشعارات")}
-        detail={tr("Example activity", "نشاط تجريبي")}
-        onPress={() => go("alerts")}
-      />
-      <SettingRow
-        icon="location-outline"
-        title={tr("Location services", "خدمات الموقع")}
-        detail={tr("Permission requested only when needed", "يُطلب الإذن عند الحاجة فقط")}
-        onPress={() => previewAction("Location permission has not been requested in this preview")}
-      />
-      <SettingRow
-        icon="lock-closed-outline"
-        title={tr("Password & security", "كلمة المرور والأمان")}
-        detail={tr("Password, sessions, and security", "كلمة المرور والجلسات والأمان")}
-        onPress={() => go("security")}
-      />
-      <SettingRow
-        icon="help-circle-outline"
-        title={tr("Help & support", "المساعدة والدعم")}
-        detail={tr("Send a support request", "إرسال طلب دعم")}
-        onPress={() => go("support")}
-      />
-      <Notice>{tr("Driver access and account settings require server confirmation in production.", "يتطلب تفعيل السائق وإعدادات الحساب تأكيد الخادم في النسخة الفعلية.")}</Notice>
-      <View style={styles.logoutSection}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr("Log out", "تسجيل الخروج")}
-          onPress={() => setShowLogoutConfirm(true)}
-          style={[styles.logoutButton, rtl && { flexDirection: "row-reverse" }]}
-        >
-          <View style={styles.logoutIcon}>
-            <AppIcon name="log-out-outline" color={palette.danger} />
-          </View>
-          <Txt size={15} weight="700" color={palette.danger}>
-            {tr("Log out", "تسجيل الخروج")}
-          </Txt>
-        </Pressable>
-      </View>
-    </PageScroll>
-  );
-
-  const renderProfile = () => (
-    <PageScroll>
-      <Card>
-        <View style={[styles.profilePhotoRow, rtl && { flexDirection: "row-reverse" }]}>
-          <Avatar initials={getInitials(userName, 2)} size={66} />
-          <View style={{ flex: 1 }}>
-            <Txt size={16} weight="700">{tr("Profile photo", "الصورة الشخصية")}</Txt>
-            <Txt size={12} color={palette.muted}>{tr("Photo upload is not connected.", "رفع الصور غير متصل.")}</Txt>
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => previewAction("Photo picker previewed; no file was selected")}>
-            <Txt size={13} weight="700" color={palette.green}>{tr("Change", "تغيير")}</Txt>
-          </Pressable>
-        </View>
-        <Field label={tr("Full name", "الاسم الكامل")} value={userName} onChangeText={setUserName} />
-        <Field label={tr("Phone number", "رقم الهاتف")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Field label={tr("Email (optional)", "البريد الإلكتروني (اختياري)")} placeholder="name@example.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-        <Button title={tr("Preview profile update", "معاينة تحديث الملف")} onPress={() => previewAction("Profile update previewed; no account was changed")} />
-      </Card>
-    </PageScroll>
-  );
-
-  const renderSecurity = () => (
-    <PageScroll>
-      <Card>
-        <SettingRow
-          icon="lock-closed-outline"
-          title={tr("Change password", "تغيير كلمة المرور")}
-          detail={tr("Use the password reset flow", "استخدم خطوات إعادة تعيين كلمة المرور")}
-          onPress={() => {
-            setResetStage(0);
-            go("forgot");
-          }}
-        />
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: twoFactorPreview }}
-          onPress={() => {
-            setTwoFactorPreview((current) => !current);
-            previewAction("Two-factor preference previewed; server setting unchanged");
-          }}
-          style={[styles.securityToggle, rtl && { flexDirection: "row-reverse" }]}
-        >
-          <View style={shared.settingIcon}><AppIcon name="shield-checkmark-outline" color={palette.green} /></View>
-          <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700">{tr("Two-factor authentication", "المصادقة الثنائية")}</Txt>
-            <Txt size={12} color={palette.muted}>{tr("Preference preview only", "معاينة للتفضيل فقط")}</Txt>
-          </View>
-          <View style={[styles.switchTrack, twoFactorPreview && styles.switchTrackOn]}>
-            <View style={[styles.switchKnob, twoFactorPreview && styles.switchKnobOn]} />
-          </View>
-        </Pressable>
-        <SettingRow
-          icon="phone-portrait-outline"
-          title={tr("Active sessions", "الجلسات النشطة")}
-          detail={tr("Session details unavailable", "تفاصيل الجلسات غير متاحة")}
-          onPress={() => previewAction("Session list is unavailable without authentication API")}
-        />
-      </Card>
-      <Notice>{tr("Never share your password or verification code. Session status and security changes must be confirmed by the authentication service.", "لا تشارك كلمة المرور أو رمز التحقق. يجب تأكيد حالة الجلسة وتغييرات الأمان من خدمة المصادقة.")}</Notice>
-    </PageScroll>
-  );
-
-  const renderSupport = () => (
-    <PageScroll>
-      <Notice>{tr("Support requests and attachments are not connected to a backend, so this preview will not create a ticket.", "طلبات الدعم والمرفقات غير متصلة بالخادم، لذلك لن تنشئ هذه المعاينة تذكرة.")}</Notice>
-      <Card>
-        <Txt size={17} weight="800" color={palette.teal}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
-        <ChoiceChips
-          variant="chip"
-          options={[
-            ["Ride", "رحلة"],
-            ["Payment", "دفع"],
-            ["Account", "حساب"],
-            ["Safety", "السلامة"],
-          ].map(([category, categoryAr]) => ({ value: category, label: tr(category, categoryAr) }))}
-          value={supportCategory}
-          onSelect={setSupportCategory}
-        />
-        <Field
-          label={tr("Describe the issue", "صف المشكلة")}
-          placeholder={tr("Tell us what happened…", "أخبرنا بما حدث…")}
-          value={supportDescription}
-          onChangeText={setSupportDescription}
-          multiline
-        />
-        <UploadBox
-          onPress={() => {
-            setSupportEvidence(true);
-            previewAction("Evidence control previewed; no attachment selected");
-          }}
-        >
-          <AppIcon name="attach-outline" color={palette.teal} size={21} />
-          <View style={{ flex: 1 }}>
-            <Txt size={13} weight="700">{supportEvidence ? tr("Attachment control previewed", "تمت معاينة حقل المرفق") : tr("Add evidence (optional)", "إضافة إثبات (اختياري)")}</Txt>
-            <Txt size={11} color={palette.muted}>{tr("File picker is not connected", "اختيار الملفات غير متصل")}</Txt>
-          </View>
-        </UploadBox>
-        <Button
-          title={tr("Preview support request", "معاينة طلب الدعم")}
-          onPress={() => {
-            if (!validateSupportText(supportDescription).ok) {
-              setNotice(tr("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
-              return;
-            }
-            previewAction("Support request previewed; no ticket was created");
-          }}
-        />
-      </Card>
-    </PageScroll>
-  );
-
   const renderDriverApply = () => (
     <PageScroll>
       <Notice>{tr("Driver approval is handled by an administrator. This preview does not upload documents or submit an application.", "تتم الموافقة على السائق من قبل المسؤول. لا ترفع هذه المعاينة وثائق ولا ترسل طلباً.")}</Notice>
@@ -957,13 +748,13 @@ function AppContent() {
       case "alerts":
         return <AlertsScreen />;
       case "settings":
-        return renderSettings();
+        return <SettingsScreen />;
       case "profile":
-        return renderProfile();
+        return <ProfileScreen />;
       case "security":
-        return renderSecurity();
+        return <SecurityScreen />;
       case "support":
-        return renderSupport();
+        return <SupportScreen />;
       case "history":
         return <HistoryScreen />;
       case "driverApply":
@@ -1156,38 +947,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     opacity: 0,
   },
-  securityToggle: {
-    minHeight: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  switchTrack: {
-    width: 48,
-    height: 27,
-    borderRadius: 14,
-    backgroundColor: "#D4DCD5",
-    padding: 3,
-    justifyContent: "center",
-  },
-  switchTrackOn: {
-    backgroundColor: "#B9EBC2",
-  },
-  switchKnob: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    backgroundColor: palette.white,
-  },
-  switchKnobOn: {
-    alignSelf: "flex-end",
-    backgroundColor: palette.green,
-  },
-  profilePhotoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   termsRow: {
     minHeight: 52,
     flexDirection: "row",
@@ -1281,28 +1040,6 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: palette.green,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoutSection: {
-    marginTop: 8,
-  },
-  logoutButton: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 13,
-    borderRadius: radius.medium,
-    backgroundColor: palette.dangerSoft,
-    borderWidth: 1,
-    borderColor: "#F0C9C4",
-  },
-  logoutIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: palette.white,
     alignItems: "center",
     justifyContent: "center",
   },
