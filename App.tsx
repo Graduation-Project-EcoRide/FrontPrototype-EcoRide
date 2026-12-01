@@ -23,7 +23,6 @@ import {
   Txt,
 } from "./src/components/primitives";
 import { BottomTabs } from "./src/components/BottomTabs";
-import { RideCard } from "./src/components/RideCard";
 import {
   AppIcon,
   Avatar,
@@ -44,10 +43,10 @@ import {
   REQUIRED_DOCUMENT_COUNT,
   OTP_CODE_LENGTH,
 } from "./src/constants";
-import { sampleBookings, sampleRideRequests, sampleRides } from "./src/fixtures";
-import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
+import { sampleRideRequests } from "./src/fixtures";
+import { demoOnly } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
-import type { Ride, ScreenId } from "./src/types";
+import type { ScreenId } from "./src/types";
 import { useOtpTimer } from "./src/hooks/useOtpTimer";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/SessionContext";
@@ -62,13 +61,16 @@ import {
   validatePhone,
   validateResetPassword,
   validateRideOffer,
-  validateSearch,
   validateSignup,
   validateSupportText,
 } from "./src/validation";
 import { WalletScreen } from "./src/screens/shared/WalletScreen";
 import { AlertsScreen } from "./src/screens/shared/AlertsScreen";
 import { HistoryScreen } from "./src/screens/shared/HistoryScreen";
+import { HomeScreen } from "./src/screens/passenger/HomeScreen";
+import { RidesScreen } from "./src/screens/passenger/RidesScreen";
+import { RideDetailScreen } from "./src/screens/passenger/RideDetailScreen";
+import { BookingScreen } from "./src/screens/passenger/BookingScreen";
 
 const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   rideDetail: ["Ride details", "تفاصيل الرحلة"],
@@ -105,21 +107,20 @@ function AppContent() {
   const { rtl, toggleLanguage: toggleLocale, tr } = useLocale();
   const { isDriver, setIsDriver, userName, setUserName, phone, setPhone, resetSession } = useSession();
   const {
-      showLogoutConfirm, setShowLogoutConfirm, fullName, setFullName, password, setPassword,
-      newPassword, setNewPassword, confirmPassword, setConfirmPassword, otp, setOtp, otpPurpose,
-      setOtpPurpose, resetStage, setResetStage, pickup, setPickup, dropoff, setDropoff, searchDone,
-      setSearchDone, selectedRide, setSelectedRide, paymentMethod, setPaymentMethod, chatDraft,
-      setChatDraft, chatMessages, setChatMessages, messageCount, setMessageCount, supportCategory,
-      setSupportCategory, supportDescription, setSupportDescription, supportEvidence,
-      setSupportEvidence, twoFactorPreview, setTwoFactorPreview, email, setEmail, vehicleMake,
-      setVehicleMake, vehicleYear, setVehicleYear, vehicleType, setVehicleType, termsAccepted,
-      setTermsAccepted, documentCount, setDocumentCount, departure, setDeparture, rideFrom,
-      setRideFrom, rideTo, setRideTo, seatCount, setSeatCount, ridePublishedLocally,
-      setRidePublishedLocally, resetAppState,
+    showLogoutConfirm, setShowLogoutConfirm, fullName, setFullName, password, setPassword,
+    newPassword, setNewPassword, confirmPassword, setConfirmPassword, otp, setOtp, otpPurpose,
+    setOtpPurpose, resetStage, setResetStage, selectedRide, chatDraft, setChatDraft, chatMessages,
+    setChatMessages, messageCount, setMessageCount, supportCategory, setSupportCategory,
+    supportDescription, setSupportDescription, supportEvidence, setSupportEvidence,
+    twoFactorPreview, setTwoFactorPreview, email, setEmail, vehicleMake, setVehicleMake,
+    vehicleYear, setVehicleYear, vehicleType, setVehicleType, termsAccepted, setTermsAccepted,
+    documentCount, setDocumentCount, departure, setDeparture, rideFrom, setRideFrom, rideTo,
+    setRideTo, seatCount, setSeatCount, ridePublishedLocally, setRidePublishedLocally,
+    resetAppState,
   } = useAppState();
   const {
-      screen, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction,
-      resetNavigation,
+    screen, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction,
+    resetNavigation,
   } = useNavigation();
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = useOtpTimer(screen === "otp");
@@ -139,20 +140,6 @@ function AppContent() {
     setHistory([]);
     setScreen(isDriver ? "driverHome" : "home");
     setNotice(demoOnly("Local demo session opened"));
-  };
-
-  const doSearch = () => {
-    if (!validateSearch({ pickup, dropoff }).ok) {
-      setNotice(tr("Add both pickup and drop-off locations first.", "أضف موقع الانطلاق والوجهة أولاً."));
-      return;
-    }
-    setSearchDone(true);
-    setNotice(tr("Showing sample rides for this preview.", "تُعرض رحلات تجريبية في هذه المعاينة."));
-  };
-
-  const openRide = (ride: Ride) => {
-    setSelectedRide(ride);
-    go("rideDetail");
   };
 
   const submitOtp = () => {
@@ -486,235 +473,6 @@ function AppContent() {
     </ScrollView>
   );
 
-  const renderHome = () => (
-    <PageScroll>
-      <View style={[styles.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
-        <View style={{ flex: 1 }}>
-          <Txt size={13} color={palette.muted}>
-            {tr("Good morning,", "صباح الخير،")}
-          </Txt>
-          <Txt size={23} weight="800" color={palette.teal}>
-            {userName.split(" ")[0]}
-          </Txt>
-        </View>
-        <Pressable
-          accessibilityLabel={tr("Notifications", "الإشعارات")}
-          accessibilityRole="button"
-          onPress={() => go("alerts")}
-          style={styles.iconButton}
-        >
-          <AppIcon name="notifications-outline" />
-          <View style={styles.notificationDot} />
-        </Pressable>
-      </View>
-      <WalletCard>
-        <InfoRow>
-          <View style={{ flex: 1 }}>
-            <Txt size={12} weight="600" color="#E7F5EA">
-              {tr("AVAILABLE BALANCE", "الرصيد المتاح")}
-            </Txt>
-            <Txt size={27} weight="800" color={palette.white}>
-              12.50 JOD
-            </Txt>
-          </View>
-          <View style={styles.walletIcon}>
-            <AppIcon name="wallet-outline" color={palette.green} size={21} />
-          </View>
-        </InfoRow>
-        <Button
-          title={tr("Charge account", "شحن المحفظة")}
-          secondary
-          onPress={() => go("wallet")}
-          icon={<AppIcon name="add-circle-outline" color={palette.green} size={18} />}
-        />
-      </WalletCard>
-      <DemoBadge />
-      <SectionTitle
-        title={tr("Booked rides", "الرحلات المحجوزة")}
-        action={tr("View all", "عرض الكل")}
-        onAction={() => go("history")}
-      />
-      {sampleBookings.map((booking) => (
-        <Card key={booking.driver}>
-          <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-            <PersonRow avatar={<Avatar initials={getInitials(booking.driver)} />}>
-              <Txt size={17} weight="700">
-                {booking.driver}
-              </Txt>
-              <Txt size={12} color={palette.muted}>
-                ★ {booking.rating} · {tr(`Seats ${booking.seats}`, `المقاعد ${booking.seats}`)}
-              </Txt>
-            </PersonRow>
-            <Chip label={booking.status === "Pending" ? tr("Pending", "قيد الانتظار") : tr("Booked", "محجوزة")} tone={booking.status === "Pending" ? "amber" : "green"} />
-          </View>
-          <Chip label={booking.co2} />
-          <RouteLine from={`${booking.time} · ${booking.from}`} to={booking.to} />
-          <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
-            <Button
-              title={booking.status === "Pending" ? tr("Chat after acceptance", "المراسلة بعد القبول") : tr("Message driver", "مراسلة السائق")}
-              compact
-              secondary
-              disabled={booking.status === "Pending"}
-              onPress={() => booking.status === "Pending" ? undefined : go("chat")}
-              icon={<AppIcon name="chatbubble-outline" color={palette.green} size={16} />}
-            />
-            <Button
-              title={tr("Cancel", "إلغاء")}
-              compact
-              secondary
-              onPress={() => previewAction("Cancellation preview; backend outcome not available")}
-            />
-          </View>
-        </Card>
-      ))}
-      <Button
-        title={tr("Find a ride", "ابحث عن رحلة")}
-        onPress={() => tabTo("rides")}
-        icon={<AppIcon name="search-outline" color={palette.white} size={18} />}
-      />
-      <Button
-        title={tr("View ride history", "عرض سجل الرحلات")}
-        secondary
-        onPress={() => go("history")}
-      />
-    </PageScroll>
-  );
-
-  const renderRides = () => (
-    <PageScroll>
-      <View>
-        <Txt size={24} weight="800" color={palette.teal}>
-          {tr("Find a ride", "ابحث عن رحلة")}
-        </Txt>
-        <Txt size={14} color={palette.muted}>
-          {tr("Share a scheduled trip and save together.", "شارك رحلة مجدولة ووفروا معاً.")}
-        </Txt>
-      </View>
-      <Card>
-        <Field
-          label={tr("Pick-up location", "موقع الانطلاق")}
-          placeholder={tr("Where from?", "من أين؟")}
-          value={pickup}
-          onChangeText={setPickup}
-        />
-        <Field
-          label={tr("Drop-off location", "الوجهة")}
-          placeholder={tr("Where to?", "إلى أين؟")}
-          value={dropoff}
-          onChangeText={setDropoff}
-        />
-        <Button
-          title={tr("Search rides", "ابحث عن رحلات")}
-          onPress={doSearch}
-          icon={<AppIcon name="search-outline" color={palette.white} size={18} />}
-        />
-        <Txt size={12} color={palette.muted}>
-          {tr("The app shows sample results here until a ride-search API is provided.", "تظهر نتائج تجريبية هنا إلى حين توفير واجهة البحث عن الرحلات.")}
-        </Txt>
-      </Card>
-      {searchDone ? (
-        <>
-          <SectionTitle title={tr("Matching rides", "الرحلات المطابقة")} />
-          {sampleRides.map((ride) => (
-            <RideCard key={ride.id} ride={ride} onOpen={() => openRide(ride)} />
-          ))}
-        </>
-      ) : (
-        <Card style={styles.emptyCard}>
-          <View style={styles.emptyIcon}>
-            <AppIcon name="navigate-outline" color={palette.green} size={25} />
-          </View>
-          <Txt size={17} weight="700">
-            {tr("Your next shared trip starts here", "تبدأ رحلتك المشتركة التالية هنا")}
-          </Txt>
-          <Txt size={13} color={palette.muted}>
-            {tr("Add both locations to preview matching scheduled rides.", "أضف الموقعين لمعاينة الرحلات المجدولة المطابقة.")}
-          </Txt>
-        </Card>
-      )}
-    </PageScroll>
-  );
-
-  const renderRideDetail = () => (
-    <PageScroll>
-      <Card>
-        <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <PersonRow avatar={<Avatar initials={selectedRide.initials} size={54} />}>
-            <Txt size={18} weight="800">{selectedRide.driver}</Txt>
-            <Txt size={13} color={palette.muted}>★ {selectedRide.rating} · {selectedRide.trips} {tr("rides", "رحلة")}</Txt>
-          </PersonRow>
-          <Chip label={tr("Verified profile", "ملف موثق")} />
-        </View>
-        <View style={styles.softDivider} />
-        <Txt size={13} weight="700" color={palette.muted}>{selectedRide.time}</Txt>
-        <RouteLine from={selectedRide.from} to={selectedRide.to} />
-        <InfoRow>
-          <Txt size={13} color={palette.muted}>{tr("Available seats", "المقاعد المتاحة")}</Txt>
-          <Txt size={14} weight="700">{selectedRide.seats}</Txt>
-        </InfoRow>
-        <InfoRow>
-          <Txt size={13} color={palette.muted}>{tr("Estimated fare", "الأجرة التقديرية")}</Txt>
-          <Txt size={17} weight="800" color={palette.green}>{selectedRide.price} JOD</Txt>
-        </InfoRow>
-          <View style={styles.softDivider} />
-          <Txt size={14} weight="700" color={palette.teal}>{tr("Payment preference", "طريقة الدفع")}</Txt>
-          <ChoiceChips
-            options={(["Wallet", "Cash"] as const).map((method) => ({
-              value: method,
-              label: tr(method, method === "Wallet" ? "المحفظة" : "نقداً"),
-            }))}
-            value={paymentMethod}
-            onSelect={setPaymentMethod}
-          />
-        <Notice>{tr("Fare and seat availability are example data, not a live quote.", "الأجرة والمقاعد بيانات تجريبية وليست عرضاً مباشراً.")}</Notice>
-      </Card>
-      <Card>
-        <SectionTitle title={tr("Before you request", "قبل إرسال الطلب")} />
-        <Txt size={13} color={palette.muted}>
-          {tr("A real booking starts as Pending. The seat is reserved only after the driver accepts and the backend confirms the 1 JOD deposit.", "يبدأ الحجز الحقيقي بحالة قيد الانتظار. لا يُحجز المقعد إلا بعد قبول السائق وتأكيد الخادم لخصم 1 دينار.")}
-        </Txt>
-      </Card>
-      <Button
-        title={tr("Preview join request", "معاينة طلب الانضمام")}
-        onPress={() => {
-          go("booking", demoOnly("Join request preview; no booking was submitted"));
-        }}
-      />
-      <Button
-        title={tr("Chat after acceptance", "المراسلة بعد القبول")}
-        secondary
-        disabled
-        onPress={() => {}}
-      />
-    </PageScroll>
-  );
-
-  const renderBooking = () => (
-    <PageScroll>
-      <Card>
-        <View style={styles.previewStatus}>
-          <View style={styles.previewStatusIcon}><AppIcon name="time-outline" color={palette.warning} size={25} /></View>
-          <View style={{ flex: 1 }}>
-            <Txt size={18} weight="800" color={palette.warning}>{tr("Pending · preview only", "قيد الانتظار · معاينة فقط")}</Txt>
-            <Txt size={13} color={palette.muted}>{tr("No request was sent to a driver.", "لم يُرسل طلب إلى أي سائق.")}</Txt>
-          </View>
-        </View>
-        <RouteLine from={selectedRide.from} to={selectedRide.to} />
-        <InfoRow>
-          <Txt size={13} color={palette.muted}>{tr("Driver", "السائق")}</Txt>
-          <Txt size={14} weight="700">{selectedRide.driver}</Txt>
-        </InfoRow>
-        <InfoRow>
-          <Txt size={13} color={palette.muted}>{tr("Payment preference", "طريقة الدفع")}</Txt>
-          <Txt size={14} weight="700">{tr(`${paymentMethod} · preview`, paymentMethod === "Wallet" ? "المحفظة · معاينة" : "نقداً · معاينة")}</Txt>
-        </InfoRow>
-        <Notice>{integrationStatus.message}</Notice>
-      </Card>
-      <Button title={tr("Open wallet", "فتح المحفظة")} secondary onPress={() => go("wallet")} />
-      <Button title={tr("Back to rides", "العودة للرحلات")} onPress={() => tabTo("rides")} />
-    </PageScroll>
-  );
-
   const renderMap = () => isDriver ? (
     <PageScroll>
       <View>
@@ -735,7 +493,7 @@ function AppContent() {
           <Chip label={tr("12 min", "12 دقيقة")} tone="teal" />
         </View>
         <RouteLine from="Pickup · Downtown Station" to="Drop-off · 124 Central Park West" />
-        <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
+        <View style={[shared.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
           <Button title={tr("Message passenger", "مراسلة الراكب")} secondary tone="teal" compact onPress={() => go("chat")} />
           <Button title={tr("Preview finish", "معاينة الإنهاء")} tone="teal" compact onPress={() => previewAction("Finish-ride previewed; trip state not changed")} />
         </View>
@@ -1026,12 +784,12 @@ function AppContent() {
 
   const renderDriverHome = () => (
     <PageScroll>
-      <View style={[styles.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
+      <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
         <View style={{ flex: 1 }}>
           <Txt size={13} color={palette.muted}>{tr("Driver preview", "معاينة السائق")}</Txt>
           <Txt size={23} weight="800" color={palette.teal}>{tr("Your rides", "رحلاتك")}</Txt>
         </View>
-        <Pressable accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={styles.iconButton}>
+        <Pressable accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={shared.iconButton}>
           <AppIcon name="notifications-outline" color={palette.teal} />
         </Pressable>
       </View>
@@ -1133,7 +891,7 @@ function AppContent() {
             <Txt size={12} color={palette.muted}>★ {request.rating} · {request.trips}</Txt>
           </PersonRow>
           <Txt size={13} weight="600">{request.route}</Txt>
-          <View style={[styles.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={[shared.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
             <Button title={tr("Preview accept", "معاينة القبول")} compact tone="teal" onPress={() => previewAction("Request acceptance previewed; no seat was reserved")} />
             <Button title={tr("Reject", "رفض")} compact secondary tone="teal" onPress={() => previewAction("Request rejection previewed; no status changed")} />
           </View>
@@ -1185,13 +943,13 @@ function AppContent() {
       case "forgot":
         return renderAuth();
       case "home":
-        return renderHome();
+        return <HomeScreen />;
       case "rides":
-        return renderRides();
+        return <RidesScreen />;
       case "rideDetail":
-        return renderRideDetail();
+        return <RideDetailScreen />;
       case "booking":
-        return renderBooking();
+        return <BookingScreen />;
       case "map":
         return renderMap();
       case "wallet":
@@ -1219,7 +977,7 @@ function AppContent() {
       case "chat":
         return renderChat();
       default:
-        return renderHome();
+        return <HomeScreen />;
     }
   };
 
@@ -1397,72 +1155,6 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     opacity: 0,
-  },
-  greetingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: palette.white,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: palette.line,
-    position: "relative",
-  },
-  notificationDot: {
-    position: "absolute",
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#E47A52",
-    top: 9,
-    right: 10,
-  },
-  walletIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: palette.mint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonRow: {
-    flexDirection: "row",
-    gap: 9,
-  },
-  emptyCard: {
-    alignItems: "center",
-    paddingVertical: 28,
-  },
-  emptyIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: palette.greenSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  softDivider: {
-    height: 1,
-    backgroundColor: palette.line,
-  },
-  previewStatus: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  previewStatusIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: palette.warningSoft,
-    alignItems: "center",
-    justifyContent: "center",
   },
   securityToggle: {
     minHeight: 68,
