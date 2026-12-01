@@ -5,7 +5,7 @@ import { DemoBadge } from "../../components/shared";
 import { demoOnly } from "../../services/ecoRideApi";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
-import { DEFAULT_USER_NAME, useSession } from "../../state/SessionContext";
+import { useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 import { validateLogin } from "../../validation";
@@ -14,8 +14,8 @@ import { authStyles } from "./authStyles";
 export function LoginView() {
   const { tr } = useLocale();
   const { go, replaceWith, showNotice } = useNavigation();
-  const { phone, setPhone, setUserName, isDriver } = useSession();
-  const { fullName, password, setPassword, setResetStage } = useAppState();
+  const { phone, setPhone, isDriver } = useSession();
+  const { password, setPassword, setResetStage, setResetReturn } = useAppState();
 
   const login = () => {
     if (!validateLogin({ phone, password }).ok) {
@@ -27,7 +27,6 @@ export function LoginView() {
       );
       return;
     }
-    setUserName(fullName.trim() || DEFAULT_USER_NAME);
     setPassword("");
     replaceWith(isDriver ? "driverHome" : "home", demoOnly("Local demo session opened"));
   };
@@ -54,6 +53,7 @@ export function LoginView() {
       <Pressable
         onPress={() => {
           setResetStage(0);
+          setResetReturn(null); // the logged-out flow ends on Login
           go("forgot");
         }}
         style={authStyles.centerLink}

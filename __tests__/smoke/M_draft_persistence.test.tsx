@@ -250,8 +250,8 @@ describe("M. Draft persistence", () => {
     await press(rows.help(t));
     await typeInto(L.support(t), "wipe this description");
     await arrowBack(t);
-    // login() uses the typed full name as the display name (see App.tsx login)
-    await press("Lina Haddad");
+    // login no longer uses the Sign-up name as the display name (DI-26): the default name stays
+    await press("Maya Al-Salem");
     await typeInto(L.email(t), "wipe@example.com");
     await arrowBack(t);
 

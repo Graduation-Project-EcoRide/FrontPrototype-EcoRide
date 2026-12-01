@@ -25,38 +25,39 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
  * domain. Every change re-renders every consumer.
  */
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(INITIAL.showLogoutConfirm);
-  const [fullName, setFullName] = useState(INITIAL.fullName);
-  const [password, setPassword] = useState(INITIAL.password);
-  const [newPassword, setNewPassword] = useState(INITIAL.newPassword);
-  const [confirmPassword, setConfirmPassword] = useState(INITIAL.confirmPassword);
-  const [otp, setOtp] = useState(INITIAL.otp);
-  const [otpPurpose, setOtpPurpose] = useState(INITIAL.otpPurpose);
-  const [resetStage, setResetStage] = useState(INITIAL.resetStage);
-  const [pickup, setPickup] = useState(INITIAL.pickup);
-  const [dropoff, setDropoff] = useState(INITIAL.dropoff);
-  const [searchDone, setSearchDone] = useState(INITIAL.searchDone);
-  const [selectedRide, setSelectedRide] = useState(INITIAL.selectedRide);
-  const [paymentMethod, setPaymentMethod] = useState(INITIAL.paymentMethod);
-  const [chatDraft, setChatDraft] = useState(INITIAL.chatDraft);
-  const [chatMessages, setChatMessages] = useState(INITIAL.chatMessages);
-  const [messageCount, setMessageCount] = useState(INITIAL.messageCount);
-  const [topUpAmount, setTopUpAmount] = useState(INITIAL.topUpAmount);
-  const [evidenceAdded, setEvidenceAdded] = useState(INITIAL.evidenceAdded);
-  const [supportCategory, setSupportCategory] = useState(INITIAL.supportCategory);
-  const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
-  const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
-  const [twoFactorPreview, setTwoFactorPreview] = useState(INITIAL.twoFactorPreview);
-  const [email, setEmail] = useState(INITIAL.email);
-  const [vehicleMake, setVehicleMake] = useState(INITIAL.vehicleMake);
-  const [vehicleYear, setVehicleYear] = useState(INITIAL.vehicleYear);
-  const [vehicleType, setVehicleType] = useState(INITIAL.vehicleType);
-  const [termsAccepted, setTermsAccepted] = useState(INITIAL.termsAccepted);
-  const [documentsPreviewed, setDocumentsPreviewed] = useState(INITIAL.documentsPreviewed);
-  const [departure, setDeparture] = useState(INITIAL.departure);
-  const [rideFrom, setRideFrom] = useState(INITIAL.rideFrom);
-  const [rideTo, setRideTo] = useState(INITIAL.rideTo);
-  const [seatCount, setSeatCount] = useState(INITIAL.seatCount);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(INITIAL.showLogoutConfirm);
+  const [fullName, setFullName] = useState(INITIAL.fullName);
+  const [password, setPassword] = useState(INITIAL.password);
+  const [newPassword, setNewPassword] = useState(INITIAL.newPassword);
+  const [confirmPassword, setConfirmPassword] = useState(INITIAL.confirmPassword);
+  const [otp, setOtp] = useState(INITIAL.otp);
+  const [otpPurpose, setOtpPurpose] = useState(INITIAL.otpPurpose);
+  const [resetStage, setResetStage] = useState(INITIAL.resetStage);
+  const [resetReturn, setResetReturn] = useState(INITIAL.resetReturn);
+  const [pickup, setPickup] = useState(INITIAL.pickup);
+  const [dropoff, setDropoff] = useState(INITIAL.dropoff);
+  const [searchDone, setSearchDone] = useState(INITIAL.searchDone);
+  const [selectedRide, setSelectedRide] = useState(INITIAL.selectedRide);
+  const [paymentMethod, setPaymentMethod] = useState(INITIAL.paymentMethod);
+  const [chatDraft, setChatDraft] = useState(INITIAL.chatDraft);
+  const [chatMessages, setChatMessages] = useState(INITIAL.chatMessages);
+  const [messageCount, setMessageCount] = useState(INITIAL.messageCount);
+  const [topUpAmount, setTopUpAmount] = useState(INITIAL.topUpAmount);
+  const [evidenceAdded, setEvidenceAdded] = useState(INITIAL.evidenceAdded);
+  const [supportCategory, setSupportCategory] = useState(INITIAL.supportCategory);
+  const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
+  const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
+  const [twoFactorPreview, setTwoFactorPreview] = useState(INITIAL.twoFactorPreview);
+  const [email, setEmail] = useState(INITIAL.email);
+  const [vehicleMake, setVehicleMake] = useState(INITIAL.vehicleMake);
+  const [vehicleYear, setVehicleYear] = useState(INITIAL.vehicleYear);
+  const [vehicleType, setVehicleType] = useState(INITIAL.vehicleType);
+  const [termsAccepted, setTermsAccepted] = useState(INITIAL.termsAccepted);
+  const [documentsPreviewed, setDocumentsPreviewed] = useState(INITIAL.documentsPreviewed);
+  const [departure, setDeparture] = useState(INITIAL.departure);
+  const [rideFrom, setRideFrom] = useState(INITIAL.rideFrom);
+  const [rideTo, setRideTo] = useState(INITIAL.rideTo);
+  const [seatCount, setSeatCount] = useState(INITIAL.seatCount);
   const [ridePublishedLocally, setRidePublishedLocally] = useState(INITIAL.ridePublishedLocally);
 
   // Logout. The setters are stable, so this callback is created once. Every value is paired with
@@ -64,38 +65,39 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   // setter here, so logout cannot silently drift from the starting values.
   const resetAppState = useCallback(() => {
     const setters: { [K in keyof AppState]: (value: AppState[K]) => void } = {
-      showLogoutConfirm: setShowLogoutConfirm,
-      fullName: setFullName,
-      password: setPassword,
-      newPassword: setNewPassword,
-      confirmPassword: setConfirmPassword,
-      otp: setOtp,
-      otpPurpose: setOtpPurpose,
-      resetStage: setResetStage,
-      pickup: setPickup,
-      dropoff: setDropoff,
-      searchDone: setSearchDone,
-      selectedRide: setSelectedRide,
-      paymentMethod: setPaymentMethod,
-      chatDraft: setChatDraft,
-      chatMessages: setChatMessages,
-      messageCount: setMessageCount,
-      topUpAmount: setTopUpAmount,
-      evidenceAdded: setEvidenceAdded,
-      supportCategory: setSupportCategory,
-      supportDescription: setSupportDescription,
-      supportEvidence: setSupportEvidence,
-      twoFactorPreview: setTwoFactorPreview,
-      email: setEmail,
-      vehicleMake: setVehicleMake,
-      vehicleYear: setVehicleYear,
-      vehicleType: setVehicleType,
-      termsAccepted: setTermsAccepted,
-      documentsPreviewed: setDocumentsPreviewed,
-      departure: setDeparture,
-      rideFrom: setRideFrom,
-      rideTo: setRideTo,
-      seatCount: setSeatCount,
+      showLogoutConfirm: setShowLogoutConfirm,
+      fullName: setFullName,
+      password: setPassword,
+      newPassword: setNewPassword,
+      confirmPassword: setConfirmPassword,
+      otp: setOtp,
+      otpPurpose: setOtpPurpose,
+      resetStage: setResetStage,
+      resetReturn: setResetReturn,
+      pickup: setPickup,
+      dropoff: setDropoff,
+      searchDone: setSearchDone,
+      selectedRide: setSelectedRide,
+      paymentMethod: setPaymentMethod,
+      chatDraft: setChatDraft,
+      chatMessages: setChatMessages,
+      messageCount: setMessageCount,
+      topUpAmount: setTopUpAmount,
+      evidenceAdded: setEvidenceAdded,
+      supportCategory: setSupportCategory,
+      supportDescription: setSupportDescription,
+      supportEvidence: setSupportEvidence,
+      twoFactorPreview: setTwoFactorPreview,
+      email: setEmail,
+      vehicleMake: setVehicleMake,
+      vehicleYear: setVehicleYear,
+      vehicleType: setVehicleType,
+      termsAccepted: setTermsAccepted,
+      documentsPreviewed: setDocumentsPreviewed,
+      departure: setDeparture,
+      rideFrom: setRideFrom,
+      rideTo: setRideTo,
+      seatCount: setSeatCount,
       ridePublishedLocally: setRidePublishedLocally,
     };
     (Object.keys(INITIAL) as (keyof AppState)[]).forEach((key) => {
@@ -105,74 +107,76 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppStateContextValue>(
     () => ({
-      showLogoutConfirm, setShowLogoutConfirm,
-      fullName, setFullName,
-      password, setPassword,
-      newPassword, setNewPassword,
-      confirmPassword, setConfirmPassword,
-      otp, setOtp,
-      otpPurpose, setOtpPurpose,
-      resetStage, setResetStage,
-      pickup, setPickup,
-      dropoff, setDropoff,
-      searchDone, setSearchDone,
-      selectedRide, setSelectedRide,
-      paymentMethod, setPaymentMethod,
-      chatDraft, setChatDraft,
-      chatMessages, setChatMessages,
-      messageCount, setMessageCount,
-      topUpAmount, setTopUpAmount,
-      evidenceAdded, setEvidenceAdded,
-      supportCategory, setSupportCategory,
-      supportDescription, setSupportDescription,
-      supportEvidence, setSupportEvidence,
-      twoFactorPreview, setTwoFactorPreview,
-      email, setEmail,
-      vehicleMake, setVehicleMake,
-      vehicleYear, setVehicleYear,
-      vehicleType, setVehicleType,
-      termsAccepted, setTermsAccepted,
-      documentsPreviewed, setDocumentsPreviewed,
-      departure, setDeparture,
-      rideFrom, setRideFrom,
-      rideTo, setRideTo,
-      seatCount, setSeatCount,
+      showLogoutConfirm, setShowLogoutConfirm,
+      fullName, setFullName,
+      password, setPassword,
+      newPassword, setNewPassword,
+      confirmPassword, setConfirmPassword,
+      otp, setOtp,
+      otpPurpose, setOtpPurpose,
+      resetStage, setResetStage,
+      resetReturn, setResetReturn,
+      pickup, setPickup,
+      dropoff, setDropoff,
+      searchDone, setSearchDone,
+      selectedRide, setSelectedRide,
+      paymentMethod, setPaymentMethod,
+      chatDraft, setChatDraft,
+      chatMessages, setChatMessages,
+      messageCount, setMessageCount,
+      topUpAmount, setTopUpAmount,
+      evidenceAdded, setEvidenceAdded,
+      supportCategory, setSupportCategory,
+      supportDescription, setSupportDescription,
+      supportEvidence, setSupportEvidence,
+      twoFactorPreview, setTwoFactorPreview,
+      email, setEmail,
+      vehicleMake, setVehicleMake,
+      vehicleYear, setVehicleYear,
+      vehicleType, setVehicleType,
+      termsAccepted, setTermsAccepted,
+      documentsPreviewed, setDocumentsPreviewed,
+      departure, setDeparture,
+      rideFrom, setRideFrom,
+      rideTo, setRideTo,
+      seatCount, setSeatCount,
       ridePublishedLocally, setRidePublishedLocally,
       resetAppState,
     }),
     [
-      showLogoutConfirm,
-      fullName,
-      password,
-      newPassword,
-      confirmPassword,
-      otp,
-      otpPurpose,
-      resetStage,
-      pickup,
-      dropoff,
-      searchDone,
-      selectedRide,
-      paymentMethod,
-      chatDraft,
-      chatMessages,
-      messageCount,
-      topUpAmount,
-      evidenceAdded,
-      supportCategory,
-      supportDescription,
-      supportEvidence,
-      twoFactorPreview,
-      email,
-      vehicleMake,
-      vehicleYear,
-      vehicleType,
-      termsAccepted,
-      documentsPreviewed,
-      departure,
-      rideFrom,
-      rideTo,
-      seatCount,
+      showLogoutConfirm,
+      fullName,
+      password,
+      newPassword,
+      confirmPassword,
+      otp,
+      otpPurpose,
+      resetStage,
+      resetReturn,
+      pickup,
+      dropoff,
+      searchDone,
+      selectedRide,
+      paymentMethod,
+      chatDraft,
+      chatMessages,
+      messageCount,
+      topUpAmount,
+      evidenceAdded,
+      supportCategory,
+      supportDescription,
+      supportEvidence,
+      twoFactorPreview,
+      email,
+      vehicleMake,
+      vehicleYear,
+      vehicleType,
+      termsAccepted,
+      documentsPreviewed,
+      departure,
+      rideFrom,
+      rideTo,
+      seatCount,
       ridePublishedLocally,
       resetAppState,
     ],

@@ -28,6 +28,9 @@ export const INITIAL_APP_STATE = {
   otp: "",
   otpPurpose: "signup" as OtpPurpose,
   resetStage: 0 as ResetStage,
+  // Where the Change-password flow returns to when it ends: the saved stack of screens (the last one is
+  // shown). null for the logged-out Forgot-password flow, which returns to Login.
+  resetReturn: null as ScreenId[] | null,
 
   // passenger flow
   pickup: "",

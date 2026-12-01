@@ -8,7 +8,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 | ID | Title | Target phase | Priority |
 |---|---|---|---|
-| DI-01 | Change password lands on Login without logout (D11). **Decided:** stay signed in, return to Security. **Group A** with DI-26 | Phase 3, group A (with DI-26) | High |
+| DI-01 | Change password lands on Login without logout (D11): **resolved**, it stays signed in and returns to Security | Done (Phase 3, group A) | n/a |
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
 | DI-04 | BackHandler effect re-subscribes every render: **resolved** (`useAndroidBack`, one subscription) | Done (Phase 2F-3) | n/a |
@@ -18,7 +18,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-08 | Logout overlay is not a `Modal`: **resolved** by accessibility isolation, no `Modal` (iOS check by Amr pending) | Done (Phase 3-7) | n/a |
 | DI-09 | Requests screen highlights no tab: **resolved** (the driver's Home tab is highlighted) | Done (Phase 3-6) | n/a |
 | DI-10 | Two password policies (6 vs 12 characters): **resolved**, a NEW password follows the strong rule, login stays at 6 | Done (Phase 3-8) | n/a |
-| DI-11 | Login opens the last-used mode (spec UC-ER-02): **keep** the `login()` driver branch and pin it with a test | Phase 3 (test only) | Low |
+| DI-11 | Login opens the last-used mode (spec UC-ER-02): the `login()` driver branch is **kept and pinned** by tests R1 and R2 | Done (Phase 3, group A) | n/a |
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
 | DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
@@ -33,7 +33,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-23 | Vehicle-type pills have no radio accessibility role or state: **resolved** (Phase 3-1) | Done (Phase 3-1) | n/a |
 | DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
 | DI-25 | `AppStateProvider` holds 36 unrelated states; split it by domain once the screens are extracted | Phase 4 | Medium |
-| DI-26 | `login()` uses the Sign-up full-name draft as the display name. **Decided:** Login never sets the name; sign-up completion keeps setting it (UC-ER-01). **Group A** with DI-01 | Phase 3, group A (with DI-01) | Low |
+| DI-26 | `login()` used the Sign-up full-name draft as the display name: **resolved**, Login never sets the name (sign-up completion does, UC-ER-01) | Done (Phase 3, group A) | n/a |
 | DI-27 | Driver application is smaller than the spec: 2 documents and no expiry dates, no plate, colour or seat capacity (FR01, UC-ER-15) | Backend integration | Medium |
 | DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
 | DI-29 | Logout resets the role to passenger, but the spec says login opens the last-used mode (UC-ER-02) | Backend integration | Low |
@@ -44,8 +44,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** Security → "Change password" opens the **logged-out** forgot-password flow (phone → OTP → new password). After saving, the app goes to the Login screen **without logging out**. After logging in again, the role and the chat history survive, but the user's name resets to the default ("Maya Al-Salem"), because `login()` re-reads the signup name field, which is empty.
 - **Evidence:** `App.tsx:1257` (the row calls `setResetStage(0); go("forgot")`); `App.tsx:339` and `:376` (`setUserName(fullName.trim() || "Maya Al-Salem")`); test `D11` in `__tests__/smoke/D_account.test.tsx`, which pins this behavior (its assertions must be updated when the flow changes).
-- **Target phase:** Phase 3, group A with DI-26.
-- **Decision (Amr, 2026-12-02): option A, stay signed in.** Save on the Security > Change password flow returns to Security with the notice, and Back from that flow also returns to Security. The spec has no "change password while signed in" flow, so this is the project's own decision. The logged-out Forgot-password flow stays exactly as it is: per UC-ER-02 it returns to Login. Needs one new app-state value (`resetOrigin`, with the typed logout reset). **Group A:** fixed together with DI-26 (Login no longer sets the name). DI-11 is decided separately (keep the branch). The D11 and M11 tests that pin today's behavior are updated in the same change.
+- **Status: RESOLVED** (Phase 3 group A, Amr approved the design on 2026-12-02): Security > Change password keeps the user signed in. The app state has a new value, `resetReturn` (the saved stack to return to: `[...history, "security"]`, set by the Security row; `null` for the Forgot flow from Login). Save restores that stack with the notice (`restoreStack`), and so does Back from the new-password step (`back()`); going back through the history from the phone step or OTP ends the flow too. Back on Security still goes to Settings, because the history is restored. Role, name and chat survive (D11 was rewritten in place). The logged-out Forgot flow from Login is unchanged: it ends on Login (A17, B5, Q7).
+- **Target phase:** Phase 3, group A (done).
 - **Priority:** High.
 
 ## DI-02: Auth back arrow has no accessibility label
@@ -128,7 +128,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Description:** `login()` opens `driverHome` when `isDriver` is true and `home` otherwise. In a fresh session `isDriver` is false at login (logout resets it, H6), so the driver branch only runs when the role survived (today through the Change-password flow, D11). It was first filed as a dead branch to remove. **Decision (Amr, 2026-12-02): keep it.** Spec UC-ER-02 says login "opens the home screen in the last used mode", so opening Driver home when the role is driver matches the spec. What is missing is *remembering* the last-used mode across logout: that is DI-29.
 - **Evidence:** `src/screens/auth/LoginView.tsx` (`replaceWith(isDriver ? "driverHome" : "home", ...)`); D11 asserts that the role survives and the re-login opens Driver home. A new test in Phase 3 (group A) pins the branch directly.
 - **Dependency:** none. It was grouped with DI-01 and DI-26 because one flow reaches it; after the group A change (stay signed in) the Change-password flow no longer passes through Login, so the branch is pinned by its own test.
-- **Target phase:** Phase 3, test only (no behavior change).
+- **Status (Phase 3 group A):** the driver branch is **kept and pinned**. After the Change-password change nothing in the UI reaches Login with the role set to driver (the role resets on logout and nothing is stored between sessions: DI-29), so tests R1 (role driver at Login opens Driver home) and R2 (role passenger opens Home) build the providers and the shell themselves and set the role before login, standing in for "the last-used mode was remembered". R is the one smoke test that does not drive `App` alone; its header comment links DI-29.
+- **Target phase:** Phase 3, test only (done).
 - **Priority:** Low.
 
 ## DI-12: `tabTo` sets the role as a hidden side effect
@@ -259,8 +260,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** `login()` sets the display name with `setUserName(fullName.trim() || DEFAULT_USER_NAME)`. `fullName` is the draft from the Sign-up form. If someone types a name on Sign up, goes back to Login and logs in, the app shows that name for the demo user (Home greeting, Settings, Profile). Without a typed name it shows the default (Maya Al-Salem). Logout clears the draft and the name. This is existing behavior: found while writing the M11 draft test, not changed in Phase 2.
 - **Evidence:** `App.tsx` `login()` (about line 196); `__tests__/smoke/M_draft_persistence.test.tsx` M11 pins it (the Settings profile card reads "Lina Haddad" before logout and "Maya Al-Salem" after).
-- **Target phase:** Phase 3, group A with DI-01.
-- **Decision (Amr, 2026-12-02): option (a).** Login never sets the name; sign-up completion keeps setting it (spec UC-ER-01, test A13). The name then survives logging in again and the Change-password flow. M11 (which pins today's quirk) and D11 change in the same task, and a new test pins that a name typed on Sign up does not rename at login. **Group A:** fixed together with DI-01.
+- **Status: RESOLVED** (Phase 3 group A, Amr's decision on 2026-12-02, option (a)): `login()` no longer sets the display name. Sign-up completion still sets it (`OtpView`, spec UC-ER-01, test A13). A name typed on Sign up and then not completed no longer renames the user at login (new test Q5); M11 was updated for this.
+- **Target phase:** Phase 3, group A (done).
 - **Priority:** Low on its own; the group is High (DI-01).
 
 ## DI-27: Driver application is smaller than the spec

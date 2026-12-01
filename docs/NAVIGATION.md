@@ -38,8 +38,9 @@ How screens are opened and left in the app. There is no navigation library: `Nav
 |---|---|
 | `go(next, notice?)` | Pushes the current screen onto `history` and opens `next`. The notice is cleared, or set to `notice`. |
 | `replaceWith(next, notice?)` | Opens `next` as the new root: `history` is cleared. Used for sign-in, OTP success, the end of the reset flow and the role switch. |
+| `restoreStack(stack, notice?)` | Returns to a saved stack of screens: the last one is shown and the rest become the history. Used only to end the Change-password flow (below). |
 | `tabTo(tab)` | Opens a tab screen as a root: `history` is cleared. |
-| `back()` | Goes to the last screen in `history`. With an empty `history`: an auth screen goes to Login and resets the password-reset fields; any other screen goes to the role's home (Driver home or Home). Leaving `forgot` also resets those fields. |
+| `back()` | Goes to the last screen in `history`. With an empty `history`: an auth screen goes to Login (or, when the Change-password flow was opened from Security, back to Security) and resets the password-reset fields; any other screen goes to the role's home (Driver home or Home). Leaving `forgot` also resets those fields. |
 | `showNotice(message)`, `clearNotice()` | Set or clear the message under the header. Every navigation action clears it unless it is given a notice. |
 
 ## Android hardware Back
@@ -52,3 +53,7 @@ One subscription for the whole app (`useAndroidBack`, see [src/shell/AppShell.ts
 4. Otherwise (a root screen): not handled, so the OS leaves the app.
 
 Tests: sections B, G, H and N of the smoke suite.
+
+## Change password from Security
+
+Security > Change password runs the reset flow (phone, OTP, new password) while the user **stays signed in**. Security saves the stack to return to in `resetReturn` (app state): `[...history, "security"]`. Save, and Back from the new-password step, restore that stack: Security is shown (Save adds the notice) and Back on Security goes to Settings, as before. Going back through the history (from the phone step or OTP) also ends the flow. The logged-out **Forgot password** flow from Login has no `resetReturn`: it ends on Login (spec UC-ER-02). Tests: D11 and section Q.

@@ -41,7 +41,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | B2 | OTP (from sign up) | Sign up | | | |
 | B3 | Forgot (phone step) | Login | | | |
 | B4 | OTP (from forgot) | Forgot | | | |
-| B5 | Forgot, new-password step (after OTP) | **Login, never Home** | | | |
+| B5 | Forgot password **from Login**, new-password step (after OTP) | **Login, never Home** (the Change-password flow from Security returns to Security instead, D11) | | | |
 | B6 | Login | Arrow: none. HW Back: leaves the app | | | |
 
 ## C. Passenger flow
@@ -80,7 +80,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | D8 | Support: pick a category, valid text, preview | Notice "Support request previewed" | | | |
 | D9 | Security: toggle two-factor | Switch flips and notice appears | | | |
 | D10 | Security: "Active sessions" | Notice "Session list is unavailable…" | | | |
-| D11 | Security: "Change password" (**record what happens**) | Today: opens the forgot-password flow (phone → OTP → new password) and after saving lands on **Login without logging out**. Record the exact path and what state survives (role, name). | | | Known open issue, option (a) |
+| D11 | Security: "Change password": phone → Continue → OTP → Verify → new password → Save | **Stays signed in.** Save returns to **Security** with the notice "Password reset previewed" (changed in Phase 3, was: Login). Back on Security goes to Settings. Role, name and chat are unchanged. Also try Back from the new-password step: it returns to Security | | | DI-01 resolved |
 | D12 | Settings → Language row | Language flips; screen stays on Settings | | | |
 | D13 | Settings → Location services | Notice | | | |
 | D14 | Settings rows: Wallet, History, Notifications, Password & security, Help | Each opens the right screen | | | |

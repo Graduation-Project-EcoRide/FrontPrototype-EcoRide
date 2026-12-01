@@ -10,8 +10,8 @@ import { useNavigation } from "../../state/NavigationContext";
 
 export function SecurityScreen() {
   const { tr, rtl } = useLocale();
-  const { go, previewAction } = useNavigation();
-  const { setResetStage, twoFactorPreview, setTwoFactorPreview } = useAppState();
+  const { go, history, previewAction } = useNavigation();
+  const { setResetStage, setResetReturn, twoFactorPreview, setTwoFactorPreview } = useAppState();
   return (
     <PageScroll>
       <Card>
@@ -21,6 +21,8 @@ export function SecurityScreen() {
           detail={tr("Use the password reset flow", "استخدم خطوات إعادة تعيين كلمة المرور")}
           onPress={() => {
             setResetStage(0);
+            // Remember where to return to: Save and Back end the flow on this screen, signed in.
+            setResetReturn([...history, "security"]);
             go("forgot");
           }}
         />

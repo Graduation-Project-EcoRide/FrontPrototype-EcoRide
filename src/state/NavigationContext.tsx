@@ -18,6 +18,8 @@ type Navigation = {
   go: (next: ScreenId, nextNotice?: string) => void;
   /** Open `next` as the new root screen: the history is cleared. The notice is optional. */
   replaceWith: (next: ScreenId, nextNotice?: string) => void;
+  /** Return to a saved stack of screens: the last one is shown and the rest become the history. */
+  restoreStack: (stack: ScreenId[], nextNotice?: string) => void;
   /** Show a message under the header on the current screen. */
   showNotice: (message: string) => void;
   clearNotice: () => void;
@@ -39,7 +41,7 @@ const NavigationContext = createContext<Navigation | null>(null);
  */
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
   const { isDriver } = useSession();
-  const { setResetStage, setNewPassword, setConfirmPassword } = useAppState();
+  const { resetReturn, setResetReturn, setResetStage, setNewPassword, setConfirmPassword } = useAppState();
   const [screen, setScreen] = useState(INITIAL.screen);
   const [history, setHistory] = useState(INITIAL.history);
   const [notice, setNotice] = useState(INITIAL.notice);
@@ -56,6 +58,13 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     setNotice(nextNotice);
     setHistory([]);
     setScreen(next);
+  };
+
+  const restoreStack = (stack: ScreenId[], nextNotice = "") => {
+    if (stack.length === 0) return;
+    setNotice(nextNotice);
+    setHistory(stack.slice(0, -1));
+    setScreen(stack[stack.length - 1]);
   };
 
   const showNotice = (message: string) => setNotice(message);
@@ -76,6 +85,12 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
         setResetStage(0);
         setNewPassword("");
         setConfirmPassword("");
+        if (resetReturn) {
+          // The Change-password flow was opened from Security: go back there, not to Login.
+          setResetReturn(null);
+          restoreStack(resetReturn);
+          return;
+        }
         setScreen("login");
         return;
       }
@@ -87,7 +102,10 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
       setNewPassword("");
       setConfirmPassword("");
     }
-    setScreen(history[history.length - 1]);
+    const target = history[history.length - 1];
+    // Going back through the history out of the reset flow (to Security) ends the Change-password flow.
+    if (resetReturn && !isAuthScreen(target)) setResetReturn(null);
+    setScreen(target);
     setHistory(history.slice(0, -1));
   };
 
@@ -114,6 +132,7 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     notice,
     go,
     replaceWith,
+    restoreStack,
     showNotice,
     clearNotice,
     tabTo,

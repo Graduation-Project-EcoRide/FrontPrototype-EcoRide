@@ -11,11 +11,11 @@ import { authStyles } from "./authStyles";
 
 export function ForgotView() {
   const { tr } = useLocale();
-  const { go, replaceWith, showNotice } = useNavigation();
+  const { go, replaceWith, restoreStack, showNotice } = useNavigation();
   const { phone, setPhone } = useSession();
   const {
     setOtp, setOtpPurpose, resetStage, setResetStage, newPassword, setNewPassword,
-    confirmPassword, setConfirmPassword,
+    confirmPassword, setConfirmPassword, resetReturn, setResetReturn,
   } = useAppState();
 
   return (
@@ -69,7 +69,14 @@ export function ForgotView() {
               setResetStage(0);
               setNewPassword("");
               setConfirmPassword("");
-              replaceWith("login", demoOnly("Password reset previewed; no account was changed"));
+              const notice = demoOnly("Password reset previewed; no account was changed");
+              if (resetReturn) {
+                // Opened from Security: stay signed in and go back there, with the history restored.
+                setResetReturn(null);
+                restoreStack(resetReturn, notice);
+              } else {
+                replaceWith("login", notice);
+              }
             }}
           />
         </>
