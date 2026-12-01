@@ -137,6 +137,8 @@ export async function advance(ms: number) {
 
 export const PHONE = "0790000000";
 export const PASSWORD = "abc123";
+/** A NEW password (sign-up and reset) must be 12+ characters with upper and lower case, a digit and a symbol (DI-10). */
+export const SIGNUP_PASSWORD = "Abcdefgh1234!";
 
 export async function login(t: Tr) {
   await typeIntoPlaceholder("+962 00 000 0000", PHONE);

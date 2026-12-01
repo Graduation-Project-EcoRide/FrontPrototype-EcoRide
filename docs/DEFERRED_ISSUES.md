@@ -17,7 +17,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal`: **resolved** by accessibility isolation, no `Modal` (iOS check by Amr pending) | Done (Phase 3-7) | n/a |
 | DI-09 | Requests screen highlights no tab: **resolved** (the driver's Home tab is highlighted) | Done (Phase 3-6) | n/a |
-| DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
+| DI-10 | Two password policies (6 vs 12 characters): **resolved**, a NEW password follows the strong rule, login stays at 6 | Done (Phase 3-8) | n/a |
 | DI-11 | Login opens the last-used mode (spec UC-ER-02): **keep** the `login()` driver branch and pin it with a test | Phase 3 (test only) | Low |
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
@@ -119,7 +119,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** Login and sign up accept passwords of 6 or more characters, but the reset flow requires 12 or more with upper and lower case, a number and a symbol. This is a business-logic decision, not a refactoring one.
 - **Evidence:** `App.tsx:329`, `:585` (6), `:700` (12); placeholders at `:576` and `:681`; tests `A6`, `A16`, `A17`.
-- **Target phase:** Phase 2B surfaces the thresholds as named constants and validators (no behavior change); the policy decision and any fix happen in Phase 3 with Amr's approval.
+- **Status: RESOLVED** (Phase 3-8, Amr chose option 2 on 2026-12-02; the spec has no length rule, so this is the project's own decision): a NEW password (sign-up and reset) must be 12+ characters with a lowercase letter, an uppercase letter, a digit and a symbol (one shared `isStrongNewPassword` in `src/validation.ts`; `RESET_PASSWORD_MIN_LENGTH` is now `NEW_PASSWORD_MIN_LENGTH`). Login still only checks an existing password (6+, plus the all-space rule from DI-21 #4). The Sign-up placeholder is now "12+ characters" / "12 حرفاً على الأقل", and its notice reads "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol." / "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز." Tests: the sign-up password in the test data is now `SIGNUP_PASSWORD` (`Abcdefgh1234!`) in A, B, K, L, M and P; A6, K2a, K2b and the notice in K changed text; K2c was replaced by K2c1-K2c6 (rejections) and K2d (accepted). The parity golden changes for `signup` (en, ar) only: the password placeholder.
+- **Target phase:** Phase 3 (done).
 - **Priority:** Medium.
 
 ## DI-11: Login opens the last-used mode (spec UC-ER-02): keep the `login()` driver branch

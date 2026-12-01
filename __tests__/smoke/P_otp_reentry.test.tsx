@@ -17,6 +17,7 @@ import {
   typeInto,
   valueOfLabel,
   type Tr,
+  SIGNUP_PASSWORD,
 } from "../helpers";
 
 const resend = (t: Tr, s: number) => t(`Resend available in ${s}s`, `إعادة الإرسال بعد ${s} ث`);
@@ -28,7 +29,7 @@ async function signupToOtp(t: Tr) {
   await press(t("Sign up", "إنشاء حساب"));
   await typeInto(t("Full name", "الاسم الكامل"), "Lina Haddad");
   await typeInto(t("Phone number", "رقم الهاتف"), "0791112222");
-  await typeInto(t("Password", "كلمة المرور"), "secret1");
+  await typeInto(t("Password", "كلمة المرور"), SIGNUP_PASSWORD);
   await press(t("Continue", "متابعة"));
 }
 

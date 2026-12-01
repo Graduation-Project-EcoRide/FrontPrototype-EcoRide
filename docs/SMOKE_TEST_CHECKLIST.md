@@ -5,7 +5,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 - Device / emulator: ______________  OS version: ______  Date: ______
 - Start: `npm start`, open on Android (iOS if available). Run **every section twice**: English, then Arabic (switch language from the login screen or Settings → Language).
 - Result column: `P` pass, `F` fail, `-` not applicable. Put anything unexpected in Notes. "Expected" is what the code does today, including known quirks. A quirk is not a failure at baseline, but record it.
-- Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Any 5 digits pass OTP. Nothing is sent anywhere.
+- Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Sign up needs a **strong password** (12+ characters with upper and lower case, a number and a symbol, for example `Abcdefgh1234!`), the same rule as the password reset. Any 5 digits pass OTP. Nothing is sent anywhere.
 
 ## A. Authentication
 
@@ -17,7 +17,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A4 | Login with phone `0790000000`, password `abc123` | Home screen; notice "Local demo session opened"; greeting shows "Maya" | | | |
 | A5 | Log out (section H), return to login | Password field is empty | | | |
 | A6 | Sign up with a 1-character name | Notice: complete all fields | | | |
-| A7 | Sign up with valid name, phone, password | OTP screen | | | |
+| A7 | Sign up with valid name, phone and a strong password (for example `Abcdefgh1234!`) | OTP screen | | | |
 | A8 | OTP: type letters | Letters ignored; only digits appear | | | |
 | A9 | OTP: Verify with fewer than 5 digits | Notice: enter the 5-digit code | | | |
 | A10 | OTP: wait and watch the timers | "Resend available in Ns" counts down from 60; "Code expires in 5:00" counts down | | | |
@@ -29,6 +29,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A16 | New password `short` / mismatched confirm, Save | Notice about required format; stays on screen | | | |
 | A17 | New password `Abcdefgh1234!` twice, Save | Login screen with notice "Password reset previewed" | | | |
 | A18 | After A17, look at the login password field | Empty (not pre-filled with the new password) | | | |
+| A19 | Sign up with a password that is too weak (for example `secret1`) | Notice: complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol. Stays on Sign up. The password field's placeholder reads "12+ characters" (added in Phase 3-8) | | | |
 
 ## B. Back behavior in auth (in-app arrow and Android hardware Back)
 

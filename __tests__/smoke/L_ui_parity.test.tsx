@@ -37,6 +37,7 @@ import {
   typeInto,
   type Lang,
   type Tr,
+  SIGNUP_PASSWORD,
 } from "../helpers";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -123,7 +124,7 @@ const SCREENS: [string, Nav][] = [
     await press(t("Sign up", "إنشاء حساب"));
     await typeInto(t("Full name", "الاسم الكامل"), "Lina Haddad");
     await typeInto(t("Phone number", "رقم الهاتف"), "0791112222");
-    await typeInto(t("Password", "كلمة المرور"), "secret1");
+    await typeInto(t("Password", "كلمة المرور"), SIGNUP_PASSWORD);
     await press(t("Continue", "متابعة"));
   }],
   ["forgot-phone", async (l, t) => { await startApp(l); await press(t("Forgot password?", "هل نسيت كلمة المرور؟")); }],

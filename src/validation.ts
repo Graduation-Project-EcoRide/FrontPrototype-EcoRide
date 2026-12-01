@@ -19,7 +19,7 @@ import {
   MIN_SUPPORT_TEXT_LENGTH,
   OTP_CODE_LENGTH,
   REQUIRED_DOCUMENT_COUNT,
-  RESET_PASSWORD_MIN_LENGTH,
+  NEW_PASSWORD_MIN_LENGTH,
 } from "./constants";
 
 export type Valid = { ok: true };
@@ -44,12 +44,26 @@ export function validateLogin(input: { phone: string; password: string }): Resul
   return OK;
 }
 
-/** Name and phone are trimmed; the password is NOT trimmed. */
+/**
+ * A NEW password: length, one lowercase, one uppercase, one digit and one symbol. The same rule is used
+ * at sign-up and in the reset flow (DI-10). It is not trimmed.
+ */
+function isStrongNewPassword(password: string): boolean {
+  return (
+    password.length >= NEW_PASSWORD_MIN_LENGTH &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /\d/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+/** Name and phone are trimmed; the new password must meet the new-password rule. One reason for all. */
 export function validateSignup(input: { fullName: string; phone: string; password: string }): Result<"invalid"> {
   if (
     input.fullName.trim().length < MIN_NAME_LENGTH ||
     input.phone.trim().length < MIN_PHONE_LENGTH ||
-    input.password.length < MIN_PASSWORD_LENGTH
+    !isStrongNewPassword(input.password)
   ) {
     return fail("invalid");
   }
@@ -68,16 +82,10 @@ export function validateOtp(input: { code: string; expirySeconds: number }): Res
   return OK;
 }
 
-/** New password: length, one lowercase, one uppercase, one digit, one symbol, and a matching confirmation. One reason for all. */
+/** New password (same rule as sign-up) and a matching confirmation. One reason for all. */
 export function validateResetPassword(input: { newPassword: string; confirmPassword: string }): Result<"invalid"> {
   const { newPassword, confirmPassword } = input;
-  const strong =
-    newPassword.length >= RESET_PASSWORD_MIN_LENGTH &&
-    /[a-z]/.test(newPassword) &&
-    /[A-Z]/.test(newPassword) &&
-    /\d/.test(newPassword) &&
-    /[^A-Za-z0-9]/.test(newPassword);
-  return strong && newPassword === confirmPassword ? OK : fail("invalid");
+  return isStrongNewPassword(newPassword) && newPassword === confirmPassword ? OK : fail("invalid");
 }
 
 // ---- Rides -----------------------------------------------------------------

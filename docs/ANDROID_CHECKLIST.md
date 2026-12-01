@@ -10,7 +10,7 @@ A short run on a **physical Android phone** with Expo Go. The app was checked on
 4. Write down the phone model and the Android version.
 5. Run every part **twice**: English, then Arabic (the toggle is on the Login screen and in Settings > Language).
 
-Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Any 5 digits pass OTP. Nothing is sent anywhere.
+Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Sign up needs a strong password (12+ characters with upper and lower case, a number and a symbol, for example `Abcdefgh1234!`), the same rule as the password reset. Any 5 digits pass OTP. Nothing is sent anywhere.
 
 Result column: `P` pass, `F` fail, `-` not applicable. Put anything odd in Notes, and take a screenshot of anything that looks wrong.
 

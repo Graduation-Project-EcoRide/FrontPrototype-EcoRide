@@ -27,6 +27,7 @@ import {
   valueOfLabel,
   type Lang,
   type Tr,
+  SIGNUP_PASSWORD,
 } from "../helpers";
 
 // ---- messages (exactly as the app shows them) ------------------------------
@@ -34,7 +35,10 @@ const M = {
   loginBad: (t: Tr) =>
     t("Enter a phone number and a password with at least 6 characters.", "أدخل رقم هاتف وكلمة مرور من 6 أحرف على الأقل."),
   signupBad: (t: Tr) =>
-    t("Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."),
+    t(
+      "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol.",
+      "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.",
+    ),
   phoneBad: (t: Tr) => t("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."),
   otpFormat: (t: Tr) => t("Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
   otpExpired: (t: Tr) =>
@@ -136,7 +140,7 @@ describe("K. Validation boundaries (characterization)", () => {
   // ---- signup --------------------------------------------------------------
   forLangs("K2a", "signup: 1-character name rejected, trimmed (' L ' is 1), 2 accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, " L ", "0791112222", "secret1");
+    await trySignup(t, " L ", "0791112222", SIGNUP_PASSWORD);
     expect(hasText(M.signupBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
     await typeInto(t("Full name", "الاسم الكامل"), "Li");
@@ -146,17 +150,33 @@ describe("K. Validation boundaries (characterization)", () => {
 
   forLangs("K2b", "signup: phone of 6 characters rejected", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "123456", "secret1");
+    await trySignup(t, "Lina", "123456", SIGNUP_PASSWORD);
     expect(hasText(M.signupBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
   });
 
-  forLangs("K2c", "signup: password of 5 characters rejected, 6 accepted", async ({ lang, t }) => {
+  // A NEW password at sign-up follows the same policy as the reset flow (DI-10); login only checks an
+  // existing password (6+), see K1.
+  const signupRejects: [string, string, string][] = [
+    ["K2c1", "11 characters (one short of the minimum)", "Abcdefgh12!"],
+    ["K2c2", "no lowercase letter", "ABCDEFGH1234!"],
+    ["K2c3", "no uppercase letter", "abcdefgh1234!"],
+    ["K2c4", "no digit", "Abcdefghijkl!"],
+    ["K2c5", "no symbol", "Abcdefgh12345"],
+    ["K2c6", "only the old 6-character rule met ('abc123')", "abc123"],
+  ];
+  for (const [id, why, pw] of signupRejects) {
+    forLangs(id, `signup: password with ${why} is rejected`, async ({ lang, t }) => {
+      await startApp(lang);
+      await trySignup(t, "Lina", "0791112222", pw);
+      expect(hasText(M.signupBad(t))).toBe(true);
+      expect(onOtp(t)).toBe(false);
+    });
+  }
+
+  forLangs("K2d", "signup: 12+ characters with upper and lower case, a digit and a symbol is accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", "12345");
-    expect(hasText(M.signupBad(t))).toBe(true);
-    await typeInto(t("Password", "كلمة المرور"), "123456");
-    await press(t("Continue", "متابعة"));
+    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
     expect(onOtp(t)).toBe(true);
   });
 
@@ -176,7 +196,7 @@ describe("K. Validation boundaries (characterization)", () => {
   // ---- OTP -----------------------------------------------------------------
   forLangs("K4a", "otp: 4 digits rejected with the format message, 5 digits accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", "secret1");
+    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
     await code(t, "1234");
     await press(t("Verify", "تحقق"));
     expect(hasText(M.otpFormat(t))).toBe(true);
@@ -188,7 +208,7 @@ describe("K. Validation boundaries (characterization)", () => {
 
   forLangs("K4b", "otp: the field keeps at most 5 digits (maxLength 5, extra digits dropped)", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", "secret1");
+    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
     await code(t, "1234567");
     expect(valueOfLabel(t("Verification code", "رمز التحقق"))).toBe("12345");
     expect(screen.getByLabelText(t("Verification code", "رمز التحقق")).props.maxLength).toBe(5);
@@ -204,7 +224,7 @@ describe("K. Validation boundaries (characterization)", () => {
 
     forLangs("K4c", "otp: when expired, the 'expired' message wins over a bad format", async ({ lang, t }) => {
       await startApp(lang);
-      await trySignup(t, "Lina", "0791112222", "secret1");
+      await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
       await advance(300_000);
       await code(t, "123"); // would also fail the format check
       await press(t("Verify", "تحقق"));

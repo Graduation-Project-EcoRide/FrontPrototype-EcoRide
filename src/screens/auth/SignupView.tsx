@@ -32,7 +32,7 @@ export function SignupView() {
       />
       <Field
         label={tr("Password", "كلمة المرور")}
-        placeholder={tr("At least 6 characters", "6 أحرف على الأقل")}
+        placeholder={tr("12+ characters", "12 حرفاً على الأقل")}
         secureTextEntry
         value={password}
         onChangeText={setPassword}
@@ -41,7 +41,12 @@ export function SignupView() {
         title={tr("Continue", "متابعة")}
         onPress={() => {
           if (!validateSignup({ fullName, phone, password }).ok) {
-            showNotice(tr("Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."));
+            showNotice(
+                  tr(
+                    "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol.",
+                    "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.",
+                  ),
+                );
             return;
           }
           setOtpPurpose("signup");
