@@ -28,3 +28,6 @@ export function useOtpTimer(active: boolean) {
 
   return { resendSeconds, expirySeconds, restart };
 }
+
+/** What `useOtpTimer` returns, for components that receive the timer as a prop. */
+export type OtpTimer = ReturnType<typeof useOtpTimer>;

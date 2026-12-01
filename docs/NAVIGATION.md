@@ -6,15 +6,15 @@ How screens are opened and left in the app. There is no navigation library: `Nav
 
 | Screen | Kind | Header title (EN / AR) | Back arrow | Tab bar | Hardware Back (Android) | Opened from (code that navigates here) |
 |---|---|---|---|---|---|---|
-| login | auth | EcoRide (default) | no | no | not handled: the OS leaves the app | app start, logout, back() from sign up or forgot, AuthScreen (replaceWith) |
-| signup | auth | EcoRide (default) | no | no | back() | AuthScreen (go) |
-| otp | auth | EcoRide (default) | no | no | back() | AuthScreen (go) |
-| forgot | auth | EcoRide (default) | no | no | back() | AuthScreen (go), AuthScreen (replaceWith), SecurityScreen (go) |
-| home | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | AuthScreen (replaceWith), SettingsScreen (replaceWith), bottom tab bar (passenger tabs) |
+| login | auth | EcoRide (default) | no | no | not handled: the OS leaves the app | app start, logout, back() from sign up or forgot, ForgotView (replaceWith) |
+| signup | auth | EcoRide (default) | no | no | back() | LoginView (go) |
+| otp | auth | EcoRide (default) | no | no | back() | ForgotView (go), SignupView (go) |
+| forgot | auth | EcoRide (default) | no | no | back() | LoginView (go), OtpView (replaceWith), SecurityScreen (go) |
+| home | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | LoginView (replaceWith), OtpView (replaceWith), SettingsScreen (replaceWith), bottom tab bar (passenger tabs) |
 | rides | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | BookingScreen (tabTo), HomeScreen (tabTo), bottom tab bar (passenger tabs) |
 | map | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | bottom tab bar (driver tabs), bottom tab bar (passenger tabs) |
 | settings | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | bottom tab bar (driver tabs), bottom tab bar (passenger tabs) |
-| driverHome | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | AuthScreen (replaceWith), SettingsScreen (replaceWith), bottom tab bar (driver tabs) |
+| driverHome | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | LoginView (replaceWith), SettingsScreen (replaceWith), bottom tab bar (driver tabs) |
 | requests | tab (root) | Passenger requests / طلبات الركاب | no | yes | not handled: the OS leaves the app | DriverHomeScreen (tabTo) |
 | rideDetail | stack | Ride details / تفاصيل الرحلة | yes | no | back() | RidesScreen (go) |
 | booking | stack | Booking preview / معاينة الحجز | yes | no | back() | AlertsScreen cards (go(target)), RideDetailScreen (go) |

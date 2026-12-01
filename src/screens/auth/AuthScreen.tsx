@@ -1,76 +1,29 @@
-import React, { useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Button, Field, Notice, Txt } from "../../components/primitives";
-import { AppIcon, BrandMark, DemoBadge } from "../../components/shared";
-import { OTP_CODE_LENGTH } from "../../constants";
-import { demoOnly } from "../../services/ecoRideApi";
+import React from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Notice, Txt } from "../../components/primitives";
+import { AppIcon, BrandMark } from "../../components/shared";
 import { palette } from "../../theme";
 import { useOtpTimer } from "../../hooks/useOtpTimer";
 import { useToggleLanguage } from "../../hooks/useToggleLanguage";
 import { useLocale } from "../../i18n/LocaleContext";
-import { DEFAULT_USER_NAME, useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import {
-  validateLogin,
-  validateOtp,
-  validatePhone,
-  validateResetPassword,
-  validateSignup,
-} from "../../validation";
+import { ForgotView } from "./ForgotView";
+import { LoginView } from "./LoginView";
+import { OtpView } from "./OtpView";
+import { SignupView } from "./SignupView";
 
+/**
+ * The four auth screens (login, sign up, OTP, forgot password). One component stays mounted while
+ * moving between them. It draws the header, the notice and the language button, and owns the OTP
+ * timers, which depend on which screen is showing; each view owns its fields and handlers.
+ */
 export function AuthScreen() {
   const { tr, rtl } = useLocale();
-  const {
-    screen, back, go, previewAction, notice, replaceWith, showNotice, clearNotice,
-  } = useNavigation();
-  const { phone, setPhone, setUserName, isDriver } = useSession();
-  const {
-    resetStage, password, setPassword, setResetStage, fullName, setFullName, setOtpPurpose,
-    setOtp, otp, newPassword, setNewPassword, confirmPassword, setConfirmPassword, otpPurpose,
-  } = useAppState();
+  const { screen, back, notice } = useNavigation();
+  const { resetStage } = useAppState();
   const toggleLanguage = useToggleLanguage();
-
-  const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-
-  const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = useOtpTimer(screen === "otp");
-
-  const login = () => {
-    if (!validateLogin({ phone, password }).ok) {
-      showNotice(
-        tr(
-          "Enter a phone number and a password with at least 6 characters.",
-          "أدخل رقم هاتف وكلمة مرور من 6 أحرف على الأقل.",
-        ),
-      );
-      return;
-    }
-    setUserName(fullName.trim() || DEFAULT_USER_NAME);
-    setPassword("");
-    replaceWith(isDriver ? "driverHome" : "home", demoOnly("Local demo session opened"));
-  };
-
-  const submitOtp = () => {
-    const otpCheck = validateOtp({ code: otp, expirySeconds: otpExpirySeconds });
-    if (!otpCheck.ok) {
-      showNotice(
-        otpCheck.reason === "expired"
-          ? tr("This preview code expired. Resend to restart the timer.", "انتهت صلاحية الرمز التجريبي. أعد الإرسال لإعادة تشغيل المؤقت.")
-          : tr("Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
-      );
-      return;
-    }
-    clearNotice();
-    if (otpPurpose === "forgot") {
-      setResetStage(2);
-      replaceWith("forgot");
-      return;
-    }
-    setUserName(fullName.trim() || DEFAULT_USER_NAME);
-    setPassword("");
-    setOtp("");
-    replaceWith("home", demoOnly("Registration flow previewed; account was not created"));
-  };
+  const otpTimer = useOtpTimer(screen === "otp");
 
   return (
     <ScrollView
@@ -115,193 +68,13 @@ export function AuthScreen() {
       )}
 
       {screen === "login" ? (
-        <View style={styles.authForm}>
-          <Field
-            label={tr("Phone number", "رقم الهاتف")}
-            placeholder="+962 00 000 0000"
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-            textContentType="telephoneNumber"
-          />
-          <Field
-            label={tr("Password", "كلمة المرور")}
-            placeholder="••••••••"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-            textContentType="password"
-          />
-          <Button title={tr("Login", "تسجيل الدخول")} onPress={login} />
-          <Pressable
-            onPress={() => {
-              setResetStage(0);
-              go("forgot");
-            }}
-            style={styles.centerLink}
-          >
-            <Txt size={14} weight="600" color={palette.teal}>
-              {tr("Forgot password?", "هل نسيت كلمة المرور؟")}
-            </Txt>
-          </Pressable>
-          <Pressable onPress={() => go("signup")} style={styles.centerLink}>
-            <Txt size={15} weight="700" color={palette.text}>
-              {tr("Sign up", "إنشاء حساب")}
-            </Txt>
-          </Pressable>
-          <Notice>{tr("The real service locks sign-in for 10 minutes after five failed attempts; lock status requires the backend.", "يقفل النظام الفعلي تسجيل الدخول 10 دقائق بعد خمس محاولات فاشلة؛ حالة القفل تتطلب الخادم.")}</Notice>
-          <DemoBadge />
-        </View>
+        <LoginView />
       ) : screen === "signup" ? (
-        <View style={styles.authForm}>
-          <Field
-            label={tr("Full name", "الاسم الكامل")}
-            placeholder={tr("Your name", "اسمك")}
-            value={fullName}
-            onChangeText={setFullName}
-            autoComplete="name"
-          />
-          <Field
-            label={tr("Phone number", "رقم الهاتف")}
-            placeholder="+962 00 000 0000"
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-          />
-          <Field
-            label={tr("Password", "كلمة المرور")}
-            placeholder={tr("At least 6 characters", "6 أحرف على الأقل")}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-          <Button
-            title={tr("Continue", "متابعة")}
-            onPress={() => {
-              if (!validateSignup({ fullName, phone, password }).ok) {
-                showNotice(tr("Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."));
-                return;
-              }
-              setOtpPurpose("signup");
-              setOtp("");
-              clearNotice();
-              go("otp");
-            }}
-          />
-          <Notice>{tr("Preview only: OTP delivery is not configured, so no code is sent.", "معاينة فقط: لم يتم إعداد إرسال الرمز، لذلك لن يُرسل رمز.")}</Notice>
-        </View>
+        <SignupView />
       ) : screen === "otp" ? (
-        <View style={styles.authForm}>
-          <View style={styles.otpField}>
-            <Txt size={13} weight="600" color={palette.muted}>
-              {tr("5-digit verification code", "رمز التحقق المكوّن من 5 أرقام")}
-            </Txt>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={tr("Enter the 5-digit code", "أدخل الرمز المكوّن من 5 أرقام")}
-              onPress={() => otpInputRef.current?.focus()}
-              style={styles.otpRow}
-            >
-              {Array.from({ length: OTP_CODE_LENGTH }, (_, index) => (
-                <View key={index} style={[styles.otpCell, otp[index] ? styles.otpCellFilled : null]}>
-                  <Txt size={20} weight="700" color={palette.teal}>{otp[index] || ""}</Txt>
-                </View>
-              ))}
-              <TextInput
-                ref={otpInputRef}
-                value={otp}
-                onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, OTP_CODE_LENGTH))}
-                keyboardType="number-pad"
-                maxLength={OTP_CODE_LENGTH}
-                accessibilityLabel={tr("Verification code", "رمز التحقق")}
-                style={styles.otpHiddenInput}
-              />
-            </Pressable>
-          </View>
-          <Button title={tr("Verify", "تحقق")} onPress={submitOtp} />
-          <View style={styles.centerLink}>
-            <Txt size={13} color={palette.muted} style={{ textAlign: "center" }}>
-              {resendSeconds > 0
-                ? tr(`Resend available in ${resendSeconds}s`, `إعادة الإرسال بعد ${resendSeconds} ث`)
-                : tr("Resend code", "إعادة إرسال الرمز")}
-            </Txt>
-          </View>
-          <Txt size={12} color={palette.muted} style={{ textAlign: "center" }}>
-            {tr(`Code expires in ${Math.floor(otpExpirySeconds / 60)}:${String(otpExpirySeconds % 60).padStart(2, "0")}`, `تنتهي صلاحية الرمز خلال ${Math.floor(otpExpirySeconds / 60)}:${String(otpExpirySeconds % 60).padStart(2, "0")}`)}
-          </Txt>
-          {resendSeconds === 0 ? (
-            <Pressable
-              onPress={() => {
-                restartOtpTimer();
-                previewAction("OTP resend previewed; no code was sent");
-              }}
-              style={styles.centerLink}
-            >
-              <Txt size={14} weight="700" color={palette.green}>
-                {tr("Resend code", "إعادة إرسال الرمز")}
-              </Txt>
-            </Pressable>
-          ) : null}
-          <Notice>{tr("Demo preview: any five digits continue locally; no OTP was verified.", "معاينة تجريبية: أي خمسة أرقام تتابع محلياً؛ لم يتم التحقق من رمز فعلي.")}</Notice>
-        </View>
+        <OtpView timer={otpTimer} />
       ) : (
-        <View style={styles.authForm}>
-          {resetStage === 0 ? (
-            <>
-              <Field
-                label={tr("Phone number", "رقم الهاتف")}
-                placeholder="+962 00 000 0000"
-                keyboardType="phone-pad"
-                value={phone}
-                onChangeText={setPhone}
-              />
-              <Button
-                title={tr("Continue", "متابعة")}
-                onPress={() => {
-                  if (!validatePhone(phone).ok) {
-                    showNotice(tr("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."));
-                    return;
-                  }
-                  setOtpPurpose("forgot");
-                  setOtp("");
-                  go("otp");
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <Field
-                label={tr("New password", "كلمة المرور الجديدة")}
-                placeholder={tr("12+ characters", "12 حرفاً على الأقل")}
-                secureTextEntry
-                value={newPassword}
-                onChangeText={setNewPassword}
-              />
-              <Field
-                label={tr("Confirm new password", "تأكيد كلمة المرور الجديدة")}
-                placeholder={tr("Re-enter new password", "أعد إدخال كلمة المرور")}
-                secureTextEntry
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-              />
-              <Notice>{tr("Use 12+ characters with uppercase and lowercase letters, a number, and a symbol.", "استخدم 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.")}</Notice>
-              <Button
-                title={tr("Save new password", "حفظ كلمة المرور")}
-                onPress={() => {
-                  if (!validateResetPassword({ newPassword, confirmPassword }).ok) {
-                    showNotice(tr("Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."));
-                    return;
-                  }
-                  setResetStage(0);
-                  setNewPassword("");
-                  setConfirmPassword("");
-                  replaceWith("login", demoOnly("Password reset previewed; no account was changed"));
-                }}
-              />
-            </>
-          )}
-          <Notice>{tr("Password recovery is not connected to an authentication provider.", "استعادة كلمة المرور غير مرتبطة بمزوّد مصادقة.")}</Notice>
-        </View>
+        <ForgotView />
       )}
       {notice ? <Notice>{notice}</Notice> : null}
       <Pressable accessibilityRole="button" onPress={toggleLanguage} style={styles.authLanguage}>
@@ -331,9 +104,6 @@ const styles = StyleSheet.create({
     gap: 9,
     alignItems: "flex-start",
   },
-  authForm: {
-    gap: 14,
-  },
   backButton: {
     width: 42,
     height: 42,
@@ -345,48 +115,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4,
   },
-  centerLink: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 34,
-  },
   authLanguage: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     gap: 7,
     minHeight: 42,
-  },
-  otpField: {
-    gap: 10,
-  },
-  otpRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 10,
-    position: "relative",
-    minHeight: 56,
-  },
-  otpCell: {
-    width: 48,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    borderColor: "#BFCFC2",
-    backgroundColor: "rgba(255,255,255,0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  otpCellFilled: {
-    borderColor: palette.green,
-    backgroundColor: palette.white,
-  },
-  otpHiddenInput: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    opacity: 0,
   },
 });
