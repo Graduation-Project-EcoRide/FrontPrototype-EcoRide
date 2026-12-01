@@ -14,7 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { Button, Field, Notice, Txt } from "./src/components/primitives";
 import { BottomTabs } from "./src/components/BottomTabs";
 import { AppIcon, BrandMark, DemoBadge } from "./src/components/shared";
-import { authScreens, CHAT_MAX_LENGTH, OTP_CODE_LENGTH } from "./src/constants";
+import { authScreens, OTP_CODE_LENGTH } from "./src/constants";
 import { demoOnly } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { ScreenId } from "./src/types";
@@ -25,7 +25,6 @@ import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/Sess
 import { AppStateProvider, useAppState } from "./src/state/AppStateContext";
 import { NavigationProvider, useNavigation } from "./src/state/NavigationContext";
 import {
-  validateChatMessage,
   validateLogin,
   validateOtp,
   validatePhone,
@@ -48,6 +47,7 @@ import { DriverApplyScreen } from "./src/screens/driver/DriverApplyScreen";
 import { DriverHomeScreen } from "./src/screens/driver/DriverHomeScreen";
 import { OfferRideScreen } from "./src/screens/driver/OfferRideScreen";
 import { RequestsScreen } from "./src/screens/driver/RequestsScreen";
+import { ChatScreen } from "./src/screens/shared/ChatScreen";
 
 const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   rideDetail: ["Ride details", "تفاصيل الرحلة"],
@@ -86,8 +86,7 @@ function AppContent() {
   const {
     showLogoutConfirm, setShowLogoutConfirm, fullName, setFullName, password, setPassword,
     newPassword, setNewPassword, confirmPassword, setConfirmPassword, otp, setOtp, otpPurpose,
-    setOtpPurpose, resetStage, setResetStage, chatDraft, setChatDraft, chatMessages,
-    setChatMessages, messageCount, setMessageCount, resetAppState,
+    setOtpPurpose, resetStage, setResetStage, resetAppState,
   } = useAppState();
   const {
     screen, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction,
@@ -136,22 +135,6 @@ function AppContent() {
     setHistory([]);
     setScreen("home");
     setNotice(demoOnly("Registration flow previewed; account was not created"));
-  };
-
-  const sendChat = () => {
-    const check = validateChatMessage(chatDraft);
-    if (!check.ok) {
-      // A blank message is ignored silently; only an over-long one shows a notice.
-      if (check.reason === "tooLong") {
-        setNotice(tr("Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
-      }
-      return;
-    }
-    const message = check.text;
-    setChatMessages((current) => [...current, { by: "You", text: message, mine: true }]);
-    setChatDraft("");
-    setMessageCount((count) => count + 1);
-    setNotice(demoOnly("Message added to this local preview"));
   };
 
   const toggleLanguage = useToggleLanguage();
@@ -433,40 +416,6 @@ function AppContent() {
     </ScrollView>
   );
 
-  const renderChat = () => (
-    <View style={styles.chatScreen}>
-      <View>
-        <Txt size={16} weight="800" color={palette.teal}>{tr("Accepted ride · sample conversation", "رحلة مقبولة · محادثة تجريبية")}</Txt>
-        <Txt size={12} color={palette.muted}>{tr("Only confirmed ride participants can message.", "يمكن للمشاركين في الرحلة المؤكدة فقط المراسلة.")}</Txt>
-      </View>
-      <Notice>{tr("Messages stay on this device; chat API is not connected. Maximum length: 1,000 characters.", "تبقى الرسائل على هذا الجهاز؛ المحادثة غير متصلة. الحد الأقصى: 1000 حرف.")}</Notice>
-      <ScrollView contentContainerStyle={styles.chatHistory} showsVerticalScrollIndicator={false}>
-        {chatMessages.map((message, index) => (
-          <View key={`${index}-${message.by}`} style={[styles.chatBubble, message.mine ? styles.chatBubbleMine : styles.chatBubbleOther, rtl && { alignSelf: message.mine ? "flex-start" : "flex-end" }]}>
-            {!message.mine ? <Txt size={11} weight="700" color={palette.teal}>{message.by}</Txt> : null}
-            <Txt size={14}>{message.text}</Txt>
-          </View>
-        ))}
-      </ScrollView>
-      <View style={[styles.chatComposer, rtl && { flexDirection: "row-reverse" }]}>
-        <TextInput
-          value={chatDraft}
-          onChangeText={(value) => setChatDraft(value.slice(0, CHAT_MAX_LENGTH))}
-          placeholder={tr("Write a message…", "اكتب رسالة…")}
-          placeholderTextColor="#98A39A"
-          multiline
-          maxLength={CHAT_MAX_LENGTH}
-          accessibilityLabel={tr("Message", "الرسالة")}
-          style={[styles.chatInput, rtl && { textAlign: "right", writingDirection: "auto" }]}
-        />
-        <Pressable accessibilityRole="button" accessibilityLabel={tr("Send message preview", "معاينة إرسال الرسالة")} onPress={sendChat} style={styles.sendButton}>
-          <AppIcon name="send" color={palette.white} size={18} />
-        </Pressable>
-      </View>
-      <Txt size={11} color={palette.muted} style={{ textAlign: rtl ? "left" : "right" }}>{chatDraft.length}/1000 · {messageCount} {tr("local messages", "رسائل محلية")}</Txt>
-    </View>
-  );
-
   const renderPage = (): React.ReactNode => {
     switch (screen) {
       case "login":
@@ -507,7 +456,7 @@ function AppContent() {
       case "requests":
         return <RequestsScreen />;
       case "chat":
-        return renderChat();
+        return <ChatScreen />;
       default:
         return <HomeScreen />;
     }
@@ -687,64 +636,6 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     opacity: 0,
-  },
-  chatScreen: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 12,
-    gap: 12,
-  },
-  chatHistory: {
-    flexGrow: 1,
-    justifyContent: "flex-end",
-    gap: 10,
-    paddingVertical: 10,
-  },
-  chatBubble: {
-    maxWidth: "84%",
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    gap: 4,
-  },
-  chatBubbleMine: {
-    alignSelf: "flex-end",
-    backgroundColor: "#E1F5E4",
-    borderBottomRightRadius: 5,
-  },
-  chatBubbleOther: {
-    alignSelf: "flex-start",
-    backgroundColor: palette.white,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderBottomLeftRadius: 5,
-  },
-  chatComposer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 9,
-  },
-  chatInput: {
-    flex: 1,
-    minHeight: 48,
-    maxHeight: 110,
-    borderRadius: 23,
-    backgroundColor: palette.white,
-    borderWidth: 1,
-    borderColor: palette.line,
-    paddingHorizontal: 15,
-    paddingTop: 12,
-    fontSize: 14,
-    color: palette.text,
-  },
-  sendButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: palette.green,
-    alignItems: "center",
-    justifyContent: "center",
   },
   logoutOverlay: {
     position: "absolute",
