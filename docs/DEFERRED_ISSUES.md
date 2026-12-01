@@ -19,7 +19,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-09 | Requests screen highlights no tab | Phase 3 (UI decision) | Low |
 | DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
 | DI-11 | `login()` driver branch (reachable via D11). **Group A:** fixed together with DI-01 and DI-26 | Phase 3, group A (with DI-01, DI-11, DI-26) | Medium |
-| DI-12 | `tabTo` sets the role as a hidden side effect | Phase 2F | Medium |
+| DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
 | DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
 | DI-15 | `expo` is one minor version behind SDK 58 expectation | Phase 6 (separate step) | Low |
@@ -130,7 +130,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** `tabTo("driverHome" | "requests")` calls `setIsDriver(true)`. Navigation silently changes the role, which makes the role hard to reason about once state moves into contexts.
 - **Evidence:** `App.tsx:300`.
-- **Target phase:** Phase 2F (with the navigation extraction) or Phase 2D (role moves into the session context). Needs a regression check that no passenger path reaches driver screens.
+- **Status: RESOLVED** (Phase 2F-5, Amr approved 2026-12-01): `tabTo` no longer calls `setIsDriver(true)`. Checked first: `tabTo("driverHome" | "requests")` is only called by the driver tab bar and by the Manage button on Driver home, which are only reachable when the role is already driver, so the write changed nothing on any reachable path. The golden stayed identical.
+- **Target phase:** Phase 2F (done).
 - **Priority:** Medium.
 
 ## DI-13: Static greeting and always-on notification dot

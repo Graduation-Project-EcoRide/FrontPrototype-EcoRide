@@ -33,12 +33,12 @@ type Navigation = {
 const NavigationContext = createContext<Navigation | null>(null);
 
 /**
- * Navigation state and handlers (moved from App.tsx without changes). It sits inside the
- * session and app-state providers because `back()` and `tabTo()` also touch the role and the
- * password-reset fields.
+ * Navigation state and the actions that change it. It sits inside the session and app-state
+ * providers because `back()` reads the role (the home it falls back to) and resets the
+ * password-reset fields. Navigating never changes the role: only the Settings role switch does.
  */
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
-  const { isDriver, setIsDriver } = useSession();
+  const { isDriver } = useSession();
   const { setResetStage, setNewPassword, setConfirmPassword } = useAppState();
   const [screen, setScreen] = useState(INITIAL.screen);
   const [history, setHistory] = useState(INITIAL.history);
@@ -66,7 +66,6 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     setNotice("");
     setHistory([]);
     setScreen(next);
-    if (next === "driverHome" || next === "requests") setIsDriver(true);
   };
 
   const back = () => {
