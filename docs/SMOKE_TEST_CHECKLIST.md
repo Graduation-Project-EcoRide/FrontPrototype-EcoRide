@@ -15,7 +15,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A2 | Tap the language toggle on login | Whole screen switches language; text and fields right-aligned in Arabic; toggle label flips | | | |
 | A3 | Login with empty fields | Notice: enter phone and a 6+ character password | | | |
 | A4 | Login with phone `0790000000`, password `abc123` | Home screen; notice "Local demo session opened"; greeting shows "Maya" | | | |
-| A5 | Log out (section K), return to login | Password field is empty | | | |
+| A5 | Log out (section H), return to login | Password field is empty | | | |
 | A6 | Sign up with a 1-character name | Notice: complete all fields | | | |
 | A7 | Sign up with valid name, phone, password | OTP screen | | | |
 | A8 | OTP: type letters | Letters ignored; only digits appear | | | |
@@ -187,3 +187,7 @@ In Arabic, check each screen and note whether things are mirrored **once** (corr
 1. Run `npm run test:parity:update`. It prints exactly which screens and languages changed, were added or removed.
 2. Send that list to Amr. Do not commit the golden file until Amr approves it.
 3. To see *what* changed on a screen, set `PARITY_DUMP_DIR` (PowerShell: `$env:PARITY_DUMP_DIR="C:\tmp\after"`) and run `npx jest __tests__/smoke/L_ui_parity` once on the last good commit and once on the change; each screen is written as JSON, and the two folders can be diffed.
+
+## Draft persistence (automated only, section M)
+
+`__tests__/smoke/M_draft_persistence.test.tsx` pins how typed values are kept: they survive leaving a screen and coming back (the email, the ride form, the vehicle make and year, the top-up amount, the support text, the chat draft, pick-up and drop-off, the Sign up name and password), the OTP code and the reset passwords are cleared by design, and logout resets all of them (M11). It runs with the rest of `npm run test:smoke`. Nothing in it needs a device.
