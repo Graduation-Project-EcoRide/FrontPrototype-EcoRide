@@ -11,7 +11,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-01 | Change password lands on Login without logout (D11). **Group A:** fixed together with DI-11 and DI-26 | Phase 3, group A (with DI-01, DI-11, DI-26) | High |
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
-| DI-04 | BackHandler effect re-subscribes every render | Phase 2F | Low |
+| DI-04 | BackHandler effect re-subscribes every render: **resolved** (`useAndroidBack`, one subscription) | Done (Phase 2F-3) | n/a |
 | DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
@@ -64,7 +64,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** The hardware-Back `useEffect` has no dependency array, so it removes and re-adds the listener on every render (including once per second on the OTP screen). Functionally correct, small cost.
 - **Evidence:** `App.tsx:457`–`:471`.
-- **Target phase:** Phase 2F, replaced by a `useAndroidBack` hook with a single subscription. B, G and H2 tests must stay green.
+- **Status: RESOLVED** (Phase 2F-3): `src/hooks/useAndroidBack.ts` subscribes once and always calls the latest handler; `AppShell` uses it. The new test N1 counts the subscriptions (it failed before with 9 and 10, now 1) and N2 pins a longer Back sequence; B, G and H2 stayed green.
+- **Target phase:** Phase 2F (done).
 - **Priority:** Low.
 
 ## DI-05: RTL double flip: confirmed on iOS device (Android unverified)

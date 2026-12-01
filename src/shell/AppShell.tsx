@@ -1,6 +1,5 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import { AppIcon } from "../components/shared";
 import { authScreens } from "../constants";
 import { palette, radius } from "../theme";
 import type { ScreenId } from "../types";
+import { useAndroidBack } from "../hooks/useAndroidBack";
 import { useLocale } from "../i18n/LocaleContext";
 import { useSession } from "../state/SessionContext";
 import { useAppState } from "../state/AppStateContext";
@@ -54,20 +54,17 @@ export function AppShell() {
   // Android hardware Back: close the logout dialog, or use the in-app back
   // navigation on screens that show a back arrow (and on auth sub-screens).
   // On root screens it returns false so the OS keeps its default behavior.
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (showLogoutConfirm) {
-        setShowLogoutConfirm(false);
-        return true;
-      }
-      if (screen === "login") return false;
-      if (authScreens.includes(screen) || showBack) {
-        back();
-        return true;
-      }
-      return false;
-    });
-    return () => subscription.remove();
+  useAndroidBack(() => {
+    if (showLogoutConfirm) {
+      setShowLogoutConfirm(false);
+      return true;
+    }
+    if (screen === "login") return false;
+    if (authScreens.includes(screen) || showBack) {
+      back();
+      return true;
+    }
+    return false;
   });
 
   const titlePair = screenTitles[screen];
