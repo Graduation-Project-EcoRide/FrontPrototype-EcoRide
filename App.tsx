@@ -11,37 +11,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import {
-  Button,
-  Card,
-  Chip,
-  Field,
-  Notice,
-  PageScroll,
-  RouteLine,
-  SectionTitle,
-  Txt,
-} from "./src/components/primitives";
+import { Button, Field, Notice, Txt } from "./src/components/primitives";
 import { BottomTabs } from "./src/components/BottomTabs";
-import {
-  AppIcon,
-  Avatar,
-  BrandMark,
-  ChoiceChips,
-  DemoBadge,
-  InfoRow,
-  PersonRow,
-  UploadBox,
-  WalletCard,
-} from "./src/components/shared";
-import { shared } from "./src/components/sharedStyles";
-import {
-  authScreens,
-  CHAT_MAX_LENGTH,
-  REQUIRED_DOCUMENT_COUNT,
-  OTP_CODE_LENGTH,
-} from "./src/constants";
-import { sampleRideRequests } from "./src/fixtures";
+import { AppIcon, BrandMark, DemoBadge } from "./src/components/shared";
+import { authScreens, CHAT_MAX_LENGTH, OTP_CODE_LENGTH } from "./src/constants";
 import { demoOnly } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
 import type { ScreenId } from "./src/types";
@@ -53,12 +26,10 @@ import { AppStateProvider, useAppState } from "./src/state/AppStateContext";
 import { NavigationProvider, useNavigation } from "./src/state/NavigationContext";
 import {
   validateChatMessage,
-  validateDriverApplication,
   validateLogin,
   validateOtp,
   validatePhone,
   validateResetPassword,
-  validateRideOffer,
   validateSignup,
 } from "./src/validation";
 import { WalletScreen } from "./src/screens/shared/WalletScreen";
@@ -73,6 +44,10 @@ import { ProfileScreen } from "./src/screens/shared/ProfileScreen";
 import { SecurityScreen } from "./src/screens/shared/SecurityScreen";
 import { SupportScreen } from "./src/screens/shared/SupportScreen";
 import { MapScreen } from "./src/screens/shared/MapScreen";
+import { DriverApplyScreen } from "./src/screens/driver/DriverApplyScreen";
+import { DriverHomeScreen } from "./src/screens/driver/DriverHomeScreen";
+import { OfferRideScreen } from "./src/screens/driver/OfferRideScreen";
+import { RequestsScreen } from "./src/screens/driver/RequestsScreen";
 
 const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
   rideDetail: ["Ride details", "تفاصيل الرحلة"],
@@ -112,10 +87,7 @@ function AppContent() {
     showLogoutConfirm, setShowLogoutConfirm, fullName, setFullName, password, setPassword,
     newPassword, setNewPassword, confirmPassword, setConfirmPassword, otp, setOtp, otpPurpose,
     setOtpPurpose, resetStage, setResetStage, chatDraft, setChatDraft, chatMessages,
-    setChatMessages, messageCount, setMessageCount, vehicleMake, setVehicleMake, vehicleYear,
-    setVehicleYear, vehicleType, setVehicleType, termsAccepted, setTermsAccepted, documentCount,
-    setDocumentCount, departure, setDeparture, rideFrom, setRideFrom, rideTo, setRideTo,
-    seatCount, setSeatCount, ridePublishedLocally, setRidePublishedLocally, resetAppState,
+    setChatMessages, messageCount, setMessageCount, resetAppState,
   } = useAppState();
   const {
     screen, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction,
@@ -461,189 +433,6 @@ function AppContent() {
     </ScrollView>
   );
 
-  const renderDriverApply = () => (
-    <PageScroll>
-      <Notice>{tr("Driver approval is handled by an administrator. This preview does not upload documents or submit an application.", "تتم الموافقة على السائق من قبل المسؤول. لا ترفع هذه المعاينة وثائق ولا ترسل طلباً.")}</Notice>
-      <Card>
-        <Txt size={18} weight="800" color={palette.teal}>{tr("Vehicle details", "بيانات المركبة")}</Txt>
-        <Field label={tr("Vehicle make and model", "الشركة والطراز")} placeholder={tr("e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} />
-        <Field label={tr("Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" />
-        <ChoiceChips
-          radio={false}
-          options={(["Electric", "Hybrid"] as const).map((type) => ({
-            value: type,
-            label: tr(type, type === "Electric" ? "كهربائية" : "هجينة"),
-          }))}
-          value={vehicleType}
-          onSelect={setVehicleType}
-        />
-      </Card>
-      <Card>
-        <Txt size={18} weight="800" color={palette.teal}>{tr("Required documents", "الوثائق المطلوبة")}</Txt>
-        {["Driving licence", "Vehicle licence"].map((document) => (
-          <UploadBox
-            key={document}
-            onPress={() => {
-              setDocumentCount((count) => Math.min(count + 1, REQUIRED_DOCUMENT_COUNT));
-              previewAction(`${document} picker shown; no image uploaded`);
-            }}
-          >
-            <AppIcon name="document-text-outline" color={palette.teal} size={22} />
-            <View style={{ flex: 1 }}>
-              <Txt size={14} weight="700">{tr(document, document === "Driving licence" ? "رخصة القيادة" : "رخصة المركبة")}</Txt>
-              <Txt size={12} color={palette.muted}>{tr("Tap to preview selection", "اضغط لمعاينة الاختيار")}</Txt>
-            </View>
-            <AppIcon name="add-circle-outline" color={palette.teal} size={20} />
-          </UploadBox>
-        ))}
-        <Txt size={12} color={palette.muted}>{tr(`${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
-      </Card>
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: termsAccepted }}
-        onPress={() => setTermsAccepted((accepted) => !accepted)}
-        style={[styles.termsRow, rtl && { flexDirection: "row-reverse" }]}
-      >
-        <View style={[styles.checkbox, termsAccepted && styles.checkboxChecked]}>
-          {termsAccepted ? <AppIcon name="checkmark" color={palette.white} size={14} /> : null}
-        </View>
-        <Txt size={13} color={palette.muted} style={{ flex: 1 }}>
-          {tr("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")}
-        </Txt>
-      </Pressable>
-      <Button
-        tone="teal"
-        title={tr("Preview application", "معاينة الطلب")}
-        onPress={() => {
-          if (!validateDriverApplication({ termsAccepted, documentCount }).ok) {
-            setNotice(tr("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
-            return;
-          }
-          previewAction("Driver application previewed; it was not submitted");
-        }}
-      />
-    </PageScroll>
-  );
-
-  const renderDriverHome = () => (
-    <PageScroll>
-      <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
-        <View style={{ flex: 1 }}>
-          <Txt size={13} color={palette.muted}>{tr("Driver preview", "معاينة السائق")}</Txt>
-          <Txt size={23} weight="800" color={palette.teal}>{tr("Your rides", "رحلاتك")}</Txt>
-        </View>
-        <Pressable accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={shared.iconButton}>
-          <AppIcon name="notifications-outline" color={palette.teal} />
-        </Pressable>
-      </View>
-      <WalletCard tone="teal">
-        <Txt size={12} weight="600" color="#CDECE5">{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
-        <InfoRow>
-          <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
-          <AppIcon name="wallet-outline" color="#CDECE5" size={24} />
-        </InfoRow>
-        <Button
-          title={tr("Charge account", "شحن المحفظة")}
-          secondary
-          tone="teal"
-          onPress={() => go("wallet")}
-          icon={<AppIcon name="add-circle-outline" color={palette.teal} size={18} />}
-        />
-      </WalletCard>
-      <Card>
-        <Button
-          title={tr("Create new ride", "إنشاء رحلة جديدة")}
-          tone="teal"
-          onPress={() => go("offerRide")}
-          icon={<AppIcon name="add-circle-outline" color={palette.white} size={19} />}
-        />
-        <Txt size={13} color={palette.muted}>{tr("Set up a scheduled route and review it before publishing.", "جهّز مساراً مجدولاً وراجعه قبل النشر.")}</Txt>
-      </Card>
-      <SectionTitle title={tr("My rides", "رحلاتي")} action={tr("Manage requests", "إدارة الطلبات")} onAction={() => tabTo("requests")} />
-      <Card style={styles.driverRideCard}>
-        <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-          <Chip label={tr(ridePublishedLocally ? "Local preview" : "Active · sample", ridePublishedLocally ? "معاينة محلية" : "نشطة · مثال")} tone="teal" />
-          <Txt size={13} weight="700" color={palette.teal}>45.00 JOD</Txt>
-        </View>
-        <RouteLine from="Downtown Station" to="Northtown Mall" />
-        <InfoRow>
-          <Txt size={12} color={palette.muted}>{tr("3 seats available · Today, 2:30 PM", "3 مقاعد متاحة · اليوم، 2:30 م")}</Txt>
-          <Button title={tr("Manage", "إدارة")} compact secondary tone="teal" onPress={() => tabTo("requests")} />
-        </InfoRow>
-        <Button title={tr("Preview start ride", "معاينة بدء الرحلة")} compact tone="teal" onPress={() => previewAction("Start-ride action previewed; trip state not changed")} />
-      </Card>
-      <Button
-        title={tr("Open accepted-ride messages", "فتح رسائل الرحلة المقبولة")}
-        secondary
-        tone="teal"
-        onPress={() => go("chat")}
-        icon={<AppIcon name="chatbubble-outline" color={palette.teal} size={17} />}
-      />
-      <Notice>{tr("Driver tools are a prototype. Approval, wallet reserve, seat count, and ride status must come from the backend.", "أدوات السائق نموذج أولي. يجب أن تأتي الموافقة والرصيد والمقاعد وحالة الرحلة من الخادم.")}</Notice>
-    </PageScroll>
-  );
-
-  const renderOfferRide = () => (
-    <PageScroll>
-      <Notice>{tr("Route, fare, and seat rules must be confirmed by the API. Publishing is disabled in this preview.", "يجب تأكيد المسار والأجرة والمقاعد من الواجهة الخلفية. النشر غير متاح في هذه المعاينة.")}</Notice>
-      <Card>
-        <Field label={tr("Start location", "موقع الانطلاق")} placeholder={tr("Enter a location", "أدخل موقعاً")} value={rideFrom} onChangeText={setRideFrom} />
-        <Field label={tr("Destination", "الوجهة")} placeholder={tr("Enter a destination", "أدخل الوجهة")} value={rideTo} onChangeText={setRideTo} />
-        <View style={[styles.formRow, rtl && { flexDirection: "row-reverse" }]}>
-          <View style={{ flex: 1 }}>
-            <Field label={tr("Departure", "المغادرة")} placeholder="Today · 2:30 PM" value={departure} onChangeText={setDeparture} />
-          </View>
-          <View style={{ width: 104 }}>
-            <Field label={tr("Seats", "المقاعد")} placeholder="3" value={seatCount} onChangeText={setSeatCount} keyboardType="number-pad" />
-          </View>
-        </View>
-        <Button title={tr("Add a stop (optional)", "إضافة محطة (اختياري)")} secondary tone="teal" onPress={() => previewAction("Optional stop control shown; route service not connected")} />
-      </Card>
-      <Card>
-        <Txt size={16} weight="700" color={palette.teal}>{tr("Route preview", "معاينة المسار")}</Txt>
-        <View style={[styles.routePreview, rtl && { flexDirection: "row-reverse" }]}>
-          <AppIcon name="navigate-outline" color={palette.teal} size={22} />
-          <View style={{ flex: 1 }}>
-            <Txt size={13} weight="700">{rideFrom || tr("Start point", "نقطة الانطلاق")} → {rideTo || tr("Destination", "الوجهة")}</Txt>
-            <Txt size={12} color={palette.muted}>{tr("OSRM/Nominatim are not connected", "خدمات OSRM وNominatim غير متصلة")}</Txt>
-          </View>
-        </View>
-      </Card>
-      <Button
-        tone="teal"
-        title={tr("Preview ride", "معاينة الرحلة")}
-        onPress={() => {
-          if (!validateRideOffer({ from: rideFrom, to: rideTo }).ok) {
-            setNotice(tr("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."));
-            return;
-          }
-          setRidePublishedLocally(true);
-          previewAction("Ride preview saved locally; it was not published");
-        }}
-      />
-    </PageScroll>
-  );
-
-  const renderRequests = () => (
-    <PageScroll>
-      <Notice>{tr("Requests shown are fictional. Accept/reject actions do not change a ride.", "الطلبات المعروضة خيالية. إجراءات القبول والرفض لا تغيّر الرحلة.")}</Notice>
-      {sampleRideRequests.map((request) => (
-        <Card key={request.name}>
-          <PersonRow avatar={<Avatar initials={request.initials} tone="teal" />} trailing={<Chip label={tr("Pending", "قيد الانتظار")} tone="amber" />}>
-            <Txt size={15} weight="700">{request.name}</Txt>
-            <Txt size={12} color={palette.muted}>★ {request.rating} · {request.trips}</Txt>
-          </PersonRow>
-          <Txt size={13} weight="600">{request.route}</Txt>
-          <View style={[shared.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
-            <Button title={tr("Preview accept", "معاينة القبول")} compact tone="teal" onPress={() => previewAction("Request acceptance previewed; no seat was reserved")} />
-            <Button title={tr("Reject", "رفض")} compact secondary tone="teal" onPress={() => previewAction("Request rejection previewed; no status changed")} />
-          </View>
-        </Card>
-      ))}
-      <Notice>{tr("Chat is only available after a request is accepted; see the sample conversation in Messages.", "تتاح المحادثة بعد قبول الطلب فقط؛ راجع المحادثة التجريبية في الرسائل.")}</Notice>
-    </PageScroll>
-  );
-
   const renderChat = () => (
     <View style={styles.chatScreen}>
       <View>
@@ -710,13 +499,13 @@ function AppContent() {
       case "history":
         return <HistoryScreen />;
       case "driverApply":
-        return renderDriverApply();
+        return <DriverApplyScreen />;
       case "driverHome":
-        return renderDriverHome();
+        return <DriverHomeScreen />;
       case "offerRide":
-        return renderOfferRide();
+        return <OfferRideScreen />;
       case "requests":
-        return renderRequests();
+        return <RequestsScreen />;
       case "chat":
         return renderChat();
       default:
@@ -898,44 +687,6 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     opacity: 0,
-  },
-  termsRow: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: "#94A69A",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: palette.white,
-  },
-  checkboxChecked: {
-    backgroundColor: palette.teal,
-    borderColor: palette.teal,
-  },
-  driverRideCard: {
-    borderLeftWidth: 4,
-    borderLeftColor: palette.teal,
-  },
-  formRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  routePreview: {
-    minHeight: 58,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: "#F1F7F5",
   },
   chatScreen: {
     flex: 1,
