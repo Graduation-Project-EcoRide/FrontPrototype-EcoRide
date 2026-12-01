@@ -24,7 +24,6 @@ export function DriverApplyScreen() {
         <Field label={tr("Vehicle make and model", "الشركة والطراز")} placeholder={tr("e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} />
         <Field label={tr("Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" />
         <ChoiceChips
-          radio={false}
           options={(["Electric", "Hybrid"] as const).map((type) => ({
             value: type,
             label: tr(type, type === "Electric" ? "كهربائية" : "هجينة"),

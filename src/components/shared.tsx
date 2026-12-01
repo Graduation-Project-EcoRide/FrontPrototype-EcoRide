@@ -139,21 +139,18 @@ export function UploadBox({
 /**
  * A row (or wrapping group) of selectable pills. Owns the layout, the selected look and the
  * row flip. `variant="pill"` is the equal-width pill row; `"chip"` is the compact wrapping chip.
- * `radio` adds radio accessibility (role and selected state); the vehicle-type pills pass
- * `radio={false}` to keep today's behavior (DI-23).
+ * Every pill has the radio role and a selected state, so screen readers announce the choice.
  */
 export function ChoiceChips<T extends string>({
   options,
   value,
   onSelect,
   variant = "pill",
-  radio = true,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onSelect: (value: T) => void;
   variant?: "pill" | "chip";
-  radio?: boolean;
 }) {
   const { rtl } = useLocale();
   const pill = variant === "pill";
@@ -164,7 +161,8 @@ export function ChoiceChips<T extends string>({
         return (
           <Pressable
             key={option.value}
-            {...(radio ? { accessibilityRole: "radio" as const, accessibilityState: { selected } } : {})}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
             onPress={() => onSelect(option.value)}
             style={[
               pill ? styles.choice : styles.categoryChip,

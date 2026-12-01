@@ -30,7 +30,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 3 | Medium |
 | DI-21 | Input-rule gaps pinned by the K tests (top-up amount, seats, repeated document tap, login password spaces) | Phase 3 (decision) | Medium |
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
-| DI-23 | Vehicle-type pills have no radio accessibility role or state | Phase 3 | Low |
+| DI-23 | Vehicle-type pills have no radio accessibility role or state: **resolved** (Phase 3-1) | Done (Phase 3-1) | n/a |
 | DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
 | DI-25 | `AppStateProvider` holds 36 unrelated states; split it by domain once the screens are extracted | Phase 4 | Medium |
 | DI-26 | `login()` uses the Sign-up full-name draft as the display name. **Decided:** Login never sets the name; sign-up completion keeps setting it (UC-ER-01). **Group A** with DI-01 | Phase 3, group A (with DI-01) | Low |
@@ -231,7 +231,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** In Driver apply, the "Electric" / "Hybrid" pills are `Pressable`s without `accessibilityRole="radio"` or `accessibilityState={{ selected }}`, unlike the payment-method pills (ride details) and the support-category pills, which have both. Screen readers do not announce which vehicle type is selected. Found while planning Phase 2C; deliberately **not changed** there (Amr's decision), so the extraction keeps today's semantics.
 - **Evidence:** the vehicle-type `Pressable` in `renderDriverApply` (`App.tsx`), compared with the payment pills (`accessibilityRole="radio"`) in `renderRideDetail` and the support categories in `renderSupport`; Phase 2C UI parity test (`L_ui_parity`) pins the current props.
-- **Target phase:** Phase 3 (accessibility fix, with Amr's approval; update the parity golden in the same change).
+- **Status: RESOLVED** (Phase 3-1, Amr approved option 1 on 2026-12-02): the vehicle-type pills now have `accessibilityRole="radio"` and `accessibilityState={{ selected }}`, same look. `ChoiceChips` no longer has a `radio` option: every pill group has both. New test E17 (it failed before the change). The parity golden changes for `driver-apply` (en, ar) only: per language two pill elements gain the role and the selected state, nothing else.
+- **Target phase:** Phase 3 (done).
 - **Priority:** Low.
 
 ## DI-24: Jest's default worker count thrashes memory on a cold cache

@@ -1,5 +1,5 @@
 /**
- * Section E: Driver flow. Mirrors docs/SMOKE_TEST_CHECKLIST.md E1-E16.
+ * Section E: Driver flow. Mirrors docs/SMOKE_TEST_CHECKLIST.md E1-E16. E17 is automated only (DI-23).
  */
 import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
@@ -197,5 +197,19 @@ describe("E. Driver flow", () => {
     await press(rows.switchRole(t));
     expect(isAt.home(t)).toBe(true);
     expect(screen.getByRole("tab", { name: tabs.rides(t) })).toBeTruthy();
+  });
+
+  forLangs("E17", "vehicle-type pills announce the radio role and the selected type (DI-23)", async ({ lang, t }) => {
+    await atDriverHome(lang, t);
+    await openTab(tabs.settings(t));
+    await press(rows.applyToDrive(t));
+    const electric = t("Electric", "كهربائية");
+    const hybrid = t("Hybrid", "هجينة");
+    // Electric is the default
+    expect(screen.getByRole("radio", { name: electric, selected: true })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: hybrid, selected: false })).toBeTruthy();
+    await pressRole("radio", hybrid);
+    expect(screen.getByRole("radio", { name: hybrid, selected: true })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: electric, selected: false })).toBeTruthy();
   });
 });
