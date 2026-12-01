@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
-import { authScreens } from "../constants";
+import { isAuthScreen } from "../navigation/routes";
 import { demoOnly } from "../services/ecoRideApi";
 import type { ScreenId, TabTarget } from "../types";
 import { useAppState } from "./AppStateContext";
@@ -72,7 +72,7 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   const back = () => {
     setNotice("");
     if (history.length === 0) {
-      if (authScreens.includes(screen)) {
+      if (isAuthScreen(screen)) {
         // Never fall through to an app screen from the auth flow.
         setResetStage(0);
         setNewPassword("");

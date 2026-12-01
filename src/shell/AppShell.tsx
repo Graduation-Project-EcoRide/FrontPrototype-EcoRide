@@ -11,30 +11,14 @@ import { StatusBar } from "expo-status-bar";
 import { Button, Notice, Txt } from "../components/primitives";
 import { BottomTabs } from "../components/BottomTabs";
 import { AppIcon } from "../components/shared";
-import { authScreens } from "../constants";
 import { palette, radius } from "../theme";
-import type { ScreenId } from "../types";
 import { useAndroidBack } from "../hooks/useAndroidBack";
 import { useLocale } from "../i18n/LocaleContext";
+import { isAuthScreen, routeTitle, showsBackArrow, showsTabBar } from "../navigation/routes";
 import { useSession } from "../state/SessionContext";
 import { useAppState } from "../state/AppStateContext";
 import { useNavigation } from "../state/NavigationContext";
 import { ScreenRouter } from "../screens/ScreenRouter";
-
-const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
-  rideDetail: ["Ride details", "تفاصيل الرحلة"],
-  booking: ["Booking preview", "معاينة الحجز"],
-  wallet: ["Wallet", "المحفظة"],
-  alerts: ["Notifications", "الإشعارات"],
-  profile: ["Personal information", "المعلومات الشخصية"],
-  security: ["Password & security", "كلمة المرور والأمان"],
-  support: ["Help & support", "المساعدة والدعم"],
-  history: ["Ride history", "سجل الرحلات"],
-  driverApply: ["Become a driver", "انضم كسائق"],
-  offerRide: ["Create a ride", "إنشاء رحلة"],
-  requests: ["Passenger requests", "طلبات الركاب"],
-  chat: ["Messages", "الرسائل"],
-};
 
 export function AppShell() {
   const { rtl, tr } = useLocale();
@@ -50,7 +34,7 @@ export function AppShell() {
     resetSession();
   };
 
-  const showBack = !["login", "signup", "forgot", "otp", "home", "rides", "map", "settings", "driverHome", "requests"].includes(screen);
+  const showBack = showsBackArrow(screen);
   // Android hardware Back: close the logout dialog, or use the in-app back
   // navigation on screens that show a back arrow (and on auth sub-screens).
   // On root screens it returns false so the OS keeps its default behavior.
@@ -60,20 +44,18 @@ export function AppShell() {
       return true;
     }
     if (screen === "login") return false;
-    if (authScreens.includes(screen) || showBack) {
+    if (isAuthScreen(screen) || showBack) {
       back();
       return true;
     }
     return false;
   });
 
-  const titlePair = screenTitles[screen];
-  const headerTitle = titlePair ? tr(titlePair[0], titlePair[1]) : "EcoRide";
-  const showTabs =
-    ["home", "rides", "map", "settings", "driverHome", "requests"].includes(screen) ||
-    (screen === "chat" && isDriver);
+  const title = routeTitle(screen);
+  const headerTitle = title ? tr(title[0], title[1]) : "EcoRide";
+  const showTabs = showsTabBar(screen, isDriver);
 
-  const isAuth = authScreens.includes(screen);
+  const isAuth = isAuthScreen(screen);
   if (isAuth) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: screen === "login" ? "#A8E2B6" : palette.background }]}>

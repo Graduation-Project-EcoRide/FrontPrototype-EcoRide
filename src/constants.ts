@@ -1,8 +1,3 @@
-import type { ScreenId } from "./types";
-
-/** Screens shown before sign-in (no header, no tab bar). */
-export const authScreens: ScreenId[] = ["login", "signup", "otp", "forgot"];
-
 // OTP preview: number of digits in the code, and timers (seconds).
 export const OTP_CODE_LENGTH = 5;
 export const OTP_RESEND_SECONDS = 60;
