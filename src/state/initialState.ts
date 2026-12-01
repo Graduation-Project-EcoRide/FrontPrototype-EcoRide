@@ -55,7 +55,7 @@ export const INITIAL_APP_STATE = {
   vehicleYear: "",
   vehicleType: "Electric" as VehicleType,
   termsAccepted: false,
-  documentCount: 0,
+  documentsPreviewed: [] as string[],
   departure: "",
   rideFrom: "",
   rideTo: "",

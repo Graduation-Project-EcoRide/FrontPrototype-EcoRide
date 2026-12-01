@@ -14,7 +14,7 @@ export function DriverApplyScreen() {
   const { previewAction, showNotice } = useNavigation();
   const {
     vehicleMake, setVehicleMake, vehicleYear, setVehicleYear, vehicleType, setVehicleType,
-    setDocumentCount, documentCount, termsAccepted, setTermsAccepted,
+    setDocumentsPreviewed, documentsPreviewed, termsAccepted, setTermsAccepted,
   } = useAppState();
   return (
     <PageScroll>
@@ -38,7 +38,8 @@ export function DriverApplyScreen() {
           <UploadBox
             key={document}
             onPress={() => {
-              setDocumentCount((count) => Math.min(count + 1, REQUIRED_DOCUMENT_COUNT));
+              // each document counts once, however often it is tapped
+              setDocumentsPreviewed((previewed) => (previewed.includes(document) ? previewed : [...previewed, document]));
               previewAction(`${document} picker shown; no image uploaded`);
             }}
           >
@@ -50,7 +51,7 @@ export function DriverApplyScreen() {
             <AppIcon name="add-circle-outline" color={palette.teal} size={20} />
           </UploadBox>
         ))}
-        <Txt size={12} color={palette.muted}>{tr(`${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
+        <Txt size={12} color={palette.muted}>{tr(`${documentsPreviewed.length}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentsPreviewed.length}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
       </Card>
       <Pressable
         accessibilityRole="checkbox"
@@ -69,7 +70,7 @@ export function DriverApplyScreen() {
         tone="teal"
         title={tr("Preview application", "معاينة الطلب")}
         onPress={() => {
-          if (!validateDriverApplication({ termsAccepted, documentCount }).ok) {
+          if (!validateDriverApplication({ termsAccepted, documentCount: documentsPreviewed.length }).ok) {
             showNotice(tr("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
             return;
           }

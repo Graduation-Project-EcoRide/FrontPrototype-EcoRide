@@ -410,12 +410,30 @@ describe("K. Validation boundaries (characterization)", () => {
     expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
   });
 
-  forLangs("K12", "driver apply: QUIRK pinned: tapping the SAME document twice also reaches 2/2", async ({ lang, t }) => {
+  forLangs("K12", "driver apply: the SAME document tapped twice counts once; both documents are needed (DI-21 #3)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await openTab(tabs.settings(t));
     await press(rows.applyToDrive(t));
+    const counter = (n: number) => t(`${n}/2 document controls previewed`, `تمت معاينة ${n}/2 من الوثائق`);
     await press(t("Driving licence", "رخصة القيادة"));
     await press(t("Driving licence", "رخصة القيادة"));
-    expect(hasText(t("2/2 document controls previewed", "تمت معاينة 2/2 من الوثائق"))).toBe(true);
+    expect(hasText(counter(1))).toBe(true);
+    expect(hasText(counter(2))).toBe(false);
+    // with the terms accepted, one document is still not enough
+    await pressRole(
+      "checkbox",
+      new RegExp(t("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")),
+    );
+    await press(t("Preview application", "معاينة الطلب"));
+    expect(hasText(M.applyBad(t))).toBe(true);
+    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(false);
+    // the second, different document completes the set; tapping either again changes nothing
+    await press(t("Vehicle licence", "رخصة المركبة"));
+    expect(hasText(counter(2))).toBe(true);
+    await press(t("Driving licence", "رخصة القيادة"));
+    await press(t("Vehicle licence", "رخصة المركبة"));
+    expect(hasText(counter(2))).toBe(true);
+    await press(t("Preview application", "معاينة الطلب"));
+    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
   });
 });

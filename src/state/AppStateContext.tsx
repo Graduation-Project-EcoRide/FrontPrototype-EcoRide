@@ -52,7 +52,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [vehicleYear, setVehicleYear] = useState(INITIAL.vehicleYear);
   const [vehicleType, setVehicleType] = useState(INITIAL.vehicleType);
   const [termsAccepted, setTermsAccepted] = useState(INITIAL.termsAccepted);
-  const [documentCount, setDocumentCount] = useState(INITIAL.documentCount);
+  const [documentsPreviewed, setDocumentsPreviewed] = useState(INITIAL.documentsPreviewed);
   const [departure, setDeparture] = useState(INITIAL.departure);
   const [rideFrom, setRideFrom] = useState(INITIAL.rideFrom);
   const [rideTo, setRideTo] = useState(INITIAL.rideTo);
@@ -91,7 +91,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       vehicleYear: setVehicleYear,
       vehicleType: setVehicleType,
       termsAccepted: setTermsAccepted,
-      documentCount: setDocumentCount,
+      documentsPreviewed: setDocumentsPreviewed,
       departure: setDeparture,
       rideFrom: setRideFrom,
       rideTo: setRideTo,
@@ -132,7 +132,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       vehicleYear, setVehicleYear,
       vehicleType, setVehicleType,
       termsAccepted, setTermsAccepted,
-      documentCount, setDocumentCount,
+      documentsPreviewed, setDocumentsPreviewed,
       departure, setDeparture,
       rideFrom, setRideFrom,
       rideTo, setRideTo,
@@ -168,7 +168,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       vehicleYear,
       vehicleType,
       termsAccepted,
-      documentCount,
+      documentsPreviewed,
       departure,
       rideFrom,
       rideTo,
