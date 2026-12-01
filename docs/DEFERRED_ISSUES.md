@@ -27,7 +27,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 5 | Low |
 | DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-19 | Chat bubbles in Arabic (I10): **closed, not reproducible on device** | Closed | n/a |
-| DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 3 | Medium |
+| DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 6 (the one final device pass; moved from Phase 3 by decision 2026-12-02) | Medium |
 | DI-21 | Input-rule gaps pinned by the K tests: **resolved** (login password, top-up amount, seats, documents) | Done (Phase 3-2 to 3-5) | n/a |
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
 | DI-23 | Vehicle-type pills have no radio accessibility role or state: **resolved** (Phase 3-1) | Done (Phase 3-1) | n/a |
@@ -199,7 +199,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** Sections I (RTL layout) and J (cold start, background, keyboard) were run on **iOS only** (iPhone 14, iOS 26.7.3, Expo Go; all of J passed). The automated Jest suite uses the Android preset but is a simulation and cannot judge layout, startup or keyboard behavior. **Android RTL is still unverified on a device**, and RTL layout can differ between platforms.
 - **Evidence:** Amr's device results (2026-11-30); the Jest suite's `I-evidence-*` tests only record style props.
-- **Target phase:** Phase 3 (runtime testing), and again after the Phase 2D RTL fix, since that change affects layout on both platforms.
+- **Target phase:** Phase 6 (the final device pass; it was Phase 3).
+- **Moved to Phase 6 (Amr, 2026-12-02):** all manual device checks (this one, the Phase 3 iPhone re-check, VoiceOver H7 and E17) are done in ONE final pass in Phase 6. The running list is `docs/DEVICE_CHECKS.md`.
 - **Decision (Amr, 2026-12-02):** a teammate runs a short Android checklist on a physical Android phone with Expo Go: sections I and J, hardware Back, the keyboard in the auth screens, and the logout dialog. The checklist is `docs/ANDROID_CHECKLIST.md`.
 - **Priority:** Medium.
 
