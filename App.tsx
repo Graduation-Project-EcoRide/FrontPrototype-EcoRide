@@ -54,12 +54,12 @@ import {
 } from "./src/fixtures";
 import { demoOnly, integrationStatus } from "./src/services/ecoRideApi";
 import { palette, radius } from "./src/theme";
-import type { Ride, ScreenId, TabTarget } from "./src/types";
+import type { Ride, ScreenId } from "./src/types";
 import { useOtpTimer } from "./src/hooks/useOtpTimer";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { DEFAULT_USER_NAME, SessionProvider, useSession } from "./src/state/SessionContext";
-import { INITIAL_NAVIGATION_STATE as INITIAL_NAV } from "./src/state/initialState";
 import { AppStateProvider, useAppState } from "./src/state/AppStateContext";
+import { NavigationProvider, useNavigation } from "./src/state/NavigationContext";
 import { getInitials } from "./src/utils";
 import {
   validateChatMessage,
@@ -97,7 +97,9 @@ export default function App() {
     <LocaleProvider>
       <SessionProvider>
         <AppStateProvider>
-          <AppContent />
+          <NavigationProvider>
+            <AppContent />
+          </NavigationProvider>
         </AppStateProvider>
       </SessionProvider>
     </LocaleProvider>
@@ -106,9 +108,6 @@ export default function App() {
 
 function AppContent() {
   const { rtl, toggleLanguage: toggleLocale, tr } = useLocale();
-  const [screen, setScreen] = useState(INITIAL_NAV.screen);
-  const [history, setHistory] = useState(INITIAL_NAV.history);
-  const [notice, setNotice] = useState(INITIAL_NAV.notice);
   const { isDriver, setIsDriver, userName, setUserName, phone, setPhone, resetSession } = useSession();
   const {
     showLogoutConfirm, setShowLogoutConfirm,
@@ -146,48 +145,10 @@ function AppContent() {
     ridePublishedLocally, setRidePublishedLocally,
     resetAppState,
   } = useAppState();
+  const { screen, history, notice, setScreen, setHistory, setNotice, go, tabTo, back, previewAction, resetNavigation } =
+    useNavigation();
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = useOtpTimer(screen === "otp");
-
-  // `nextNotice` lets a caller show a message on the destination screen;
-  // without it the notice is cleared, as before.
-  const go = (next: ScreenId, nextNotice = "") => {
-    setNotice(nextNotice);
-    setHistory((current) => [...current, screen]);
-    setScreen(next);
-  };
-
-  const tabTo = (next: TabTarget) => {
-    setNotice("");
-    setHistory([]);
-    setScreen(next);
-    if (next === "driverHome" || next === "requests") setIsDriver(true);
-  };
-
-  const back = () => {
-    setNotice("");
-    if (history.length === 0) {
-      if (authScreens.includes(screen)) {
-        // Never fall through to an app screen from the auth flow.
-        setResetStage(0);
-        setNewPassword("");
-        setConfirmPassword("");
-        setScreen("login");
-        return;
-      }
-      setScreen(isDriver ? "driverHome" : "home");
-      return;
-    }
-    if (screen === "forgot") {
-      setResetStage(0);
-      setNewPassword("");
-      setConfirmPassword("");
-    }
-    setScreen(history[history.length - 1]);
-    setHistory(history.slice(0, -1));
-  };
-
-  const previewAction = (label: string) => setNotice(demoOnly(label));
 
   const login = () => {
     if (!validateLogin({ phone, password }).ok) {
@@ -274,12 +235,10 @@ function AppContent() {
     setNotice("");
   };
 
-  // Logout: navigation back to the start, the app-level state back to its starting values
-  // (resetAppState), and the session. Language is kept on purpose.
+  // Logout: navigation back to the start, the app-level state back to its starting values,
+  // and the session. Language is kept on purpose.
   const logout = () => {
-    setScreen(INITIAL_NAV.screen);
-    setHistory(INITIAL_NAV.history);
-    setNotice(INITIAL_NAV.notice);
+    resetNavigation();
     resetAppState();
     resetSession();
   };

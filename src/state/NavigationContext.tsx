@@ -1,0 +1,122 @@
+import React, { createContext, useCallback, useContext, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { authScreens } from "../constants";
+import { demoOnly } from "../services/ecoRideApi";
+import type { ScreenId, TabTarget } from "../types";
+import { useAppState } from "./AppStateContext";
+import { INITIAL_NAVIGATION_STATE as INITIAL } from "./initialState";
+import { useSession } from "./SessionContext";
+
+type NavigationState = typeof INITIAL;
+
+type Navigation = {
+  screen: ScreenId;
+  /** Screens to return to, oldest first. `back()` pops the last one. */
+  history: ScreenId[];
+  /** The message shown under the header; cleared on every navigation. */
+  notice: string;
+  setScreen: Dispatch<SetStateAction<ScreenId>>;
+  setHistory: Dispatch<SetStateAction<ScreenId[]>>;
+  setNotice: Dispatch<SetStateAction<string>>;
+  /** `nextNotice` lets a caller show a message on the destination screen. */
+  go: (next: ScreenId, nextNotice?: string) => void;
+  /** Open a bottom-tab screen; the history is cleared. */
+  tabTo: (next: TabTarget) => void;
+  back: () => void;
+  /** Show the "preview only" message for an action that has no backend. */
+  previewAction: (label: string) => void;
+  /** Logout: back to the starting screen with no history and no notice. */
+  resetNavigation: () => void;
+};
+
+const NavigationContext = createContext<Navigation | null>(null);
+
+/**
+ * Navigation state and handlers (moved from App.tsx without changes). It sits inside the
+ * session and app-state providers because `back()` and `tabTo()` also touch the role and the
+ * password-reset fields.
+ */
+export function NavigationProvider({ children }: { children: React.ReactNode }) {
+  const { isDriver, setIsDriver } = useSession();
+  const { setResetStage, setNewPassword, setConfirmPassword } = useAppState();
+  const [screen, setScreen] = useState(INITIAL.screen);
+  const [history, setHistory] = useState(INITIAL.history);
+  const [notice, setNotice] = useState(INITIAL.notice);
+
+  // `nextNotice` lets a caller show a message on the destination screen;
+  // without it the notice is cleared, as before.
+  const go = (next: ScreenId, nextNotice = "") => {
+    setNotice(nextNotice);
+    setHistory((current) => [...current, screen]);
+    setScreen(next);
+  };
+
+  const tabTo = (next: TabTarget) => {
+    setNotice("");
+    setHistory([]);
+    setScreen(next);
+    if (next === "driverHome" || next === "requests") setIsDriver(true);
+  };
+
+  const back = () => {
+    setNotice("");
+    if (history.length === 0) {
+      if (authScreens.includes(screen)) {
+        // Never fall through to an app screen from the auth flow.
+        setResetStage(0);
+        setNewPassword("");
+        setConfirmPassword("");
+        setScreen("login");
+        return;
+      }
+      setScreen(isDriver ? "driverHome" : "home");
+      return;
+    }
+    if (screen === "forgot") {
+      setResetStage(0);
+      setNewPassword("");
+      setConfirmPassword("");
+    }
+    setScreen(history[history.length - 1]);
+    setHistory(history.slice(0, -1));
+  };
+
+  const previewAction = (label: string) => setNotice(demoOnly(label));
+
+  // The typed map makes TypeScript fail if a key is added to INITIAL_NAVIGATION_STATE without a
+  // setter here, so logout cannot silently drift from the starting values.
+  const resetNavigation = useCallback(() => {
+    const setters: { [K in keyof NavigationState]: (value: NavigationState[K]) => void } = {
+      screen: setScreen,
+      history: setHistory,
+      notice: setNotice,
+    };
+    (Object.keys(INITIAL) as (keyof NavigationState)[]).forEach((key) => {
+      (setters[key] as (value: unknown) => void)(INITIAL[key]);
+    });
+  }, []);
+
+  // Not memoized: `go`, `tabTo` and `back` read the current screen and history, so the value
+  // changes with every navigation anyway.
+  const value: Navigation = {
+    screen,
+    history,
+    notice,
+    setScreen,
+    setHistory,
+    setNotice,
+    go,
+    tabTo,
+    back,
+    previewAction,
+    resetNavigation,
+  };
+
+  return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
+}
+
+export function useNavigation(): Navigation {
+  const value = useContext(NavigationContext);
+  if (!value) throw new Error("useNavigation must be used inside <NavigationProvider>");
+  return value;
+}
