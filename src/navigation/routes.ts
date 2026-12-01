@@ -13,6 +13,8 @@ type Route = {
   title?: readonly [string, string];
   /** "driver": the tab bar is shown on this screen only for the driver role (the driver's Messages tab). */
   tabBar?: "driver";
+  /** The tab shown as selected while this screen is open, when the screen has no tab of its own. */
+  highlightTab?: ScreenId;
 };
 
 /**
@@ -29,8 +31,9 @@ export const routes: Record<ScreenId, Route> = {
   map: { kind: "tab" },
   settings: { kind: "tab" },
   driverHome: { kind: "tab" },
-  // Passenger requests is reached from Driver home; it has no tab of its own (DI-09).
-  requests: { kind: "tab", title: ["Passenger requests", "طلبات الركاب"] },
+  // Passenger requests is reached from Driver home and has no tab of its own, so the driver's Home
+  // tab is shown as selected (DI-09).
+  requests: { kind: "tab", title: ["Passenger requests", "طلبات الركاب"], highlightTab: "driverHome" },
   rideDetail: { kind: "stack", title: ["Ride details", "تفاصيل الرحلة"] },
   booking: { kind: "stack", title: ["Booking preview", "معاينة الحجز"] },
   wallet: { kind: "stack", title: ["Wallet", "المحفظة"] },
@@ -53,3 +56,6 @@ export const showsTabBar = (screen: ScreenId, isDriver: boolean): boolean =>
   routes[screen].kind === "tab" || (routes[screen].tabBar === "driver" && isDriver);
 
 export const routeTitle = (screen: ScreenId): readonly [string, string] | undefined => routes[screen].title;
+
+/** The screen whose tab is shown as selected: the screen itself, or its `highlightTab`. */
+export const activeTab = (screen: ScreenId): ScreenId => routes[screen].highlightTab ?? screen;

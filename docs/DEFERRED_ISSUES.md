@@ -16,7 +16,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal` | Phase 3 (moved from 2C; behavior change) | Medium |
-| DI-09 | Requests screen highlights no tab | Phase 3 (UI decision) | Low |
+| DI-09 | Requests screen highlights no tab: **resolved** (the driver's Home tab is highlighted) | Done (Phase 3-6) | n/a |
 | DI-10 | Two password policies (6 vs 12 characters) | Phase 2B (decision), fix in Phase 3 | Medium |
 | DI-11 | Login opens the last-used mode (spec UC-ER-02): **keep** the `login()` driver branch and pin it with a test | Phase 3 (test only) | Low |
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
@@ -110,7 +110,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** On the driver `requests` screen no bottom tab is highlighted, because the driver tab list has no "requests" entry. Changing it alters visible UI, so it needs approval (for example, highlight "Home").
 - **Evidence:** `App.tsx:187` (driver tab list), `App.tsx:476` (`showTabs`); test `E7` pins the current behavior ("no tab selected").
-- **Target phase:** Phase 3, as a UI decision (Amr's decision 2026-12-01): Phase 2F kept the screen and tab state byte-identical, and the route table in `src/navigation/routes.ts` now describes the screen (`requests` is a root screen with no tab of its own). Changing the highlight changes the UI, so E7 and the parity golden entry for the requests screen would change and need approval.
+- **Status: RESOLVED** (Phase 3-6, Amr chose option 2 on 2026-12-02): on `requests` the driver's Home tab is shown as selected (the route table has `highlightTab: "driverHome"` and `AppShell` passes `activeTab(screen)` to the tab bar). Requests is still a root screen with no tab of its own. E7 was rewritten (it pinned "no tab selected"). The parity golden changed for `requests` (en, ar) only: the Home tab gets the standard selected look.
+- **Target phase:** Phase 3 (done).
 - **Priority:** Low.
 
 ## DI-10: Two password policies

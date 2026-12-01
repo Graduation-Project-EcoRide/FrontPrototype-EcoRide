@@ -92,14 +92,18 @@ describe("E. Driver flow", () => {
     expect(hasText(t("Local preview", "معاينة محلية"))).toBe(true);
   });
 
-  forLangs("E7", "'Manage requests' opens requests (known quirk: no tab highlighted)", async ({ lang, t }) => {
+  forLangs("E7", "'Manage requests' opens requests and the driver's Home tab is highlighted (DI-09)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await press(t("Manage requests", "إدارة الطلبات"));
     expect(isAt.requests(t)).toBe(true);
     const selected = screen
       .getAllByRole("tab")
       .filter((tab) => (tab.props.accessibilityState as { selected?: boolean } | undefined)?.selected);
-    expect(selected.length).toBe(0);
+    expect(selected.length).toBe(1);
+    expect(screen.getByRole("tab", { name: tabs.home(t), selected: true })).toBeTruthy();
+    // the Home tab still goes to Driver home
+    await openTab(tabs.home(t));
+    expect(isAt.driverHome(t)).toBe(true);
   });
 
   forLangs("E8", "accept and reject show notices only", async ({ lang, t }) => {

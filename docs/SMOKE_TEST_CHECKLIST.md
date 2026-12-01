@@ -94,7 +94,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | E4 | Create ride: preview with empty fields | Notice: add start and destination | | | |
 | E5 | Create ride: fill start, destination, departure, seats; open Back and return | **Departure and other typed values are kept** | | | |
 | E6 | Create ride: preview with both filled | Notice "Ride preview saved locally"; driver home chip changes to "Local preview" | | | |
-| E7 | Driver home: "Manage requests" / "Manage" | Passenger requests (note: no tab is highlighted: known) | | | |
+| E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (changed in Phase 3-6, was: no tab highlighted) | | | |
 | E8 | Requests: Preview accept / Reject | Notices only | | | |
 | E9 | Driver home: "Open accepted-ride messages" / Messages tab | Chat; tab bar visible | | | |
 | E10 | Driver Map tab | "Active ride" canvas, sample passenger, three buttons with notices | | | |

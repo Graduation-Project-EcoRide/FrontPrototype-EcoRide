@@ -15,7 +15,7 @@ How screens are opened and left in the app. There is no navigation library: `Nav
 | map | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | bottom tab bar (driver tabs), bottom tab bar (passenger tabs) |
 | settings | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | bottom tab bar (driver tabs), bottom tab bar (passenger tabs) |
 | driverHome | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | LoginView (replaceWith), SettingsScreen (replaceWith), bottom tab bar (driver tabs) |
-| requests | tab (root) | Passenger requests / طلبات الركاب | no | yes | not handled: the OS leaves the app | DriverHomeScreen (tabTo) |
+| requests | tab (root) | Passenger requests / طلبات الركاب | no | yes (highlights driverHome) | not handled: the OS leaves the app | DriverHomeScreen (tabTo) |
 | rideDetail | stack | Ride details / تفاصيل الرحلة | yes | no | back() | RidesScreen (go) |
 | booking | stack | Booking preview / معاينة الحجز | yes | no | back() | AlertsScreen cards (go(target)), RideDetailScreen (go) |
 | wallet | stack | Wallet / المحفظة | yes | no | back() | AlertsScreen cards (go(target)), BookingScreen (go), DriverHomeScreen (go), HomeScreen (go), SettingsScreen (go) |
@@ -29,7 +29,7 @@ How screens are opened and left in the app. There is no navigation library: `Nav
 | chat | stack | Messages / الرسائل | yes | driver role only | back() | AlertsScreen cards (go(target)), DriverHomeScreen (go), HomeScreen (go), MapScreen (go), bottom tab bar (driver tabs) |
 
 - **auth**: shown before sign-in, with no app header and no tab bar. One `AuthScreen` component draws login, sign up, OTP and forgot password.
-- **tab (root)**: a root screen with no back arrow. `requests` is a root screen but has no tab of its own (DI-09).
+- **tab (root)**: a root screen with no back arrow. `requests` is a root screen with no tab of its own, so the driver's Home tab is shown as selected (`highlightTab`, DI-09).
 - **stack**: opened from another screen; the header has a back arrow. `chat` shows the tab bar only for the driver role.
 
 ## Actions

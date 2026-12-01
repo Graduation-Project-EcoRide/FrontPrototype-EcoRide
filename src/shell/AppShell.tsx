@@ -14,7 +14,7 @@ import { AppIcon } from "../components/shared";
 import { palette, radius } from "../theme";
 import { useAndroidBack } from "../hooks/useAndroidBack";
 import { useLocale } from "../i18n/LocaleContext";
-import { isAuthScreen, routeTitle, showsBackArrow, showsTabBar } from "../navigation/routes";
+import { activeTab, isAuthScreen, routeTitle, showsBackArrow, showsTabBar } from "../navigation/routes";
 import { useSession } from "../state/SessionContext";
 import { useAppState } from "../state/AppStateContext";
 import { useNavigation } from "../state/NavigationContext";
@@ -93,7 +93,7 @@ export function AppShell() {
         ) : null}
         <View style={styles.content}><ScreenRouter /></View>
         {showTabs ? (
-          <BottomTabs current={screen} driver={isDriver} onSelect={tabTo} />
+          <BottomTabs current={activeTab(screen)} driver={isDriver} onSelect={tabTo} />
         ) : null}
       </KeyboardAvoidingView>
       {showLogoutConfirm ? (
