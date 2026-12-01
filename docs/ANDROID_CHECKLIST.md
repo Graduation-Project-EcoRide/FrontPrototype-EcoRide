@@ -23,10 +23,12 @@ Result column: `P` pass, `F` fail, `-` not applicable. Put anything odd in Notes
 | 1.3 | Sign up > OTP, press Back | Sign up | | | |
 | 1.4 | Login > Forgot password, press Back | Login | | | |
 | 1.5 | Forgot > OTP, press Back | Forgot (phone step) | | | |
-| 1.6 | Forgot > OTP > Verify (new-password step), press Back | **Login, never Home** | | | |
+| 1.6 | Login > Forgot password > OTP > Verify (new-password step), press Back | **Login, never Home** | | | |
 | 1.7 | Log in. On Home, Rides, Map and Settings (the root screens), press Back | The app closes | | | |
 | 1.8 | Settings > Help & support (or Wallet, History, Profile), press Back | Back to Settings; the app stays open | | | |
 | 1.9 | Settings > Log out (dialog open), press Back | The dialog closes; still on Settings | | | |
+| 1.10 | Log in. Settings > Password & security > Change password > Continue > OTP > Verify (new-password step), press Back | **Security** (not Login). Press Back again: Settings | | | |
+| 1.11 | Same path, but Save a strong new password (for example `Abcdefgh1234!`, twice) | **Security** with a notice "Password reset previewed"; you are still signed in. Back: Settings | | | |
 
 ## Part 2. Keyboard in the auth screens
 
@@ -38,6 +40,7 @@ Result column: `P` pass, `F` fail, `-` not applicable. Put anything odd in Notes
 | 2.4 | Sign up: fill the form, **Continue**, then on OTP tap the 5 boxes | The number keyboard opens; typed digits fill the boxes left to right | | | |
 | 2.5 | OTP > Back > Sign up > Continue | OTP opens again; the timers restart at 60s and 5:00; the code is empty | | | |
 | 2.6 | Forgot password: phone > Continue > OTP > Verify | The two new-password fields stay visible above the keyboard | | | |
+| 2.7 | Log in. Wallet > tap the Amount field | The decimal keypad opens. Type `10.5`, tap "Add transfer evidence", then "Preview top-up request": the preview notice appears. **Note which characters the keypad offers** (a comma or other digits would be rejected as an invalid amount). Type `abc` if the keypad allows letters: "Enter a valid amount." | | | |
 
 ## Part 3. Logout dialog
 
