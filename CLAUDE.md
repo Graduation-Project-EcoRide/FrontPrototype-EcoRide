@@ -43,7 +43,7 @@ Run these from this directory:
   - [src/fixtures.ts](src/fixtures.ts): fictional mock data (`sampleRides`, `sampleBookings`, `sampleTransactions`, ...). See its header comment.
 - **Bilingual with RTL.** English and Arabic are both supported. Read the language with `useLocale()`: `tr(en, ar)` for text and `rtl` for layout. Components read it from the context, so no component takes an `rtl` prop. Layouts flip with a single manual `flexDirection: "row-reverse"` (the containers have no `direction: "rtl"`). `Txt` and the text inputs use `textAlign: "right"` and `writingDirection: "auto"` in Arabic, so data such as `12.50 JOD` or `+962 ...` keeps its order. Any new UI text needs both an English and an Arabic string, and RTL-aware layout.
 - **Demo mode and backend boundary.** [src/services/ecoRideApi.ts](src/services/ecoRideApi.ts) is the integration boundary, and `integrationStatus.mode` is `"demo"`. No backend contract exists. Do not invent endpoints or auth. Actions stay local, and `demoOnly(label)` produces the "preview only" message. Only `EXPO_PUBLIC_API_BASE_URL` is read, to report whether it is configured.
-- **Design reference.** `stitch_ecoride_uiux/<screen>/` holds exported design mockups (`code.html` and `screen.png`) for each screen, such as `ecoride_login_phone` and `ride_normal`. Consult them when matching the intended UI.
+- **Design reference.** `design/stitch-mockups/<screen>/` holds exported design mockups (`code.html` and `screen.png`) for each screen, such as `ecoride_login_phone` and `ride_normal`. Consult them when matching the intended UI.
 
 ## Tests
 
