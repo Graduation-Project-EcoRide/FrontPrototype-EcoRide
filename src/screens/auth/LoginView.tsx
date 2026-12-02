@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, View } from "react-native";
 import { Button, Field, Notice, Txt } from "../../components/primitives";
 import { DemoBadge } from "../../components/shared";

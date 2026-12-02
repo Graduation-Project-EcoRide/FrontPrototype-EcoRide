@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Card, Notice, PageScroll, Txt } from "../../components/primitives";
 import { AppIcon, SettingRow } from "../../components/shared";

@@ -1,4 +1,3 @@
-import React from "react";
 import { View } from "react-native";
 import { Button, Card, Field, Notice, PageScroll, Txt } from "../../components/primitives";
 import { AppIcon, ChoiceChips, UploadBox } from "../../components/shared";

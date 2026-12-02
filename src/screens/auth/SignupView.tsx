@@ -1,4 +1,3 @@
-import React from "react";
 import { View } from "react-native";
 import { Button, Field, Notice } from "../../components/primitives";
 import { useLocale } from "../../i18n/LocaleContext";

@@ -1,4 +1,3 @@
-import React from "react";
 import { LocaleProvider } from "./src/i18n/LocaleContext";
 import { SessionProvider } from "./src/state/SessionContext";
 import { AppStateProvider } from "./src/state/AppStateContext";

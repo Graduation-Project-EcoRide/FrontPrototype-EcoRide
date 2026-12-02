@@ -5,6 +5,7 @@
  * S2  no text file starts with a byte-order mark
  * S3  .gitattributes and .editorconfig pin LF, so a Windows checkout cannot bring CRLF back
  * S4  every export in src is used by another file (an export used only inside its own file is not exported)
+ * S5  tsconfig keeps the strict flags on (the ones that cost nothing today must stay on)
  */
 import fs from "fs";
 import path from "path";
@@ -70,5 +71,22 @@ describe("S. repository hygiene", () => {
       }
     }
     expect(unused).toEqual([]);
+  });
+
+  it("S5 tsconfig keeps the strict flags on", () => {
+    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "tsconfig.json"), "utf8"));
+    const o = cfg.compilerOptions;
+    for (const flag of [
+      "strict",
+      "noImplicitReturns",
+      "noFallthroughCasesInSwitch",
+      "noImplicitOverride",
+      "noUnusedLocals",
+      "noUnusedParameters",
+      "exactOptionalPropertyTypes",
+    ]) {
+      expect([flag, o[flag]]).toEqual([flag, true]);
+    }
+    expect(o.allowUnreachableCode).toBe(false);
   });
 });

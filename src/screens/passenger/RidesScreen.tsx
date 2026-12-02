@@ -1,4 +1,3 @@
-import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, Card, Field, PageScroll, SectionTitle, Txt } from "../../components/primitives";
 import { RideCard } from "../../components/RideCard";

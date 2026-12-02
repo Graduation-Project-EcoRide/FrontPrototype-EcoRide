@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Notice, Txt } from "../../components/primitives";
 import { AppIcon, BrandMark } from "../../components/shared";
