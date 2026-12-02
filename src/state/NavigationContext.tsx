@@ -1,11 +1,10 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
-import { authScreens } from "../constants";
+import { isAuthScreen } from "../navigation/routes";
 import { demoOnly } from "../services/ecoRideApi";
 import type { ScreenId, TabTarget } from "../types";
-import { useAppState } from "./AppStateContext";
+import { useAppControl } from "./AppStateContext";
 import { INITIAL_NAVIGATION_STATE as INITIAL } from "./initialState";
-import { useSession } from "./SessionContext";
+import { useSessionRole } from "./SessionContext";
 
 type NavigationState = typeof INITIAL;
 
@@ -15,11 +14,15 @@ type Navigation = {
   history: ScreenId[];
   /** The message shown under the header; cleared on every navigation. */
   notice: string;
-  setScreen: Dispatch<SetStateAction<ScreenId>>;
-  setHistory: Dispatch<SetStateAction<ScreenId[]>>;
-  setNotice: Dispatch<SetStateAction<string>>;
   /** `nextNotice` lets a caller show a message on the destination screen. */
   go: (next: ScreenId, nextNotice?: string) => void;
+  /** Open `next` as the new root screen: the history is cleared. The notice is optional. */
+  replaceWith: (next: ScreenId, nextNotice?: string) => void;
+  /** Return to a saved stack of screens: the last one is shown and the rest become the history. */
+  restoreStack: (stack: ScreenId[], nextNotice?: string) => void;
+  /** Show a message under the header on the current screen. */
+  showNotice: (message: string) => void;
+  clearNotice: () => void;
   /** Open a bottom-tab screen; the history is cleared. */
   tabTo: (next: TabTarget) => void;
   back: () => void;
@@ -32,13 +35,13 @@ type Navigation = {
 const NavigationContext = createContext<Navigation | null>(null);
 
 /**
- * Navigation state and handlers (moved from App.tsx without changes). It sits inside the
- * session and app-state providers because `back()` and `tabTo()` also touch the role and the
- * password-reset fields.
+ * Navigation state and the actions that change it. It sits inside the session and app-state
+ * providers because `back()` reads the role (the home it falls back to) and resets the
+ * password-reset fields. Navigating never changes the role: only the Settings role switch does.
  */
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
-  const { isDriver, setIsDriver } = useSession();
-  const { setResetStage, setNewPassword, setConfirmPassword } = useAppState();
+  const { isDriver } = useSessionRole();
+  const { resetReturn, setResetReturn, setResetStage, setNewPassword, setConfirmPassword } = useAppControl();
   const [screen, setScreen] = useState(INITIAL.screen);
   const [history, setHistory] = useState(INITIAL.history);
   const [notice, setNotice] = useState(INITIAL.notice);
@@ -51,21 +54,44 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     setScreen(next);
   };
 
+  const replaceWith = (next: ScreenId, nextNotice = "") => {
+    setNotice(nextNotice);
+    setHistory([]);
+    setScreen(next);
+  };
+
+  const restoreStack = (stack: ScreenId[], nextNotice = "") => {
+    const last = stack[stack.length - 1];
+    if (last === undefined) return;
+    setNotice(nextNotice);
+    setHistory(stack.slice(0, -1));
+    setScreen(last);
+  };
+
+  const showNotice = (message: string) => setNotice(message);
+
+  const clearNotice = () => setNotice("");
+
   const tabTo = (next: TabTarget) => {
     setNotice("");
     setHistory([]);
     setScreen(next);
-    if (next === "driverHome" || next === "requests") setIsDriver(true);
   };
 
   const back = () => {
     setNotice("");
     if (history.length === 0) {
-      if (authScreens.includes(screen)) {
+      if (isAuthScreen(screen)) {
         // Never fall through to an app screen from the auth flow.
         setResetStage(0);
         setNewPassword("");
         setConfirmPassword("");
+        if (resetReturn) {
+          // The Change-password flow was opened from Security: go back there, not to Login.
+          setResetReturn(null);
+          restoreStack(resetReturn);
+          return;
+        }
         setScreen("login");
         return;
       }
@@ -77,7 +103,11 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
       setNewPassword("");
       setConfirmPassword("");
     }
-    setScreen(history[history.length - 1]);
+    const target = history[history.length - 1];
+    if (target === undefined) return; // history is never empty here: the empty case returned above
+    // Going back through the history out of the reset flow (to Security) ends the Change-password flow.
+    if (resetReturn && !isAuthScreen(target)) setResetReturn(null);
+    setScreen(target);
     setHistory(history.slice(0, -1));
   };
 
@@ -102,10 +132,11 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     screen,
     history,
     notice,
-    setScreen,
-    setHistory,
-    setNotice,
     go,
+    replaceWith,
+    restoreStack,
+    showNotice,
+    clearNotice,
     tabTo,
     back,
     previewAction,

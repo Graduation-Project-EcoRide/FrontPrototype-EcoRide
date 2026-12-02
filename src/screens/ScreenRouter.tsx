@@ -1,4 +1,3 @@
-import React from "react";
 import { WalletScreen } from "./shared/WalletScreen";
 import { AlertsScreen } from "./shared/AlertsScreen";
 import { HistoryScreen } from "./shared/HistoryScreen";

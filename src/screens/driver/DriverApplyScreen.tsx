@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Card, Field, Notice, PageScroll, Txt } from "../../components/primitives";
 import { AppIcon, ChoiceChips, UploadBox } from "../../components/shared";
@@ -11,10 +10,10 @@ import { validateDriverApplication } from "../../validation";
 
 export function DriverApplyScreen() {
   const { tr, rtl } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const {
     vehicleMake, setVehicleMake, vehicleYear, setVehicleYear, vehicleType, setVehicleType,
-    setDocumentCount, documentCount, termsAccepted, setTermsAccepted,
+    setDocumentsPreviewed, documentsPreviewed, termsAccepted, setTermsAccepted,
   } = useAppState();
   return (
     <PageScroll>
@@ -24,7 +23,6 @@ export function DriverApplyScreen() {
         <Field label={tr("Vehicle make and model", "الشركة والطراز")} placeholder={tr("e.g. Hyundai Ioniq", "مثال: هيونداي أيونيك")} value={vehicleMake} onChangeText={setVehicleMake} />
         <Field label={tr("Vehicle year", "سنة الصنع")} placeholder="2024" value={vehicleYear} onChangeText={setVehicleYear} keyboardType="number-pad" />
         <ChoiceChips
-          radio={false}
           options={(["Electric", "Hybrid"] as const).map((type) => ({
             value: type,
             label: tr(type, type === "Electric" ? "كهربائية" : "هجينة"),
@@ -39,7 +37,8 @@ export function DriverApplyScreen() {
           <UploadBox
             key={document}
             onPress={() => {
-              setDocumentCount((count) => Math.min(count + 1, REQUIRED_DOCUMENT_COUNT));
+              // each document counts once, however often it is tapped
+              setDocumentsPreviewed((previewed) => (previewed.includes(document) ? previewed : [...previewed, document]));
               previewAction(`${document} picker shown; no image uploaded`);
             }}
           >
@@ -51,7 +50,7 @@ export function DriverApplyScreen() {
             <AppIcon name="add-circle-outline" color={palette.teal} size={20} />
           </UploadBox>
         ))}
-        <Txt size={12} color={palette.muted}>{tr(`${documentCount}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentCount}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
+        <Txt size={12} color={palette.muted}>{tr(`${documentsPreviewed.length}/${REQUIRED_DOCUMENT_COUNT} document controls previewed`, `تمت معاينة ${documentsPreviewed.length}/${REQUIRED_DOCUMENT_COUNT} من الوثائق`)}</Txt>
       </Card>
       <Pressable
         accessibilityRole="checkbox"
@@ -70,8 +69,8 @@ export function DriverApplyScreen() {
         tone="teal"
         title={tr("Preview application", "معاينة الطلب")}
         onPress={() => {
-          if (!validateDriverApplication({ termsAccepted, documentCount }).ok) {
-            setNotice(tr("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
+          if (!validateDriverApplication({ termsAccepted, documentCount: documentsPreviewed.length }).ok) {
+            showNotice(tr("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."));
             return;
           }
           previewAction("Driver application previewed; it was not submitted");
@@ -93,7 +92,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#94A69A",
+    borderColor: palette.borderMuted,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.white,

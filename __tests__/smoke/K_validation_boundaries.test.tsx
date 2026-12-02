@@ -27,6 +27,7 @@ import {
   valueOfLabel,
   type Lang,
   type Tr,
+  SIGNUP_PASSWORD,
 } from "../helpers";
 
 // ---- messages (exactly as the app shows them) ------------------------------
@@ -34,7 +35,10 @@ const M = {
   loginBad: (t: Tr) =>
     t("Enter a phone number and a password with at least 6 characters.", "أدخل رقم هاتف وكلمة مرور من 6 أحرف على الأقل."),
   signupBad: (t: Tr) =>
-    t("Complete all fields; password needs 6+ characters.", "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."),
+    t(
+      "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol.",
+      "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.",
+    ),
   phoneBad: (t: Tr) => t("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."),
   otpFormat: (t: Tr) => t("Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
   otpExpired: (t: Tr) =>
@@ -45,6 +49,8 @@ const M = {
   supportBad: (t: Tr) => t("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."),
   topUpBad: (t: Tr) =>
     t("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
+  amountBad: (t: Tr) => t("Enter a valid amount.", "أدخل مبلغاً صحيحاً."),
+  seatsBad: (t: Tr) => t("Enter the number of seats (1 or more).", "أدخل عدد المقاعد (1 أو أكثر)."),
   rideBad: (t: Tr) => t("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
   applyBad: (t: Tr) =>
     t("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."),
@@ -120,16 +126,21 @@ describe("K. Validation boundaries (characterization)", () => {
     expect(isAt.home(t)).toBe(false);
   });
 
-  forLangs("K1e", "login: password is NOT trimmed (6 spaces count as a valid password)", async ({ lang, t }) => {
+  forLangs("K1e", "login: a password of only spaces is rejected (DI-21 #4); spaces with a real character still count by full length", async ({ lang, t }) => {
     await startApp(lang);
     await tryLogin(t, "0790000000", "      ");
+    expect(hasText(M.loginBad(t))).toBe(true);
+    expect(isAt.home(t)).toBe(false);
+    // only an all-space password is rejected; a 6-character password with one real character is accepted
+    await typeIntoPlaceholder("••••••••", "a     ");
+    await press(t("Login", "تسجيل الدخول"));
     expect(isAt.home(t)).toBe(true);
   });
 
   // ---- signup --------------------------------------------------------------
   forLangs("K2a", "signup: 1-character name rejected, trimmed (' L ' is 1), 2 accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, " L ", "0791112222", "secret1");
+    await trySignup(t, " L ", "0791112222", SIGNUP_PASSWORD);
     expect(hasText(M.signupBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
     await typeInto(t("Full name", "الاسم الكامل"), "Li");
@@ -139,17 +150,33 @@ describe("K. Validation boundaries (characterization)", () => {
 
   forLangs("K2b", "signup: phone of 6 characters rejected", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "123456", "secret1");
+    await trySignup(t, "Lina", "123456", SIGNUP_PASSWORD);
     expect(hasText(M.signupBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
   });
 
-  forLangs("K2c", "signup: password of 5 characters rejected, 6 accepted", async ({ lang, t }) => {
+  // A NEW password at sign-up follows the same policy as the reset flow (DI-10); login only checks an
+  // existing password (6+), see K1.
+  const signupRejects: [string, string, string][] = [
+    ["K2c1", "11 characters (one short of the minimum)", "Abcdefgh12!"],
+    ["K2c2", "no lowercase letter", "ABCDEFGH1234!"],
+    ["K2c3", "no uppercase letter", "abcdefgh1234!"],
+    ["K2c4", "no digit", "Abcdefghijkl!"],
+    ["K2c5", "no symbol", "Abcdefgh12345"],
+    ["K2c6", "only the old 6-character rule met ('abc123')", "abc123"],
+  ];
+  for (const [id, why, pw] of signupRejects) {
+    forLangs(id, `signup: password with ${why} is rejected`, async ({ lang, t }) => {
+      await startApp(lang);
+      await trySignup(t, "Lina", "0791112222", pw);
+      expect(hasText(M.signupBad(t))).toBe(true);
+      expect(onOtp(t)).toBe(false);
+    });
+  }
+
+  forLangs("K2d", "signup: 12+ characters with upper and lower case, a digit and a symbol is accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", "12345");
-    expect(hasText(M.signupBad(t))).toBe(true);
-    await typeInto(t("Password", "كلمة المرور"), "123456");
-    await press(t("Continue", "متابعة"));
+    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
     expect(onOtp(t)).toBe(true);
   });
 
@@ -169,7 +196,7 @@ describe("K. Validation boundaries (characterization)", () => {
   // ---- OTP -----------------------------------------------------------------
   forLangs("K4a", "otp: 4 digits rejected with the format message, 5 digits accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", "secret1");
+    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
     await code(t, "1234");
     await press(t("Verify", "تحقق"));
     expect(hasText(M.otpFormat(t))).toBe(true);
@@ -181,7 +208,7 @@ describe("K. Validation boundaries (characterization)", () => {
 
   forLangs("K4b", "otp: the field keeps at most 5 digits (maxLength 5, extra digits dropped)", async ({ lang, t }) => {
     await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", "secret1");
+    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
     await code(t, "1234567");
     expect(valueOfLabel(t("Verification code", "رمز التحقق"))).toBe("12345");
     expect(screen.getByLabelText(t("Verification code", "رمز التحقق")).props.maxLength).toBe(5);
@@ -197,7 +224,7 @@ describe("K. Validation boundaries (characterization)", () => {
 
     forLangs("K4c", "otp: when expired, the 'expired' message wins over a bad format", async ({ lang, t }) => {
       await startApp(lang);
-      await trySignup(t, "Lina", "0791112222", "secret1");
+      await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
       await advance(300_000);
       await code(t, "123"); // would also fail the format check
       await press(t("Verify", "تحقق"));
@@ -295,12 +322,13 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- wallet top-up -------------------------------------------------------
-  forLangs("K9", "top-up: needs a non-blank amount AND evidence; the amount is not checked as a number", async ({ lang, t }) => {
+  forLangs("K9", "top-up: needs a positive-number amount AND evidence (DI-21 #1)", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Charge account", "شحن المحفظة"));
     const amount = t("Amount (JOD)", "المبلغ (دينار)");
     const preview = t("Preview top-up request", "معاينة طلب الشحن");
     const evidence = t("Add transfer evidence", "إضافة إثبات التحويل");
+    const previewed = /CliQ top-up request preview; nothing was submitted/;
     await typeInto(amount, "10"); // amount only
     await press(preview);
     expect(hasText(M.topUpBad(t))).toBe(true);
@@ -308,9 +336,31 @@ describe("K. Validation boundaries (characterization)", () => {
     await press(evidence);
     await press(preview);
     expect(hasText(M.topUpBad(t))).toBe(true);
-    await typeInto(amount, "abc"); // QUIRK pinned: non-numeric text passes
-    await press(preview);
-    expect(hasText(/CliQ top-up request preview; nothing was submitted/)).toBe(true);
+    // text that is not a positive number is rejected with its own notice
+    for (const bad of ["abc", "0", "0.00", "-5", "1e3", "1.2.3", "."]) {
+      await typeInto(amount, bad);
+      await press(preview);
+      expect(hasText(M.amountBad(t))).toBe(true);
+      expect(hasText(previewed)).toBe(false);
+    }
+    // positive numbers pass (trimmed; a leading or trailing decimal point is allowed)
+    for (const good of ["10", "10.5", "0.5", ".5", "10.", "  12  "]) {
+      await typeInto(amount, "abc"); // put the invalid notice back so each pass is seen on its own
+      await press(preview);
+      expect(hasText(M.amountBad(t))).toBe(true);
+      await typeInto(amount, good);
+      await press(preview);
+      expect(hasText(previewed)).toBe(true);
+    }
+  });
+
+  forLangs("K9b", "top-up: an invalid amount is reported as invalid even before evidence is added", async ({ lang, t }) => {
+    await atHome(lang, t);
+    await press(t("Charge account", "شحن المحفظة"));
+    await typeInto(t("Amount (JOD)", "المبلغ (دينار)"), "abc");
+    await press(t("Preview top-up request", "معاينة طلب الشحن"));
+    expect(hasText(M.amountBad(t))).toBe(true);
+    expect(hasText(M.topUpBad(t))).toBe(false);
   });
 
   // ---- driver: create ride and apply ---------------------------------------
@@ -320,12 +370,14 @@ describe("K. Validation boundaries (characterization)", () => {
     await press(rows.switchRole(t));
   }
 
-  forLangs("K10", "create ride: blank start or destination rejected; seats are not validated", async ({ lang, t }) => {
+  forLangs("K10", "create ride: blank start or destination rejected; seats must be a whole number, 1 or more (DI-21 #2)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await press(t("Create new ride", "إنشاء رحلة جديدة"));
     const start = t("Start location", "موقع الانطلاق");
     const dest = t("Destination", "الوجهة");
+    const seats = t("Seats", "المقاعد");
     const preview = t("Preview ride", "معاينة الرحلة");
+    const saved = /Ride preview saved locally; it was not published/;
     await typeInto(start, "   ");
     await typeInto(dest, "Northtown");
     await press(preview);
@@ -334,10 +386,28 @@ describe("K. Validation boundaries (characterization)", () => {
     await typeInto(dest, "   ");
     await press(preview);
     expect(hasText(M.rideBad(t))).toBe(true);
-    await typeInto(dest, "Northtown");
-    await typeInto(t("Seats", "المقاعد"), "abc"); // QUIRK pinned: non-numeric seats pass
+    // the start and destination are checked first, so invalid seats do not hide that notice
+    await typeInto(seats, "abc");
     await press(preview);
-    expect(hasText(/Ride preview saved locally; it was not published/)).toBe(true);
+    expect(hasText(M.rideBad(t))).toBe(true);
+    expect(hasText(M.seatsBad(t))).toBe(false);
+    await typeInto(dest, "Northtown");
+    // seats that are not a whole number of 1 or more are rejected with their own notice
+    for (const bad of ["abc", "0", "00", "-1", "2.5", "", "   ", "1e1"]) {
+      await typeInto(seats, bad);
+      await press(preview);
+      expect(hasText(M.seatsBad(t))).toBe(true);
+      expect(hasText(saved)).toBe(false);
+    }
+    // whole numbers of 1 or more pass (trimmed; no maximum for now)
+    for (const good of ["1", "3", "03", "10", "  4  ", "250"]) {
+      await typeInto(seats, "abc"); // put the invalid notice back so each pass is seen on its own
+      await press(preview);
+      expect(hasText(M.seatsBad(t))).toBe(true);
+      await typeInto(seats, good);
+      await press(preview);
+      expect(hasText(saved)).toBe(true);
+    }
   });
 
   forLangs("K11", "driver apply: needs 2 document taps AND the terms; a repeated tap counts", async ({ lang, t }) => {
@@ -360,12 +430,30 @@ describe("K. Validation boundaries (characterization)", () => {
     expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
   });
 
-  forLangs("K12", "driver apply: QUIRK pinned: tapping the SAME document twice also reaches 2/2", async ({ lang, t }) => {
+  forLangs("K12", "driver apply: the SAME document tapped twice counts once; both documents are needed (DI-21 #3)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await openTab(tabs.settings(t));
     await press(rows.applyToDrive(t));
+    const counter = (n: number) => t(`${n}/2 document controls previewed`, `تمت معاينة ${n}/2 من الوثائق`);
     await press(t("Driving licence", "رخصة القيادة"));
     await press(t("Driving licence", "رخصة القيادة"));
-    expect(hasText(t("2/2 document controls previewed", "تمت معاينة 2/2 من الوثائق"))).toBe(true);
+    expect(hasText(counter(1))).toBe(true);
+    expect(hasText(counter(2))).toBe(false);
+    // with the terms accepted, one document is still not enough
+    await pressRole(
+      "checkbox",
+      new RegExp(t("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")),
+    );
+    await press(t("Preview application", "معاينة الطلب"));
+    expect(hasText(M.applyBad(t))).toBe(true);
+    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(false);
+    // the second, different document completes the set; tapping either again changes nothing
+    await press(t("Vehicle licence", "رخصة المركبة"));
+    expect(hasText(counter(2))).toBe(true);
+    await press(t("Driving licence", "رخصة القيادة"));
+    await press(t("Vehicle licence", "رخصة المركبة"));
+    expect(hasText(counter(2))).toBe(true);
+    await press(t("Preview application", "معاينة الطلب"));
+    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
   });
 });

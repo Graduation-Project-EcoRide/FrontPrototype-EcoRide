@@ -1,4 +1,3 @@
-import React from "react";
 import { StyleSheet, View } from "react-native";
 import {
   Button,
@@ -19,12 +18,12 @@ import { validateTopUp } from "../../validation";
 
 export function WalletScreen() {
   const { tr } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const { topUpAmount, setTopUpAmount, setEvidenceAdded, evidenceAdded } = useAppState();
   return (
     <PageScroll>
       <WalletCard>
-        <Txt size={12} weight="600" color="#E7F5EA">{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
+        <Txt size={12} weight="600" color={palette.onGreen}>{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
         <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
         <Button title={tr("Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
       </WalletCard>
@@ -52,8 +51,13 @@ export function WalletScreen() {
         <Button
           title={tr("Preview top-up request", "معاينة طلب الشحن")}
           onPress={() => {
-            if (!validateTopUp({ amount: topUpAmount, evidenceAdded }).ok) {
-              setNotice(tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."));
+            const check = validateTopUp({ amount: topUpAmount, evidenceAdded });
+            if (!check.ok) {
+              showNotice(
+                check.reason === "amount"
+                  ? tr("Enter a valid amount.", "أدخل مبلغاً صحيحاً.")
+                  : tr("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
+              );
               return;
             }
             previewAction("CliQ top-up request preview; nothing was submitted");

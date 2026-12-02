@@ -1,4 +1,3 @@
-import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, Card, Field, Notice, PageScroll, Txt } from "../../components/primitives";
 import { AppIcon } from "../../components/shared";
@@ -10,7 +9,7 @@ import { validateRideOffer } from "../../validation";
 
 export function OfferRideScreen() {
   const { tr, rtl } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const {
     rideFrom, setRideFrom, rideTo, setRideTo, departure, setDeparture, seatCount, setSeatCount,
     setRidePublishedLocally,
@@ -45,8 +44,13 @@ export function OfferRideScreen() {
         tone="teal"
         title={tr("Preview ride", "معاينة الرحلة")}
         onPress={() => {
-          if (!validateRideOffer({ from: rideFrom, to: rideTo }).ok) {
-            setNotice(tr("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."));
+          const check = validateRideOffer({ from: rideFrom, to: rideTo, seats: seatCount });
+          if (!check.ok) {
+            showNotice(
+              check.reason === "seats"
+                ? tr("Enter the number of seats (1 or more).", "أدخل عدد المقاعد (1 أو أكثر).")
+                : tr("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
+            );
             return;
           }
           setRidePublishedLocally(true);
@@ -70,6 +74,6 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: radius.medium,
-    backgroundColor: "#F1F7F5",
+    backgroundColor: palette.tealWash,
   },
 });

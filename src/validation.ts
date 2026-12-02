@@ -19,12 +19,12 @@ import {
   MIN_SUPPORT_TEXT_LENGTH,
   OTP_CODE_LENGTH,
   REQUIRED_DOCUMENT_COUNT,
-  RESET_PASSWORD_MIN_LENGTH,
+  NEW_PASSWORD_MIN_LENGTH,
 } from "./constants";
 
-export type Valid = { ok: true };
-export type Invalid<Reason extends string> = { ok: false; reason: Reason };
-export type Result<Reason extends string> = Valid | Invalid<Reason>;
+type Valid = { ok: true };
+type Invalid<Reason extends string> = { ok: false; reason: Reason };
+type Result<Reason extends string> = Valid | Invalid<Reason>;
 
 const OK: Valid = { ok: true };
 const fail = <Reason extends string>(reason: Reason): Invalid<Reason> => ({ ok: false, reason });
@@ -32,19 +32,38 @@ const fail = <Reason extends string>(reason: Reason): Invalid<Reason> => ({ ok: 
 // ---- Authentication --------------------------------------------------------
 
 /** Phone is trimmed; the password is NOT trimmed (spaces count). */
+/** The phone is trimmed. The password counts by its full length, but a password of only spaces is rejected. */
 export function validateLogin(input: { phone: string; password: string }): Result<"invalid"> {
-  if (input.phone.trim().length < MIN_PHONE_LENGTH || input.password.length < MIN_PASSWORD_LENGTH) {
+  if (
+    input.phone.trim().length < MIN_PHONE_LENGTH ||
+    input.password.length < MIN_PASSWORD_LENGTH ||
+    input.password.trim().length === 0
+  ) {
     return fail("invalid");
   }
   return OK;
 }
 
-/** Name and phone are trimmed; the password is NOT trimmed. */
+/**
+ * A NEW password: length, one lowercase, one uppercase, one digit and one symbol. The same rule is used
+ * at sign-up and in the reset flow (DI-10). It is not trimmed.
+ */
+function isStrongNewPassword(password: string): boolean {
+  return (
+    password.length >= NEW_PASSWORD_MIN_LENGTH &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /\d/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+/** Name and phone are trimmed; the new password must meet the new-password rule. One reason for all. */
 export function validateSignup(input: { fullName: string; phone: string; password: string }): Result<"invalid"> {
   if (
     input.fullName.trim().length < MIN_NAME_LENGTH ||
     input.phone.trim().length < MIN_PHONE_LENGTH ||
-    input.password.length < MIN_PASSWORD_LENGTH
+    !isStrongNewPassword(input.password)
   ) {
     return fail("invalid");
   }
@@ -63,16 +82,10 @@ export function validateOtp(input: { code: string; expirySeconds: number }): Res
   return OK;
 }
 
-/** New password: length, one lowercase, one uppercase, one digit, one symbol, and a matching confirmation. One reason for all. */
+/** New password (same rule as sign-up) and a matching confirmation. One reason for all. */
 export function validateResetPassword(input: { newPassword: string; confirmPassword: string }): Result<"invalid"> {
   const { newPassword, confirmPassword } = input;
-  const strong =
-    newPassword.length >= RESET_PASSWORD_MIN_LENGTH &&
-    /[a-z]/.test(newPassword) &&
-    /[A-Z]/.test(newPassword) &&
-    /\d/.test(newPassword) &&
-    /[^A-Za-z0-9]/.test(newPassword);
-  return strong && newPassword === confirmPassword ? OK : fail("invalid");
+  return isStrongNewPassword(newPassword) && newPassword === confirmPassword ? OK : fail("invalid");
 }
 
 // ---- Rides -----------------------------------------------------------------
@@ -81,16 +94,33 @@ export function validateSearch(input: { pickup: string; dropoff: string }): Resu
   return !input.pickup.trim() || !input.dropoff.trim() ? fail("missing") : OK;
 }
 
-/** Only start and destination are required; departure and seats are not validated. */
-export function validateRideOffer(input: { from: string; to: string }): Result<"missing"> {
-  return !input.from.trim() || !input.to.trim() ? fail("missing") : OK;
+/**
+ * Start and destination are required (checked first, "missing"). Seats must be a whole number of
+ * 1 or more ("seats"); there is no maximum yet because the prototype has no vehicle capacity field
+ * (the spec rule is 1 to capacity minus 1, see DI-27). The departure is not validated.
+ */
+export function validateRideOffer(input: { from: string; to: string; seats: string }): Result<"missing" | "seats"> {
+  if (!input.from.trim() || !input.to.trim()) return fail("missing");
+  const seats = input.seats.trim();
+  return /^\d+$/.test(seats) && Number(seats) >= 1 ? OK : fail("seats");
 }
 
 // ---- Wallet, support, driver application -----------------------------------
 
-/** The amount only has to be non-blank (it is NOT checked as a number); evidence must have been added. */
-export function validateTopUp(input: { amount: string; evidenceAdded: boolean }): Result<"missing"> {
-  return !input.amount.trim() || !input.evidenceAdded ? fail("missing") : OK;
+/** A positive number written with digits and an optional decimal point ("10", "10.5", ".5"). It is trimmed first. */
+function isPositiveAmount(text: string): boolean {
+  const value = text.trim();
+  return /^(\d+\.?\d*|\.\d+)$/.test(value) && Number(value) > 0;
+}
+
+/**
+ * The amount must be a positive number and the evidence control must have been previewed. A blank
+ * amount or missing evidence reports "missing"; text that is not a positive number reports "amount".
+ */
+export function validateTopUp(input: { amount: string; evidenceAdded: boolean }): Result<"missing" | "amount"> {
+  if (!input.amount.trim()) return fail("missing");
+  if (!isPositiveAmount(input.amount)) return fail("amount");
+  return input.evidenceAdded ? OK : fail("missing");
 }
 
 export function validateSupportText(description: string): Result<"tooShort"> {

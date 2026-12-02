@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Card, Notice, PageScroll, SectionTitle, Txt } from "../../components/primitives";
 import { AppIcon, Avatar, PersonRow, SettingRow } from "../../components/shared";
@@ -13,7 +12,7 @@ import { getInitials } from "../../utils";
 
 export function SettingsScreen() {
   const { tr, rtl } = useLocale();
-  const { go, previewAction, setHistory, setNotice, setScreen } = useNavigation();
+  const { go, previewAction, replaceWith } = useNavigation();
   const { userName, phone, isDriver, setIsDriver } = useSession();
   const { setShowLogoutConfirm } = useAppState();
   const toggleLanguage = useToggleLanguage();
@@ -21,9 +20,7 @@ export function SettingsScreen() {
   const toggleDriver = () => {
     const nextDriver = !isDriver;
     setIsDriver(nextDriver);
-    setHistory([]);
-    setNotice(demoOnly("Role switch shown for preview; driver approval is not verified"));
-    setScreen(nextDriver ? "driverHome" : "home");
+    replaceWith(nextDriver ? "driverHome" : "home", demoOnly("Role switch shown for preview; driver approval is not verified"));
   };
 
   return (
@@ -126,7 +123,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: palette.dangerSoft,
     borderWidth: 1,
-    borderColor: "#F0C9C4",
+    borderColor: palette.dangerLine,
   },
   logoutIcon: {
     width: 40,

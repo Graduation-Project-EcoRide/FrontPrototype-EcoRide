@@ -17,6 +17,9 @@ export const INITIAL_NAVIGATION_STATE = {
  * values the app started with. (Language, the session fields, the navigation state and the OTP
  * timers have their own providers or hooks.)
  */
+const firstSampleRide = sampleRides[0];
+if (!firstSampleRide) throw new Error("sampleRides must contain at least one ride");
+
 export const INITIAL_APP_STATE = {
   showLogoutConfirm: false,
 
@@ -28,12 +31,15 @@ export const INITIAL_APP_STATE = {
   otp: "",
   otpPurpose: "signup" as OtpPurpose,
   resetStage: 0 as ResetStage,
+  // Where the Change-password flow returns to when it ends: the saved stack of screens (the last one is
+  // shown). null for the logged-out Forgot-password flow, which returns to Login.
+  resetReturn: null as ScreenId[] | null,
 
   // passenger flow
   pickup: "",
   dropoff: "",
   searchDone: false,
-  selectedRide: sampleRides[0],
+  selectedRide: firstSampleRide,
   paymentMethod: "Wallet" as PaymentMethod,
 
   // chat
@@ -55,7 +61,7 @@ export const INITIAL_APP_STATE = {
   vehicleYear: "",
   vehicleType: "Electric" as VehicleType,
   termsAccepted: false,
-  documentCount: 0,
+  documentsPreviewed: [] as string[],
   departure: "",
   rideFrom: "",
   rideTo: "",

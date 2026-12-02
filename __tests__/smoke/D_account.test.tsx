@@ -2,9 +2,9 @@
  * Section D: Wallet, profile, support, security, settings.
  * Mirrors docs/SMOKE_TEST_CHECKLIST.md D1-D14.
  *
- * D11 DOCUMENTS the CURRENT behavior of "Change password" in Security. It is a
- * behavior record, not a pass/fail verdict: the assertions pin what the app does
- * today so that a refactor which changes it is noticed.
+ * D11 pins "Change password" in Security (DI-01, decided 2026-12-02): the user stays signed in, Save
+ * returns to Security with the notice, and role, name and chat survive. Before Phase 3 it landed on Login.
+ * More cases (Back, history, the Forgot flow from Login) are in section Q.
  */
 import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
@@ -130,7 +130,7 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(hasText(/Session list is unavailable without authentication API/)).toBe(true);
   });
 
-  forLangs("D11", "DOCUMENTS current behavior of Change password (role, name, chat survive)", async ({ lang, t }) => {
+  forLangs("D11", "Change password from Security: stays signed in, Save returns to Security; role, name and chat survive", async ({ lang, t }) => {
     await atSettings(lang, t);
 
     // Build up session state: edit the name, switch to driver, send a chat message.
@@ -145,7 +145,7 @@ describe("D. Wallet, profile, support, security, settings", () => {
     await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
     expect(hasText("persist me")).toBe(true);
 
-    // Security -> Change password runs the logged-out reset flow.
+    // Security -> Change password runs the reset flow (phone -> OTP -> new password).
     await openTab(tabs.settings(t));
     await press(rows.security(t));
     await press(t("Change password", "تغيير كلمة المرور"));
@@ -157,25 +157,18 @@ describe("D. Wallet, profile, support, security, settings", () => {
     await typeInto(t("Confirm new password", "تأكيد كلمة المرور الجديدة"), "Abcdefgh1234!");
     await press(t("Save new password", "حفظ كلمة المرور"));
 
-    // OBSERVED: lands on the Login screen WITHOUT a logout step.
-    expect(isAt.login(t)).toBe(true);
+    // Save returns to Security with the notice. The user stays signed in: no Login screen.
+    expect(isAt.security(t)).toBe(true);
+    expect(isAt.login(t)).toBe(false);
+    expect(hasText(/Password reset previewed; no account was changed/)).toBe(true);
 
-    // Log in again and inspect what survived.
-    await typeInto(t("Password", "كلمة المرور"), "abc123");
-    await press(t("Login", "تسجيل الدخول"));
-
-    // ROLE survives: opens Driver home, not the passenger Home.
-    expect(isAt.driverHome(t)).toBe(true);
-    expect(isAt.home(t)).toBe(false);
-
-    // CHAT history survives (session state was not reset).
+    // Nothing was lost. The history was restored, so Back on Security goes to Settings.
+    await arrowBack(t);
+    expect(isAt.settings(t)).toBe(true);
+    expect(hasText("Nora Test")).toBe(true); // NAME survives
+    expect(screen.getByRole("tab", { name: tabs.messages(t) })).toBeTruthy(); // ROLE survives: driver tab bar
     await openTab(tabs.messages(t));
-    expect(hasText("persist me")).toBe(true);
-
-    // NAME does NOT survive: login() resets it to the default.
-    await openTab(tabs.settings(t));
-    expect(hasText("Maya Al-Salem")).toBe(true);
-    expect(hasText("Nora Test")).toBe(false);
+    expect(hasText("persist me")).toBe(true); // CHAT history survives
   });
 
   forLangs("D12", "Language row flips the language and stays on Settings", async ({ lang, t }) => {

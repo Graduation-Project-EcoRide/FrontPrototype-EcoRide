@@ -5,7 +5,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 - Device / emulator: ______________  OS version: ______  Date: ______
 - Start: `npm start`, open on Android (iOS if available). Run **every section twice**: English, then Arabic (switch language from the login screen or Settings → Language).
 - Result column: `P` pass, `F` fail, `-` not applicable. Put anything unexpected in Notes. "Expected" is what the code does today, including known quirks. A quirk is not a failure at baseline, but record it.
-- Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Any 5 digits pass OTP. Nothing is sent anywhere.
+- Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Sign up needs a **strong password** (12+ characters with upper and lower case, a number and a symbol, for example `Abcdefgh1234!`), the same rule as the password reset. Any 5 digits pass OTP. Nothing is sent anywhere.
 
 ## A. Authentication
 
@@ -15,9 +15,9 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A2 | Tap the language toggle on login | Whole screen switches language; text and fields right-aligned in Arabic; toggle label flips | | | |
 | A3 | Login with empty fields | Notice: enter phone and a 6+ character password | | | |
 | A4 | Login with phone `0790000000`, password `abc123` | Home screen; notice "Local demo session opened"; greeting shows "Maya" | | | |
-| A5 | Log out (section K), return to login | Password field is empty | | | |
+| A5 | Log out (section H), return to login | Password field is empty | | | |
 | A6 | Sign up with a 1-character name | Notice: complete all fields | | | |
-| A7 | Sign up with valid name, phone, password | OTP screen | | | |
+| A7 | Sign up with valid name, phone and a strong password (for example `Abcdefgh1234!`) | OTP screen | | | |
 | A8 | OTP: type letters | Letters ignored; only digits appear | | | |
 | A9 | OTP: Verify with fewer than 5 digits | Notice: enter the 5-digit code | | | |
 | A10 | OTP: wait and watch the timers | "Resend available in Ns" counts down from 60; "Code expires in 5:00" counts down | | | |
@@ -29,6 +29,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A16 | New password `short` / mismatched confirm, Save | Notice about required format; stays on screen | | | |
 | A17 | New password `Abcdefgh1234!` twice, Save | Login screen with notice "Password reset previewed" | | | |
 | A18 | After A17, look at the login password field | Empty (not pre-filled with the new password) | | | |
+| A19 | Sign up with a password that is too weak (for example `secret1`) | Notice: complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol. Stays on Sign up. The password field's placeholder reads "12+ characters" (added in Phase 3-8) | | | |
 
 ## B. Back behavior in auth (in-app arrow and Android hardware Back)
 
@@ -40,7 +41,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | B2 | OTP (from sign up) | Sign up | | | |
 | B3 | Forgot (phone step) | Login | | | |
 | B4 | OTP (from forgot) | Forgot | | | |
-| B5 | Forgot, new-password step (after OTP) | **Login, never Home** | | | |
+| B5 | Forgot password **from Login**, new-password step (after OTP) | **Login, never Home** (the Change-password flow from Security returns to Security instead, D11) | | | |
 | B6 | Login | Arrow: none. HW Back: leaves the app | | | |
 
 ## C. Passenger flow
@@ -79,7 +80,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | D8 | Support: pick a category, valid text, preview | Notice "Support request previewed" | | | |
 | D9 | Security: toggle two-factor | Switch flips and notice appears | | | |
 | D10 | Security: "Active sessions" | Notice "Session list is unavailable…" | | | |
-| D11 | Security: "Change password" (**record what happens**) | Today: opens the forgot-password flow (phone → OTP → new password) and after saving lands on **Login without logging out**. Record the exact path and what state survives (role, name). | | | Known open issue, option (a) |
+| D11 | Security: "Change password": phone → Continue → OTP → Verify → new password → Save | **Stays signed in.** Save returns to **Security** with the notice "Password reset previewed" (changed in Phase 3, was: Login). Back on Security goes to Settings. Role, name and chat are unchanged. Also try Back from the new-password step: it returns to Security | | | DI-01 resolved |
 | D12 | Settings → Language row | Language flips; screen stays on Settings | | | |
 | D13 | Settings → Location services | Notice | | | |
 | D14 | Settings rows: Wallet, History, Notifications, Password & security, Help | Each opens the right screen | | | |
@@ -94,7 +95,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | E4 | Create ride: preview with empty fields | Notice: add start and destination | | | |
 | E5 | Create ride: fill start, destination, departure, seats; open Back and return | **Departure and other typed values are kept** | | | |
 | E6 | Create ride: preview with both filled | Notice "Ride preview saved locally"; driver home chip changes to "Local preview" | | | |
-| E7 | Driver home: "Manage requests" / "Manage" | Passenger requests (note: no tab is highlighted: known) | | | |
+| E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (changed in Phase 3-6, was: no tab highlighted) | | | |
 | E8 | Requests: Preview accept / Reject | Notices only | | | |
 | E9 | Driver home: "Open accepted-ride messages" / Messages tab | Chat; tab bar visible | | | |
 | E10 | Driver Map tab | "Active ride" canvas, sample passenger, three buttons with notices | | | |
@@ -144,6 +145,7 @@ For each screen, open it and press the on-screen back arrow, then the Android Ba
 | H4 | Log out → confirm | Login screen; **language is kept** | | | |
 | H5 | Log in again as before | Role is passenger; chat has only the 2 seeded messages; search, pickup, drop-off, vehicle, email and departure fields are empty; booked-ride and wallet screens show defaults | | | |
 | H6 | Log out while in driver mode, log in | Passenger home, not driver | | | |
+| H7 | Turn on VoiceOver (iPhone) or TalkBack (Android). Settings → Log out, then swipe through the items | Only the dialog's items can be reached (title, text, Log out, Cancel), **not the Settings rows or the tab bar behind it**. After Cancel everything is reachable again (added in Phase 3-7) | | | |
 
 ## I. RTL layout (Arabic) – decides the double-flip question
 
@@ -187,3 +189,7 @@ In Arabic, check each screen and note whether things are mirrored **once** (corr
 1. Run `npm run test:parity:update`. It prints exactly which screens and languages changed, were added or removed.
 2. Send that list to Amr. Do not commit the golden file until Amr approves it.
 3. To see *what* changed on a screen, set `PARITY_DUMP_DIR` (PowerShell: `$env:PARITY_DUMP_DIR="C:\tmp\after"`) and run `npx jest __tests__/smoke/L_ui_parity` once on the last good commit and once on the change; each screen is written as JSON, and the two folders can be diffed.
+
+## Draft persistence (automated only, section M)
+
+`__tests__/smoke/M_draft_persistence.test.tsx` pins how typed values are kept: they survive leaving a screen and coming back (the email, the ride form, the vehicle make and year, the top-up amount, the support text, the chat draft, pick-up and drop-off, the Sign up name and password), the OTP code and the reset passwords are cleared by design, and logout resets all of them (M11). It runs with the rest of `npm run test:smoke`. Nothing in it needs a device.

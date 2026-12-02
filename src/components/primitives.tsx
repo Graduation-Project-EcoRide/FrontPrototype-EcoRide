@@ -9,6 +9,7 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from "react-native";
 import { useLocale } from "../i18n/LocaleContext";
@@ -26,7 +27,7 @@ export function Txt({
   size?: number;
   color?: string;
   weight?: "400" | "500" | "600" | "700" | "800";
-  style?: object;
+  style?: StyleProp<TextStyle>;
   numberOfLines?: number;
 }) {
   const { rtl } = useLocale();
@@ -119,7 +120,7 @@ export function Field({
         {label}
       </Txt>
       <TextInput
-        placeholderTextColor="#98A39A"
+        placeholderTextColor={palette.placeholder}
         accessibilityLabel={label}
         textAlign={rtl ? "right" : "left"}
         {...props}
@@ -233,7 +234,7 @@ export function RouteLine({
 export function Notice({ children }: { children: React.ReactNode }) {
   return (
     <View style={styles.notice}>
-      <Txt size={12} color="#315B3B" weight="500">
+      <Txt size={12} color={palette.greenDeep} weight="500">
         {children}
       </Txt>
     </View>
@@ -312,10 +313,10 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: "#E6ECE6",
+    borderColor: palette.lineCard,
     padding: 18,
     gap: 14,
-    shadowColor: "#0B3D2E",
+    shadowColor: palette.shadowGreen,
     shadowOpacity: 0.035,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -354,7 +355,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderStyle: "dashed",
     borderLeftWidth: 1,
-    borderColor: "#9BB8A2",
+    borderColor: palette.borderGreen,
   },
   routeDotEnd: {
     width: 8,
@@ -366,9 +367,9 @@ const styles = StyleSheet.create({
   },
   notice: {
     borderRadius: radius.medium,
-    backgroundColor: "#EEF7EF",
+    backgroundColor: palette.greenWash,
     borderWidth: 1,
-    borderColor: "#D9ECDC",
+    borderColor: palette.greenWashLine,
     padding: 13,
   },
   pageScroll: {

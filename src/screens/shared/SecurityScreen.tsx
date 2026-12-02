@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Card, Notice, PageScroll, Txt } from "../../components/primitives";
 import { AppIcon, SettingRow } from "../../components/shared";
@@ -10,8 +9,8 @@ import { useNavigation } from "../../state/NavigationContext";
 
 export function SecurityScreen() {
   const { tr, rtl } = useLocale();
-  const { go, previewAction } = useNavigation();
-  const { setResetStage, twoFactorPreview, setTwoFactorPreview } = useAppState();
+  const { go, history, previewAction } = useNavigation();
+  const { setResetStage, setResetReturn, twoFactorPreview, setTwoFactorPreview } = useAppState();
   return (
     <PageScroll>
       <Card>
@@ -21,6 +20,8 @@ export function SecurityScreen() {
           detail={tr("Use the password reset flow", "استخدم خطوات إعادة تعيين كلمة المرور")}
           onPress={() => {
             setResetStage(0);
+            // Remember where to return to: Save and Back end the flow on this screen, signed in.
+            setResetReturn([...history, "security"]);
             go("forgot");
           }}
         />
@@ -65,12 +66,12 @@ const styles = StyleSheet.create({
     width: 48,
     height: 27,
     borderRadius: 14,
-    backgroundColor: "#D4DCD5",
+    backgroundColor: palette.trackOff,
     padding: 3,
     justifyContent: "center",
   },
   switchTrackOn: {
-    backgroundColor: "#B9EBC2",
+    backgroundColor: palette.trackOn,
   },
   switchKnob: {
     width: 21,

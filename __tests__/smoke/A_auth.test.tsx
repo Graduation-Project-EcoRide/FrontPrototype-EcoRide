@@ -18,6 +18,7 @@ import {
   typeInto,
   valueOfLabel,
   valueOfPlaceholder,
+  SIGNUP_PASSWORD,
 } from "../helpers";
 
 const screen_count = (text: string | RegExp): number => screen.queryAllByText(text).length;
@@ -26,7 +27,7 @@ const signupFlowToOtp = async (t: (en: string, ar: string) => string) => {
   await press(t("Sign up", "إنشاء حساب"));
   await typeInto(t("Full name", "الاسم الكامل"), "Lina Haddad");
   await typeInto(t("Phone number", "رقم الهاتف"), "0791112222");
-  await typeInto(t("Password", "كلمة المرور"), "secret1");
+  await typeInto(t("Password", "كلمة المرور"), SIGNUP_PASSWORD);
   await press(t("Continue", "متابعة"));
 };
 
@@ -92,13 +93,13 @@ describe("A. Authentication", () => {
     await press(t("Sign up", "إنشاء حساب"));
     await typeInto(t("Full name", "الاسم الكامل"), "L");
     await typeInto(t("Phone number", "رقم الهاتف"), "0791112222");
-    await typeInto(t("Password", "كلمة المرور"), "secret1");
+    await typeInto(t("Password", "كلمة المرور"), SIGNUP_PASSWORD);
     await press(t("Continue", "متابعة"));
     expect(
       hasText(
         t(
-          "Complete all fields; password needs 6+ characters.",
-          "أكمل الحقول؛ يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
+          "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol.",
+          "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.",
         ),
       ),
     ).toBe(true);

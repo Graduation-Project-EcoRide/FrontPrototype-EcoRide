@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
 import { Card, Txt } from "./primitives";
@@ -60,7 +60,7 @@ export function DemoBadge() {
   return (
     <View style={[styles.demoBadge, rtl && { flexDirection: "row-reverse" }]}>
       <View style={styles.demoDot} />
-      <Txt size={11} weight="700" color="#426349">
+      <Txt size={11} weight="700" color={palette.greenText}>
         {tr("Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
       </Txt>
     </View>
@@ -139,21 +139,18 @@ export function UploadBox({
 /**
  * A row (or wrapping group) of selectable pills. Owns the layout, the selected look and the
  * row flip. `variant="pill"` is the equal-width pill row; `"chip"` is the compact wrapping chip.
- * `radio` adds radio accessibility (role and selected state); the vehicle-type pills pass
- * `radio={false}` to keep today's behavior (DI-23).
+ * Every pill has the radio role and a selected state, so screen readers announce the choice.
  */
 export function ChoiceChips<T extends string>({
   options,
   value,
   onSelect,
   variant = "pill",
-  radio = true,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onSelect: (value: T) => void;
   variant?: "pill" | "chip";
-  radio?: boolean;
 }) {
   const { rtl } = useLocale();
   const pill = variant === "pill";
@@ -164,7 +161,8 @@ export function ChoiceChips<T extends string>({
         return (
           <Pressable
             key={option.value}
-            {...(radio ? { accessibilityRole: "radio" as const, accessibilityState: { selected } } : {})}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
             onPress={() => onSelect(option.value)}
             style={[
               pill ? styles.choice : styles.categoryChip,
@@ -219,7 +217,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: "#9AB8A8",
+    borderColor: palette.borderMint,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.white,
@@ -237,8 +235,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#AFC7B3",
-    backgroundColor: "#F9FCF9",
+    borderColor: palette.borderSage,
+    backgroundColor: palette.surfaceTint,
   },
   infoRow: {
     flexDirection: "row",
@@ -278,13 +276,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.65)",
+    backgroundColor: palette.whiteGlass65,
   },
   demoDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: "#6A9F6E",
+    backgroundColor: palette.greenMid,
   },
   settingRow: {
     minHeight: 70,
@@ -295,6 +293,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: palette.white,
     borderWidth: 1,
-    borderColor: "#E6ECE6",
+    borderColor: palette.lineCard,
   },
 });

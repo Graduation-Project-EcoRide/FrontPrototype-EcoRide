@@ -1,6 +1,4 @@
-import React, { useEffect } from "react";
 import {
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,34 +10,26 @@ import { StatusBar } from "expo-status-bar";
 import { Button, Notice, Txt } from "../components/primitives";
 import { BottomTabs } from "../components/BottomTabs";
 import { AppIcon } from "../components/shared";
-import { authScreens } from "../constants";
 import { palette, radius } from "../theme";
-import type { ScreenId } from "../types";
+import { useAndroidBack } from "../hooks/useAndroidBack";
 import { useLocale } from "../i18n/LocaleContext";
-import { useSession } from "../state/SessionContext";
-import { useAppState } from "../state/AppStateContext";
+import { activeTab, isAuthScreen, routeTitle, showsBackArrow, showsTabBar } from "../navigation/routes";
+import { useSessionRole } from "../state/SessionContext";
+import { useAppControl } from "../state/AppStateContext";
 import { useNavigation } from "../state/NavigationContext";
 import { ScreenRouter } from "../screens/ScreenRouter";
 
-const screenTitles: Partial<Record<ScreenId, [string, string]>> = {
-  rideDetail: ["Ride details", "تفاصيل الرحلة"],
-  booking: ["Booking preview", "معاينة الحجز"],
-  wallet: ["Wallet", "المحفظة"],
-  alerts: ["Notifications", "الإشعارات"],
-  profile: ["Personal information", "المعلومات الشخصية"],
-  security: ["Password & security", "كلمة المرور والأمان"],
-  support: ["Help & support", "المساعدة والدعم"],
-  history: ["Ride history", "سجل الرحلات"],
-  driverApply: ["Become a driver", "انضم كسائق"],
-  offerRide: ["Create a ride", "إنشاء رحلة"],
-  requests: ["Passenger requests", "طلبات الركاب"],
-  chat: ["Messages", "الرسائل"],
-};
+// While the logout dialog is open, the screen behind it is hidden from VoiceOver (iOS) and TalkBack
+// (Android). The props are only added while the dialog is open, so nothing else changes. DI-08.
+const hiddenFromAssistiveTech = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
 
 export function AppShell() {
   const { rtl, tr } = useLocale();
-  const { isDriver, resetSession } = useSession();
-  const { showLogoutConfirm, setShowLogoutConfirm, resetAppState } = useAppState();
+  const { isDriver, resetSession } = useSessionRole();
+  const { showLogoutConfirm, setShowLogoutConfirm, resetAppState } = useAppControl();
   const { screen, notice, go, tabTo, back, resetNavigation } = useNavigation();
 
   // Logout: navigation back to the start, the app-level state back to its starting values,
@@ -50,36 +40,31 @@ export function AppShell() {
     resetSession();
   };
 
-  const showBack = !["login", "signup", "forgot", "otp", "home", "rides", "map", "settings", "driverHome", "requests"].includes(screen);
+  const showBack = showsBackArrow(screen);
   // Android hardware Back: close the logout dialog, or use the in-app back
   // navigation on screens that show a back arrow (and on auth sub-screens).
   // On root screens it returns false so the OS keeps its default behavior.
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (showLogoutConfirm) {
-        setShowLogoutConfirm(false);
-        return true;
-      }
-      if (screen === "login") return false;
-      if (authScreens.includes(screen) || showBack) {
-        back();
-        return true;
-      }
-      return false;
-    });
-    return () => subscription.remove();
+  useAndroidBack(() => {
+    if (showLogoutConfirm) {
+      setShowLogoutConfirm(false);
+      return true;
+    }
+    if (screen === "login") return false;
+    if (isAuthScreen(screen) || showBack) {
+      back();
+      return true;
+    }
+    return false;
   });
 
-  const titlePair = screenTitles[screen];
-  const headerTitle = titlePair ? tr(titlePair[0], titlePair[1]) : "EcoRide";
-  const showTabs =
-    ["home", "rides", "map", "settings", "driverHome", "requests"].includes(screen) ||
-    (screen === "chat" && isDriver);
+  const title = routeTitle(screen);
+  const headerTitle = title ? tr(title[0], title[1]) : "EcoRide";
+  const showTabs = showsTabBar(screen, isDriver);
 
-  const isAuth = authScreens.includes(screen);
+  const isAuth = isAuthScreen(screen);
   if (isAuth) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: screen === "login" ? "#A8E2B6" : palette.background }]}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: screen === "login" ? palette.loginBackdrop : palette.background }]}>
         <StatusBar style="dark" />
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
           <ScreenRouter />
@@ -91,7 +76,11 @@ export function AppShell() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.app}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.app}
+        {...(showLogoutConfirm ? hiddenFromAssistiveTech : {})}
+      >
         <View style={[styles.header, rtl && { flexDirection: "row-reverse" }]}>
           {showBack ? (
             <Pressable accessibilityRole="button" accessibilityLabel={tr("Back", "رجوع")} onPress={back} style={styles.headerAction}>
@@ -114,11 +103,11 @@ export function AppShell() {
         ) : null}
         <View style={styles.content}><ScreenRouter /></View>
         {showTabs ? (
-          <BottomTabs current={screen} driver={isDriver} onSelect={tabTo} />
+          <BottomTabs current={activeTab(screen)} driver={isDriver} onSelect={tabTo} />
         ) : null}
       </KeyboardAvoidingView>
       {showLogoutConfirm ? (
-        <View style={styles.logoutOverlay}>
+        <View style={styles.logoutOverlay} accessibilityViewIsModal>
           <View style={styles.logoutModal}>
             <View style={styles.logoutModalIcon}>
               <AppIcon name="log-out-outline" color={palette.danger} size={28} />
@@ -183,7 +172,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: palette.overlay,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 100,
@@ -196,7 +185,7 @@ const styles = StyleSheet.create({
     padding: 28,
     gap: 16,
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: palette.black,
     shadowOpacity: 0.15,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },

@@ -1,4 +1,3 @@
-import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette } from "../theme";

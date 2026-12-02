@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
   mapCanvas: {
     height: 280,
     borderRadius: radius.card,
-    backgroundColor: "#E8F1E8",
+    backgroundColor: palette.mapLand,
     overflow: "hidden",
     position: "relative",
   },
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 40,
     borderRadius: 8,
-    backgroundColor: "#D9E8D7",
+    backgroundColor: palette.mapPark,
   },
   mapBlockOne: { top: 28, left: 26 },
   mapBlockTwo: { top: 118, right: 24, width: 82, height: 54 },

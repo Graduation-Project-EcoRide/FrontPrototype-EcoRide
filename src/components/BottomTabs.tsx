@@ -1,4 +1,3 @@
-import React from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
@@ -82,7 +81,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
-    borderColor: "#E5EAE5",
+    borderColor: palette.lineFaint,
   },
   tabItem: {
     minWidth: 68,

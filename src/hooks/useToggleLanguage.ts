@@ -7,9 +7,9 @@ import { useNavigation } from "../state/NavigationContext";
  */
 export function useToggleLanguage() {
   const { toggleLanguage } = useLocale();
-  const { setNotice } = useNavigation();
+  const { clearNotice } = useNavigation();
   return () => {
     toggleLanguage();
-    setNotice("");
+    clearNotice();
   };
 }

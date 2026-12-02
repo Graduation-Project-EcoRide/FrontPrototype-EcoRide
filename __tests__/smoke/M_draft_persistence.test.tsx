@@ -33,6 +33,7 @@ import {
   valueOfPlaceholder,
   type Lang,
   type Tr,
+  SIGNUP_PASSWORD,
 } from "../helpers";
 
 const L = {
@@ -74,7 +75,7 @@ async function signupToOtp(t: Tr) {
   await toSignupForm(t);
   await typeInto(L.fullName(t), "Lina Haddad");
   await typeInto(t("Phone number", "رقم الهاتف"), "0791112222");
-  await typeInto(L.password(t), "secret1");
+  await typeInto(L.password(t), SIGNUP_PASSWORD);
   await press(t("Continue", "متابعة"));
 }
 
@@ -93,14 +94,14 @@ describe("M. Draft persistence", () => {
     await startApp(lang);
     await toSignupForm(t);
     await typeInto(L.fullName(t), "Lina Haddad");
-    await typeInto(L.password(t), "secret1");
+    await typeInto(L.password(t), SIGNUP_PASSWORD);
     await authArrowBack(t); // back to Login
     expect(isAt.login(t)).toBe(true);
     // the password is one shared value: Login shows what was typed on Sign up
-    expect(valueOfPlaceholder(PASSWORD_FIELD)).toBe("secret1");
+    expect(valueOfPlaceholder(PASSWORD_FIELD)).toBe(SIGNUP_PASSWORD);
     await toSignupForm(t);
     expect(valueOfLabel(L.fullName(t))).toBe("Lina Haddad");
-    expect(valueOfLabel(L.password(t))).toBe("secret1");
+    expect(valueOfLabel(L.password(t))).toBe(SIGNUP_PASSWORD);
   });
 
   forLangs("M2", "the OTP code is cleared each time the OTP screen is entered", async ({ lang, t }) => {
@@ -249,8 +250,8 @@ describe("M. Draft persistence", () => {
     await press(rows.help(t));
     await typeInto(L.support(t), "wipe this description");
     await arrowBack(t);
-    // login() uses the typed full name as the display name (see App.tsx login)
-    await press("Lina Haddad");
+    // login no longer uses the Sign-up name as the display name (DI-26): the default name stays
+    await press("Maya Al-Salem");
     await typeInto(L.email(t), "wipe@example.com");
     await arrowBack(t);
 
@@ -321,7 +322,7 @@ describe("M. Draft persistence", () => {
     await toSignupForm(t);
     await typeInto(L.fullName(t), "Lina Haddad");
     await typeInto(t("Phone number", "رقم الهاتف"), "0791112222");
-    await typeInto(L.password(t), "secret1");
+    await typeInto(L.password(t), SIGNUP_PASSWORD);
     await press(t("Continue", "متابعة"));
     expect(valueOfLabel(L.code(t))).toBe("");
   });

@@ -1,4 +1,3 @@
-import React from "react";
 import { View } from "react-native";
 import { Button, Card, Field, Notice, PageScroll, Txt } from "../../components/primitives";
 import { AppIcon, ChoiceChips, UploadBox } from "../../components/shared";
@@ -8,9 +7,16 @@ import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 import { validateSupportText } from "../../validation";
 
+const SUPPORT_CATEGORIES: [string, string][] = [
+  ["Ride", "رحلة"],
+  ["Payment", "دفع"],
+  ["Account", "حساب"],
+  ["Safety", "السلامة"],
+];
+
 export function SupportScreen() {
   const { tr } = useLocale();
-  const { previewAction, setNotice } = useNavigation();
+  const { previewAction, showNotice } = useNavigation();
   const {
     supportCategory, setSupportCategory, supportDescription, setSupportDescription,
     setSupportEvidence, supportEvidence,
@@ -22,12 +28,7 @@ export function SupportScreen() {
         <Txt size={17} weight="800" color={palette.teal}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
         <ChoiceChips
           variant="chip"
-          options={[
-            ["Ride", "رحلة"],
-            ["Payment", "دفع"],
-            ["Account", "حساب"],
-            ["Safety", "السلامة"],
-          ].map(([category, categoryAr]) => ({ value: category, label: tr(category, categoryAr) }))}
+          options={SUPPORT_CATEGORIES.map(([category, categoryAr]) => ({ value: category, label: tr(category, categoryAr) }))}
           value={supportCategory}
           onSelect={setSupportCategory}
         />
@@ -54,7 +55,7 @@ export function SupportScreen() {
           title={tr("Preview support request", "معاينة طلب الدعم")}
           onPress={() => {
             if (!validateSupportText(supportDescription).ok) {
-              setNotice(tr("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
+              showNotice(tr("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."));
               return;
             }
             previewAction("Support request previewed; no ticket was created");
