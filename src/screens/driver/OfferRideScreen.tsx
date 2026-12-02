@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: radius.medium,
-    backgroundColor: "#F1F7F5",
+    backgroundColor: palette.tealWash,
   },
 });

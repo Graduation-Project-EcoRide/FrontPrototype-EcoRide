@@ -64,7 +64,7 @@ export function AppShell() {
   const isAuth = isAuthScreen(screen);
   if (isAuth) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: screen === "login" ? "#A8E2B6" : palette.background }]}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: screen === "login" ? palette.loginBackdrop : palette.background }]}>
         <StatusBar style="dark" />
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
           <ScreenRouter />
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: palette.overlay,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 100,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     padding: 28,
     gap: 16,
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: palette.black,
     shadowOpacity: 0.15,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },

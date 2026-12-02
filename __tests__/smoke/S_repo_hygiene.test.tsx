@@ -6,6 +6,7 @@
  * S3  .gitattributes and .editorconfig pin LF, so a Windows checkout cannot bring CRLF back
  * S4  every export in src is used by another file (an export used only inside its own file is not exported)
  * S5  tsconfig keeps the strict flags on (the ones that cost nothing today must stay on)
+ * S6  no color literal (hex or rgba) outside src/theme.ts: colors are theme tokens
  */
 import fs from "fs";
 import path from "path";
@@ -88,5 +89,21 @@ describe("S. repository hygiene", () => {
       expect([flag, o[flag]]).toEqual([flag, true]);
     }
     expect(o.allowUnreachableCode).toBe(false);
+  });
+
+  it("S6 no color literal outside src/theme.ts", () => {
+    const files: string[] = [];
+    walk(path.join(ROOT, "src"), files);
+    files.push(path.join(ROOT, "App.tsx"));
+    const found: string[] = [];
+    for (const f of files) {
+      if (rel(f) === "src/theme.ts") continue;
+      fs.readFileSync(f, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          if (/["'`]#[0-9A-Fa-f]{3,8}["'`]|rgba?\(/.test(line)) found.push(rel(f) + ":" + (i + 1) + "  " + line.trim());
+        });
+    }
+    expect(found).toEqual([]);
   });
 });

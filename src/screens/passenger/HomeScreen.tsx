@@ -52,7 +52,7 @@ export function HomeScreen() {
       <WalletCard>
         <InfoRow>
           <View style={{ flex: 1 }}>
-            <Txt size={12} weight="600" color="#E7F5EA">
+            <Txt size={12} weight="600" color={palette.onGreen}>
               {tr("AVAILABLE BALANCE", "الرصيد المتاح")}
             </Txt>
             <Txt size={27} weight="800" color={palette.white}>
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: "#E47A52",
+    backgroundColor: palette.accentOrange,
     top: 9,
     right: 10,
   },

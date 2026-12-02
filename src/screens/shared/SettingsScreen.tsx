@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: palette.dangerSoft,
     borderWidth: 1,
-    borderColor: "#F0C9C4",
+    borderColor: palette.dangerLine,
   },
   logoutIcon: {
     width: 40,

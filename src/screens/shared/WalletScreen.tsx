@@ -23,7 +23,7 @@ export function WalletScreen() {
   return (
     <PageScroll>
       <WalletCard>
-        <Txt size={12} weight="600" color="#E7F5EA">{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
+        <Txt size={12} weight="600" color={palette.onGreen}>{tr("WALLET BALANCE · SAMPLE", "رصيد المحفظة · تجريبي")}</Txt>
         <Txt size={34} weight="800" color={palette.white}>12.50 JOD</Txt>
         <Button title={tr("Request withdrawal", "طلب سحب")} secondary onPress={() => previewAction("Withdrawal preview; no funds were moved")} />
       </WalletCard>

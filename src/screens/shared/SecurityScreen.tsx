@@ -66,12 +66,12 @@ const styles = StyleSheet.create({
     width: 48,
     height: 27,
     borderRadius: 14,
-    backgroundColor: "#D4DCD5",
+    backgroundColor: palette.trackOff,
     padding: 3,
     justifyContent: "center",
   },
   switchTrackOn: {
-    backgroundColor: "#B9EBC2",
+    backgroundColor: palette.trackOn,
   },
   switchKnob: {
     width: 21,

@@ -60,7 +60,7 @@ export function DemoBadge() {
   return (
     <View style={[styles.demoBadge, rtl && { flexDirection: "row-reverse" }]}>
       <View style={styles.demoDot} />
-      <Txt size={11} weight="700" color="#426349">
+      <Txt size={11} weight="700" color={palette.greenText}>
         {tr("Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
       </Txt>
     </View>
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: "#9AB8A8",
+    borderColor: palette.borderMint,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.white,
@@ -235,8 +235,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#AFC7B3",
-    backgroundColor: "#F9FCF9",
+    borderColor: palette.borderSage,
+    backgroundColor: palette.surfaceTint,
   },
   infoRow: {
     flexDirection: "row",
@@ -276,13 +276,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.65)",
+    backgroundColor: palette.whiteGlass65,
   },
   demoDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: "#6A9F6E",
+    backgroundColor: palette.greenMid,
   },
   settingRow: {
     minHeight: 70,
@@ -293,6 +293,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: palette.white,
     borderWidth: 1,
-    borderColor: "#E6ECE6",
+    borderColor: palette.lineCard,
   },
 });

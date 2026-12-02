@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#94A69A",
+    borderColor: palette.borderMuted,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.white,

@@ -32,10 +32,10 @@ export function DriverHomeScreen() {
         </Pressable>
       </View>
       <WalletCard tone="teal">
-        <Txt size={12} weight="600" color="#CDECE5">{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
+        <Txt size={12} weight="600" color={palette.onTeal}>{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
         <InfoRow>
           <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
-          <AppIcon name="wallet-outline" color="#CDECE5" size={24} />
+          <AppIcon name="wallet-outline" color={palette.onTeal} size={24} />
         </InfoRow>
         <Button
           title={tr("Charge account", "شحن المحفظة")}

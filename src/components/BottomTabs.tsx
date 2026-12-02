@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
-    borderColor: "#E5EAE5",
+    borderColor: palette.lineFaint,
   },
   tabItem: {
     minWidth: 68,

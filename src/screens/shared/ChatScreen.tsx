@@ -76,7 +76,7 @@ export function ChatScreen() {
           value={chatDraft}
           onChangeText={(value) => setChatDraft(value.slice(0, CHAT_MAX_LENGTH))}
           placeholder={tr("Write a message…", "اكتب رسالة…")}
-          placeholderTextColor="#98A39A"
+          placeholderTextColor={palette.placeholder}
           multiline
           maxLength={CHAT_MAX_LENGTH}
           accessibilityLabel={tr("Message", "الرسالة")}
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   chatBubbleMine: {
     alignSelf: "flex-end",
-    backgroundColor: "#E1F5E4",
+    backgroundColor: palette.bubbleOwn,
     borderBottomRightRadius: 5,
   },
   chatBubbleOther: {
