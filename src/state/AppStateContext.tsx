@@ -123,6 +123,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // One value object over all the states; the lint rule cannot follow a memo this wide. The dependency list
+  // below is kept in step with the object (the type is checked against initialState.ts).
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const value = useMemo<AppStateContextValue>(
     () => ({
       showLogoutConfirm, setShowLogoutConfirm,

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-EcoRide is an Expo / React Native (TypeScript, strict) **frontend-only demo prototype** of a carpooling app (passenger and driver flows). The README is just a title. There is no backend and no linter. There is an automated Jest test suite (see Tests).
+EcoRide is an Expo / React Native (TypeScript, strict) **frontend-only demo prototype** of a carpooling app (passenger and driver flows). The README is just a title. There is no backend. Code is linted with ESLint (`npm run lint`) and tested with an automated Jest suite (see Tests).
 
 `d:\Desktop\EcoRide-Project` holds two sibling folders. `FrontPrototype-EcoRide-git` is the current project (this one, a git repo). `FrontPrototype-EcoRide-main/FrontPrototype-EcoRide-main` is an older, non-git snapshot of the same app. It has no logout feature and a single-file `App.tsx`. Do not edit it unless asked.
 
@@ -15,7 +15,8 @@ The refactoring work runs on the branch `performance-refactoring` in phases. Ope
 Run these from this directory:
 
 - `npm start` runs `expo start`. `npm run android`, `npm run ios` and `npm run web` start a specific target.
-- `npm run typecheck` runs `tsc --noEmit`. `tsconfig.json` includes only `App.tsx` and `src/**`.
+- `npm run typecheck` runs `tsc --noEmit`. `tsconfig.json` includes only `App.tsx` and `src/**`, and turns on the strict flags (`noUncheckedIndexedAccess`, `noUnusedLocals`, `exactOptionalPropertyTypes`, ...; test S5 pins them). `noPropertyAccessFromIndexSignature` stays off on purpose: Expo inlines only `process.env.NAME`.
+- `npm run lint` runs ESLint on `App.tsx` and `src` with the shared config in `eslint.config.js` (Expo's rules, plus no `console`). It must exit 0. There is no Prettier.
 - `npm test` runs all Jest tests. `npm run test:smoke` runs `__tests__/smoke`. `npm run test:parity` runs only the UI parity test.
 - `npm run test:parity:update` rewrites the UI parity golden (see Tests). Never run it without a reason.
 - `npm run perf` runs the performance measurements and budget tests in `perf/` (not part of `test:smoke`, not in the app bundle). The baseline, the decisions and the numbers are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md); `node perf/export-size.cjs <export dir>` gives the exact size of an Android export.
@@ -37,7 +38,7 @@ Run these from this directory:
 - **Shared code** lives in `src/`:
   - `src/components/`: `primitives.tsx` (`Txt`, `Button`, `Field`, `Card`, `Chip`, `SectionTitle`, `RouteLine`, `Notice`, `PageScroll`), `shared.tsx` (`AppIcon`, `Avatar`, `PersonRow`, `InfoRow`, `UploadBox`, `ChoiceChips`, `WalletCard`, ...), `RideCard.tsx`, `BottomTabs.tsx`, `MapPreview.tsx`, and `sharedStyles.ts` (layout styles used by more than one screen).
   - `src/hooks/`: `useAndroidBack` (one hardware-Back subscription that always calls the latest handler), `useOtpTimer` (OTP resend and expiry countdowns) and `useToggleLanguage`.
-  - [src/theme.ts](src/theme.ts): `palette` and `radius` tokens. Use these instead of hardcoded colors.
+  - [src/theme.ts](src/theme.ts): `palette` and `radius` tokens. Use these instead of hardcoded colors: test S6 fails on any hex or `rgba` literal outside this file.
   - [src/constants.ts](src/constants.ts) (limits and timers), [src/validation.ts](src/validation.ts) (pure validators that return reason codes; the messages stay in the screens), [src/types.ts](src/types.ts), [src/utils.ts](src/utils.ts).
   - [src/fixtures.ts](src/fixtures.ts): fictional mock data (`sampleRides`, `sampleBookings`, `sampleTransactions`, ...). See its header comment.
 - **Bilingual with RTL.** English and Arabic are both supported. Read the language with `useLocale()`: `tr(en, ar)` for text and `rtl` for layout. Components read it from the context, so no component takes an `rtl` prop. Layouts flip with a single manual `flexDirection: "row-reverse"` (the containers have no `direction: "rtl"`). `Txt` and the text inputs use `textAlign: "right"` and `writingDirection: "auto"` in Arabic, so data such as `12.50 JOD` or `+962 ...` keeps its order. Any new UI text needs both an English and an Arabic string, and RTL-aware layout.

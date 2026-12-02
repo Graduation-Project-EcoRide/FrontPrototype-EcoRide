@@ -18,6 +18,9 @@ export function useOtpTimer(active: boolean) {
 
   useEffect(() => {
     if (!active) return;
+    // The countdowns must restart each time the OTP screen becomes active (tests P1-P4 pin this), so the
+    // reset belongs in this effect and cannot be derived during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     restart();
     const timer = setInterval(() => {
       setResendSeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));

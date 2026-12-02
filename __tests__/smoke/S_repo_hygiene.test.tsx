@@ -7,6 +7,8 @@
  * S4  every export in src is used by another file (an export used only inside its own file is not exported)
  * S5  tsconfig keeps the strict flags on (the ones that cost nothing today must stay on)
  * S6  no color literal (hex or rgba) outside src/theme.ts: colors are theme tokens
+ * S7  the shared ESLint setup is in place (config, lint script, dev dependencies only)
+ * S8  no console output in src
  */
 import fs from "fs";
 import path from "path";
@@ -105,6 +107,23 @@ describe("S. repository hygiene", () => {
           if (/["'`]#[0-9A-Fa-f]{3,8}["'`]|rgba?\(/.test(line)) found.push(rel(f) + ":" + (i + 1) + "  " + line.trim());
         });
     }
+    expect(found).toEqual([]);
+  });
+
+  it("S7 the shared ESLint setup is in place", () => {
+    expect(fs.existsSync(path.join(ROOT, "eslint.config.js"))).toBe(true);
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    expect(pkg.scripts.lint).toBe("eslint App.tsx src");
+    expect(Object.keys(pkg.devDependencies)).toEqual(expect.arrayContaining(["eslint", "eslint-config-expo"]));
+    expect(Object.keys(pkg.dependencies)).not.toEqual(expect.arrayContaining(["eslint", "eslint-config-expo"]));
+    expect(fs.readFileSync(path.join(ROOT, "eslint.config.js"), "utf8")).toMatch(/"no-console": "error"/);
+  });
+
+  it("S8 no console output in src", () => {
+    const files: string[] = [];
+    walk(path.join(ROOT, "src"), files);
+    files.push(path.join(ROOT, "App.tsx"));
+    const found = files.filter((f) => /\bconsole\.\w+\(/.test(fs.readFileSync(f, "utf8"))).map(rel);
     expect(found).toEqual([]);
   });
 });

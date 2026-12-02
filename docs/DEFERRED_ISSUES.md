@@ -38,6 +38,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
 | DI-29 | Logout resets the role to passenger, but the spec says login opens the last-used mode (UC-ER-02) | Backend integration | Low |
 | DI-30 | `tsconfig.json` keeps `"types": ["node"]` only for `process.env` | Backend integration | Low |
+| DI-31 | Two `eslint-disable-next-line` lines (`useOtpTimer`, `AppStateContext`) | Revisit with React Compiler or a timer/state change | Low |
 
 ---
 
@@ -294,4 +295,14 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** `tsconfig.json`; removing the line was tried in Phase 5 and `npm run typecheck` failed on `ecoRideApi.ts:10`.
 - **Options when revisited:** declare only `process.env` in one small `.d.ts` (no Node types), or use Expo's env typing, then drop `"types"`.
 - **Target phase:** backend integration, when `ecoRideApi.ts` becomes a real client and its typing is rewritten anyway.
+- **Priority:** Low.
+
+## DI-31: two `eslint-disable-next-line` lines
+
+- **Description:** `eslint-config-expo` includes two React-Compiler-style rules from `eslint-plugin-react-hooks` v7. Each fires once, and each line is silenced with a comment that gives the reason:
+  - `src/hooks/useOtpTimer.ts` (`react-hooks/set-state-in-effect`): `restart()` runs inside the effect each time the OTP screen becomes active. Tests P1-P4 pin that the countdowns restart on re-entry, so the code was not changed.
+  - `src/state/AppStateContext.tsx` (`react-hooks/preserve-manual-memoization`): one `useMemo` over all the app states; the rule cannot follow a value object that wide. The types still check the keys against `initialState.ts`, and the perf budgets (`npm run perf`) catch a broken memo.
+- **Why not fixed now:** both are behavior-neutral lint opinions on code whose behavior is pinned by tests; fixing them means restructuring timer or state code in a phase that promised no behavior change.
+- **Revisit when:** the app adopts the React Compiler (the rules then matter), when `useOtpTimer` or the OTP flow changes (derive the countdown from a start time instead of resetting state in an effect), or when `AppStateContext` is split (DI-25 was closed as not justified; reopen it only if the state grows).
+- **Target phase:** none scheduled; revisit with the OTP/backend integration.
 - **Priority:** Low.

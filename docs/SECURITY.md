@@ -33,10 +33,14 @@ Do not run `npm audit fix --force`. It proposes `expo@52.0.49` (an SDK downgrade
 
 `expo@58.1.0` (DI-15) is a separate step in Phase 6, before the final device pass.
 
+### Lint tooling (Phase 5-7)
+
+`eslint` 9 and `eslint-config-expo` (Expo's own config, matched to SDK 58) were added as **dev dependencies only**: 224 packages in `node_modules`, none in the app bundle, no existing package changed version. `npm audit` before and after the install: **20 findings, the same 20 packages**, no new finding. `eslint` 10 was not used because `eslint-plugin-react` and `eslint-plugin-import` (inside the Expo config) do not declare support for it.
+
 ## 2. Data handling in the app
 
 - **Stored:** nothing. There is no `AsyncStorage`, `SecureStore`, file system or other persistence. Everything lives in React state and is gone when the app closes.
-- **Logged:** nothing. There are no `console.*`, `alert()` or `debugger` calls in `src`.
+- **Logged:** nothing. There are no `console.*`, `alert()` or `debugger` calls in `src`; the lint rule `no-console` and test S8 keep it that way.
 - **Sent:** nothing. There is no `fetch`, WebSocket, `http(s)://` URL, analytics, crash reporting, clipboard, share or deep-link use.
 - **Passwords:** held in memory only (`AppStateContext`), masked in the four password fields, cleared by the logout reset. A new password must have 12+ characters with lower case, upper case, a digit and a symbol (sign-up and reset). Login accepts 6+ characters and rejects an all-space password.
 - **Phone number and name:** in `SessionContext` (memory only), shown on screen, cleared at logout.
