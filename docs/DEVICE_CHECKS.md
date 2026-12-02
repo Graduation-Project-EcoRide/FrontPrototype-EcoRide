@@ -1,5 +1,7 @@
 # Device checks (running list)
 
+**The form to fill in for the final run is [FINAL_DEVICE_PASS.md](FINAL_DEVICE_PASS.md)**: it joins this list, [ANDROID_CHECKLIST.md](ANDROID_CHECKLIST.md) and the Phase 5 and 6 additions (password manager, icons after the Expo update). This file stays as the source of the checks and their origins.
+
 **Decision (Amr, 2026-12-02): every manual device check is deferred to ONE final pass in Phase 6.** Jest cannot judge layout, startup, keyboards, hardware Back or screen readers, so this list is the only place those checks are tracked. Add an item here whenever something can only be checked on a device. Tick items off in the Phase 6 pass.
 
 ## Phase 3 Definition of Done (as amended)
