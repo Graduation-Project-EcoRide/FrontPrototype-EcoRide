@@ -18,6 +18,24 @@ export type AppStateContextValue = AppState &
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 /**
+ * The parts of the app state that rarely change (the logout dialog, where Change password returns to, and
+ * the resets). The shell and navigation read only this, so typing in a field does not re-render them
+ * (docs/PERFORMANCE.md). The setters are state setters or stable callbacks: their identity never changes.
+ */
+type AppControl = Pick<
+  AppStateContextValue,
+  | "showLogoutConfirm"
+  | "setShowLogoutConfirm"
+  | "resetReturn"
+  | "setResetReturn"
+  | "setResetStage"
+  | "setNewPassword"
+  | "setConfirmPassword"
+  | "resetAppState"
+>;
+const AppControlContext = createContext<AppControl | null>(null);
+
+/**
  * App-level state: the typed values, kept above the screens so they are not lost when a screen
  * unmounts (checklist D5, E5, E13), and wiped only by logout (H5).
  *
@@ -182,9 +200,26 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     ],
   );
 
-  return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
+  const control = useMemo<AppControl>(
+    () => ({ showLogoutConfirm, setShowLogoutConfirm, resetReturn, setResetReturn, setResetStage, setNewPassword, setConfirmPassword, resetAppState }),
+    [showLogoutConfirm, resetReturn, resetAppState],
+  );
+
+  return (
+    <AppControlContext.Provider value={control}>
+      <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>
+    </AppControlContext.Provider>
+  );
 }
 
+/** For the shell and navigation: re-renders only when the logout dialog or the Change-password return changes. */
+export function useAppControl(): AppControl {
+  const value = useContext(AppControlContext);
+  if (!value) throw new Error("useAppControl must be used inside <AppStateProvider>");
+  return value;
+}
+
+/** For screens: every value. Re-renders on any change, which is what a screen showing the values needs. */
 export function useAppState(): AppStateContextValue {
   const value = useContext(AppStateContext);
   if (!value) throw new Error("useAppState must be used inside <AppStateProvider>");

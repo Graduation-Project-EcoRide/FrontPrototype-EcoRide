@@ -15,8 +15,8 @@ import { palette, radius } from "../theme";
 import { useAndroidBack } from "../hooks/useAndroidBack";
 import { useLocale } from "../i18n/LocaleContext";
 import { activeTab, isAuthScreen, routeTitle, showsBackArrow, showsTabBar } from "../navigation/routes";
-import { useSession } from "../state/SessionContext";
-import { useAppState } from "../state/AppStateContext";
+import { useSessionRole } from "../state/SessionContext";
+import { useAppControl } from "../state/AppStateContext";
 import { useNavigation } from "../state/NavigationContext";
 import { ScreenRouter } from "../screens/ScreenRouter";
 
@@ -29,8 +29,8 @@ const hiddenFromAssistiveTech = {
 
 export function AppShell() {
   const { rtl, tr } = useLocale();
-  const { isDriver, resetSession } = useSession();
-  const { showLogoutConfirm, setShowLogoutConfirm, resetAppState } = useAppState();
+  const { isDriver, resetSession } = useSessionRole();
+  const { showLogoutConfirm, setShowLogoutConfirm, resetAppState } = useAppControl();
   const { screen, notice, go, tabTo, back, resetNavigation } = useNavigation();
 
   // Logout: navigation back to the start, the app-level state back to its starting values,

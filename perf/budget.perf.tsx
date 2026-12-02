@@ -3,12 +3,29 @@
  * deterministic number (an import, a render count), never a timing, so it can fail or pass reliably:
  *
  *  - size: the app imports icons from the Ionicons entry only (docs/PERFORMANCE.md, 4-1)
+ *  - keystroke: typing in a field re-renders only the typed screen, not the shell, the router, the tab bar
+ *    or the navigation provider (4-2)
  *
  * Later blocks are added next to the optimization they guard.
  */
 import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "@jest/globals";
+import {
+  login,
+  makeTr,
+  openTab,
+  press,
+  rows,
+  startApp,
+  tabs,
+  typeInto,
+  typeIntoPlaceholder,
+  type Tr,
+} from "../__tests__/helpers";
+
+type Render = { name: string; reason: string; self: number; inScreen: boolean };
+declare const __PERF__: { start(): void; stop(): { total: number; renders: Render[]; visited: number }[] };
 
 const srcRoot = path.resolve(__dirname, "..", "src");
 const files: string[] = [];
@@ -38,4 +55,50 @@ describe("size budget", () => {
     }
     expect([...families].sort()).toEqual(["Ionicons"]);
   });
+});
+
+// ---- keystroke budget (4-2) ------------------------------------------------------------------------------
+const en = makeTr("en");
+const atHome = async (t: Tr) => {
+  await startApp("en");
+  await login(t);
+};
+const atSettings = async (t: Tr) => {
+  await atHome(t);
+  await openTab(tabs.settings(t));
+};
+const atDriver = async (t: Tr) => {
+  await atSettings(t);
+  await press(rows.switchRole(t));
+};
+
+// The shell, the router, the tab bar and the navigation provider show nothing that a keystroke changes.
+const MUST_NOT_RENDER = ["AppShell", "NavigationProvider", "ScreenRouter", "BottomTabs"];
+
+const KEYSTROKE_CASES: { name: string; pre: (t: Tr) => Promise<void>; type: (t: Tr, v: string) => Promise<void> }[] = [
+  { name: "pickup (app state, Rides)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: (t, v) => typeInto(t("Pick-up location", "موقع الانطلاق"), v) },
+  { name: "chat draft (app state, Chat)", pre: async (t) => { await atHome(t); await press(t("Message driver", "مراسلة السائق")); }, type: (t, v) => typeInto(t("Message", "الرسالة"), v) },
+  { name: "top-up amount (app state, Wallet)", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: (t, v) => typeInto(t("Amount (JOD)", "المبلغ (دينار)"), v) },
+  { name: "email (app state, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Email (optional)", "البريد الإلكتروني (اختياري)"), v) },
+  { name: "full name (app state, Sign up)", pre: async (t) => { await startApp("en"); await press(t("Sign up", "إنشاء حساب")); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
+  { name: "seats (app state, Create a ride)", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: (t, v) => typeInto(t("Seats", "المقاعد"), v) },
+  { name: "phone (session, Login)", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("+962 00 000 0000", v) },
+  { name: "name (session, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
+];
+
+describe("keystroke budget", () => {
+  for (const c of KEYSTROKE_CASES) {
+    it(`K1: ${c.name}: one commit, and the shell, router, tab bar and navigation provider do not re-render`, async () => {
+      await c.pre(en);
+      await c.type(en, "a"); // warm-up
+      __PERF__.start();
+      await c.type(en, "ab");
+      const commits = __PERF__.stop();
+      expect(commits.length).toBe(1);
+      const rendered = new Set(commits[0].renders.map((r) => r.name));
+      expect(MUST_NOT_RENDER.filter((n) => rendered.has(n))).toEqual([]);
+      // the typed screen still re-renders: the budget removes waste, not the update itself
+      expect(commits[0].renders.some((r) => r.inScreen)).toBe(true);
+    });
+  }
 });

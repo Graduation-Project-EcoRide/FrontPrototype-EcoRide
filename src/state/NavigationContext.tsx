@@ -2,9 +2,9 @@ import React, { createContext, useCallback, useContext, useState } from "react";
 import { isAuthScreen } from "../navigation/routes";
 import { demoOnly } from "../services/ecoRideApi";
 import type { ScreenId, TabTarget } from "../types";
-import { useAppState } from "./AppStateContext";
+import { useAppControl } from "./AppStateContext";
 import { INITIAL_NAVIGATION_STATE as INITIAL } from "./initialState";
-import { useSession } from "./SessionContext";
+import { useSessionRole } from "./SessionContext";
 
 type NavigationState = typeof INITIAL;
 
@@ -40,8 +40,8 @@ const NavigationContext = createContext<Navigation | null>(null);
  * password-reset fields. Navigating never changes the role: only the Settings role switch does.
  */
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
-  const { isDriver } = useSession();
-  const { resetReturn, setResetReturn, setResetStage, setNewPassword, setConfirmPassword } = useAppState();
+  const { isDriver } = useSessionRole();
+  const { resetReturn, setResetReturn, setResetStage, setNewPassword, setConfirmPassword } = useAppControl();
   const [screen, setScreen] = useState(INITIAL.screen);
   const [history, setHistory] = useState(INITIAL.history);
   const [notice, setNotice] = useState(INITIAL.notice);

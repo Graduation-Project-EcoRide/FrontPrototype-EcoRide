@@ -27,6 +27,13 @@ type Session = {
 
 const SessionContext = createContext<Session | null>(null);
 
+/**
+ * The part of the session that almost never changes: the role and the reset. The shell and navigation read
+ * only this, so typing a name or a phone number does not re-render them (docs/PERFORMANCE.md).
+ */
+type SessionRole = Pick<Session, "isDriver" | "setIsDriver" | "resetSession">;
+const SessionRoleContext = createContext<SessionRole | null>(null);
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [isDriver, setIsDriver] = useState(INITIAL_SESSION.isDriver);
   const [userName, setUserName] = useState(INITIAL_SESSION.userName);
@@ -40,7 +47,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     () => ({ isDriver, setIsDriver, userName, setUserName, phone, setPhone, resetSession }),
     [isDriver, userName, phone, resetSession],
   );
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  // setIsDriver is a state setter, so its identity never changes: only the role itself does
+  const role = useMemo<SessionRole>(() => ({ isDriver, setIsDriver, resetSession }), [isDriver, resetSession]);
+  return (
+    <SessionRoleContext.Provider value={role}>
+      <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+    </SessionRoleContext.Provider>
+  );
+}
+
+/** For the shell and navigation: re-renders only when the role changes. Screens use useSession(). */
+export function useSessionRole(): SessionRole {
+  const value = useContext(SessionRoleContext);
+  if (!value) throw new Error("useSessionRole must be used inside <SessionProvider>");
+  return value;
 }
 
 export function useSession(): Session {
