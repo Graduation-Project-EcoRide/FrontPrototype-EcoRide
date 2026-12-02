@@ -61,10 +61,11 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   };
 
   const restoreStack = (stack: ScreenId[], nextNotice = "") => {
-    if (stack.length === 0) return;
+    const last = stack[stack.length - 1];
+    if (last === undefined) return;
     setNotice(nextNotice);
     setHistory(stack.slice(0, -1));
-    setScreen(stack[stack.length - 1]);
+    setScreen(last);
   };
 
   const showNotice = (message: string) => setNotice(message);
@@ -103,6 +104,7 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
       setConfirmPassword("");
     }
     const target = history[history.length - 1];
+    if (target === undefined) return; // history is never empty here: the empty case returned above
     // Going back through the history out of the reset flow (to Security) ends the Change-password flow.
     if (resetReturn && !isAuthScreen(target)) setResetReturn(null);
     setScreen(target);

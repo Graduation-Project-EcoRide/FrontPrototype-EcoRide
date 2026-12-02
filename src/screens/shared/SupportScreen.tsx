@@ -7,6 +7,13 @@ import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 import { validateSupportText } from "../../validation";
 
+const SUPPORT_CATEGORIES: [string, string][] = [
+  ["Ride", "رحلة"],
+  ["Payment", "دفع"],
+  ["Account", "حساب"],
+  ["Safety", "السلامة"],
+];
+
 export function SupportScreen() {
   const { tr } = useLocale();
   const { previewAction, showNotice } = useNavigation();
@@ -21,12 +28,7 @@ export function SupportScreen() {
         <Txt size={17} weight="800" color={palette.teal}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
         <ChoiceChips
           variant="chip"
-          options={[
-            ["Ride", "رحلة"],
-            ["Payment", "دفع"],
-            ["Account", "حساب"],
-            ["Safety", "السلامة"],
-          ].map(([category, categoryAr]) => ({ value: category, label: tr(category, categoryAr) }))}
+          options={SUPPORT_CATEGORIES.map(([category, categoryAr]) => ({ value: category, label: tr(category, categoryAr) }))}
           value={supportCategory}
           onSelect={setSupportCategory}
         />

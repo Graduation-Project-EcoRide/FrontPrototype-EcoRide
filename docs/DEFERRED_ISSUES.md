@@ -23,8 +23,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
 | DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
 | DI-15 | `expo` is one minor version behind SDK 58 expectation | Phase 6 (separate step) | Low |
-| DI-16 | TypeScript strictness gaps | Phase 5 | Low |
-| DI-17 | 26 one-off colors still hardcoded (plus 3 `rgba` values) | Phase 5 | Low |
+| DI-16 | TypeScript strictness gaps: **resolved** (strict flags on, `Txt` style typed) | Done (Phase 5) | n/a |
+| DI-17 | One-off colors hardcoded: **resolved**, 31 hex and 3 `rgba` literals are now theme tokens with the same values (golden unchanged) | Done (Phase 5-5) | n/a |
 | DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-19 | Chat bubbles in Arabic (I10): **closed, not reproducible on device** | Closed | n/a |
 | DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 6 (the one final device pass; moved from Phase 3 by decision 2026-12-02) | Medium |
@@ -37,6 +37,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-27 | Driver application is smaller than the spec: 2 documents and no expiry dates, no plate, colour or seat capacity (FR01, UC-ER-15) | Backend integration | Medium |
 | DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
 | DI-29 | Logout resets the role to passenger, but the spec says login opens the last-used mode (UC-ER-02) | Backend integration | Low |
+| DI-30 | `tsconfig.json` keeps `"types": ["node"]` only for `process.env` | Backend integration | Low |
 
 ---
 
@@ -163,17 +164,17 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 ## DI-16: TypeScript strictness gaps
 
-- **Description:** `tsconfig.json` sets `"types": ["node"]` in a React Native app; `noUncheckedIndexedAccess` is off (for example `part[0]`, `otp[index]`); `Txt` types `style` as plain `object`; several arrays are typed as `string[]` when comparing screen names. The first two are tolerated today.
-- **Evidence:** `tsconfig.json:6`; `App.tsx:785`, `:1139`, `:1234` (`part[0]`); `src/components.tsx` (`Txt` props).
-- **Target phase:** Phase 5, together with lint setup (new dev dependencies need approval). Typing of fixtures is handled in Phase 2A.
-- **Priority:** Low.
+- **Description:** only `strict` was on. Counted at the start of Phase 5: 0 errors for `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUnusedParameters`, `exactOptionalPropertyTypes` and `allowUnreachableCode: false`; 25 for `noUnusedLocals` (all an unused `import React`); 19 for `noUncheckedIndexedAccess` (5 files); 1 for `noPropertyAccessFromIndexSignature`.
+- **Status: RESOLVED, fully closed** (Phase 5-4, 5-6 and the Phase 5 wrap-up): all of those flags are on in `tsconfig.json` except `noPropertyAccessFromIndexSignature`, which stays **off on purpose**: its one error is `process.env.EXPO_PUBLIC_API_BASE_URL`, and Expo inlines only the dot form at build time, so the bracket form it asks for would silently break the setting. The 19 index cases were `selectedRide` (typed `Ride | undefined` because it came from `sampleRides[0]`: now checked once in `initialState.ts`), `restoreStack` and `back` in `NavigationContext` (an explicit `undefined` guard that never fires for valid data) and the Support category list (a typed list). Test S5 fails if any of these flags is removed.
+- **Also fixed:** `Txt` now types `style` as `StyleProp<TextStyle>` instead of a plain `object` (type only; the golden is unchanged).
+- **Moved:** the `"types": ["node"]` setting is not a strictness gap: `process.env` needs it (removing it gives TS2591 in `ecoRideApi.ts`). It is tracked as DI-30.
+- **Target phase:** Phase 5 (done).
 
 ## DI-17: one-off colors still hardcoded
 
-- **Description:** Phase 2A replaced every `#FFFFFF` with `palette.white` and the three exact palette matches (`#F7FAF7`, `#DCE4DC`, `#F1F4F1`). **26 distinct hex values (30 occurrences) remain** in `App.tsx` and `src/components.tsx`, none equal to a palette token, plus 3 `rgba(...)` values. Turning them into tokens, or snapping them to existing ones, changes visible colors, so it is a design decision, left for Phase 2C (when components and their styles move) with Amr's approval.
-- **Evidence:** values and counts (App.tsx unless noted): `#E7F5EA`×2, `#CDECE5`×2, `#98A39A`×2 (one in `components.tsx`), `#E6ECE6`×2 (one in `components.tsx`), and once each: `#F9FCF9`, `#F1F7F5`, `#F0C9C4`, `#E8F1E8`, `#E5EAE5`, `#E47A52`, `#E1F5E4`, `#D9E8D7`, `#D4DCD5`, `#BFCFC2`, `#B9EBC2`, `#AFC7B3`, `#A8E2B6`, `#9AB8A8`, `#94A69A`, `#6A9F6E`, `#426349`; in `src/components.tsx` only: `#EEF7EF`, `#D9ECDC`, `#9BB8A2`, `#315B3B`, `#0B3D2E`. `rgba(255,255,255,0.5)`, `rgba(255,255,255,0.65)` and `rgba(0, 0, 0, 0.45)` in `App.tsx`.
-- **Target phase:** Phase 5 (Amr's decision, 2026-12-02): the color decision waits for the quality review.
-- **Priority:** Low.
+- **Description:** after Phase 2A, **27 distinct hex values (31 uses) and 3 `rgba(...)` values** were still written inside components and screens, none equal to a palette token.
+- **Status: RESOLVED** (Phase 5-5): each literal became a named token in `src/theme.ts` (`palette.lineFaint`, `palette.placeholder`, `palette.overlay`, ...) with **exactly the same value**, named by use. Near-duplicates (for example `#E5EAE5`, `#E6ECE6` and `#E8F1E8`) were deliberately **not** merged, because merging changes pixels; that stays a design decision. Test S6 fails on any hex or `rgba` literal outside `theme.ts`. The parity golden is byte-identical.
+- **Target phase:** Phase 5 (done).
 
 ## DI-18: Auth header misaligned in Arabic (checklist I6)
 
@@ -286,3 +287,11 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** `src/state/SessionContext.tsx` (`resetSession`), `src/screens/auth/LoginView.tsx`, test `H6`; project specification (EcoRide_x4.docx).
 - **Target phase:** backend integration (needs storage or a backend; not Phase 3 scope).
 - **Priority:** Low (priority is Claude's suggestion).
+
+## DI-30: `"types": ["node"]` in a React Native app
+
+- **Description:** `tsconfig.json` lists the Node types so `process.env.EXPO_PUBLIC_API_BASE_URL` in `src/services/ecoRideApi.ts` compiles. Without it `tsc` fails with TS2591 (`Cannot find name 'process'`). It also makes Node-only names type-check in app code where they would fail at run time. Nothing in `src` uses them today.
+- **Evidence:** `tsconfig.json`; removing the line was tried in Phase 5 and `npm run typecheck` failed on `ecoRideApi.ts:10`.
+- **Options when revisited:** declare only `process.env` in one small `.d.ts` (no Node types), or use Expo's env typing, then drop `"types"`.
+- **Target phase:** backend integration, when `ecoRideApi.ts` becomes a real client and its typing is rewritten anyway.
+- **Priority:** Low.

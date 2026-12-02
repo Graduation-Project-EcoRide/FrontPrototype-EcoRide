@@ -17,6 +17,9 @@ export const INITIAL_NAVIGATION_STATE = {
  * values the app started with. (Language, the session fields, the navigation state and the OTP
  * timers have their own providers or hooks.)
  */
+const firstSampleRide = sampleRides[0];
+if (!firstSampleRide) throw new Error("sampleRides must contain at least one ride");
+
 export const INITIAL_APP_STATE = {
   showLogoutConfirm: false,
 
@@ -36,7 +39,7 @@ export const INITIAL_APP_STATE = {
   pickup: "",
   dropoff: "",
   searchDone: false,
-  selectedRide: sampleRides[0],
+  selectedRide: firstSampleRide,
   paymentMethod: "Wallet" as PaymentMethod,
 
   // chat

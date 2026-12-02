@@ -85,6 +85,7 @@ describe("S. repository hygiene", () => {
       "noUnusedLocals",
       "noUnusedParameters",
       "exactOptionalPropertyTypes",
+      "noUncheckedIndexedAccess",
     ]) {
       expect([flag, o[flag]]).toEqual([flag, true]);
     }

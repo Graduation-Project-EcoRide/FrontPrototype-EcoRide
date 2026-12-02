@@ -9,6 +9,7 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from "react-native";
 import { useLocale } from "../i18n/LocaleContext";
@@ -26,7 +27,7 @@ export function Txt({
   size?: number;
   color?: string;
   weight?: "400" | "500" | "600" | "700" | "800";
-  style?: object;
+  style?: StyleProp<TextStyle>;
   numberOfLines?: number;
 }) {
   const { rtl } = useLocale();
