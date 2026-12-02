@@ -10,7 +10,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 |---|---|---|---|
 | DI-01 | Change password lands on Login without logout (D11): **resolved**, it stays signed in and returns to Security | Done (Phase 3, group A) | n/a |
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
-| DI-03 | npm audit: 22 moderate vulnerabilities | Phase 5 | Medium |
+| DI-03 | npm audit: 23 findings (1 critical, 21 moderate, 1 low), none shipped: **resolved** (critical, low and 1 moderate fixed in range; 20 moderate dev-tooling findings accepted, see `docs/SECURITY.md`) | Done (Phase 5-2) | n/a |
 | DI-04 | BackHandler effect re-subscribes every render: **resolved** (`useAndroidBack`, one subscription) | Done (Phase 2F-3) | n/a |
 | DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
@@ -56,12 +56,12 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Status: FIXED in Phase 2A.** The arrow now has `accessibilityLabel={tr(rtl, "Back", "رجوع")}` (same label as the header arrow; the header is not rendered on auth screens, so it is unique there). `authArrowBack(t)` in `__tests__/helpers.tsx` and the B-section tests use the label, and B6 asserts the Login screen has no back arrow.
 - **Priority:** Medium.
 
-## DI-03: npm audit reports 22 moderate vulnerabilities
+## DI-03: npm audit findings
 
-- **Description:** `npm install` of the test tooling printed "22 moderate severity vulnerabilities". Not investigated: which packages, whether they are dev-only, and whether they affect the shipped app are all unknown.
-- **Evidence:** output of the `npx expo install … -- --save-dev` run during test setup. **Do not run `npm audit fix`** (Amr's decision).
-- **Target phase:** Phase 5 (security and code quality review).
-- **Priority:** Medium (unverified exposure).
+- **Description:** `npm audit` reported **23 findings: 1 critical, 21 moderate, 1 low** (the first note said 22 moderate).
+- **Evidence:** all are build or test tooling reached through `expo` (CLI, Metro minifier, fingerprint) and `jest` / `jest-expo`. An Android export with a source map bundles 27 `node_modules` packages and none of `cross-spawn`, `minimatch`, `glob`, `terser`, `node-forge` or `jest`, so **nothing is shipped in the app**.
+- **Status: RESOLVED** (Phase 5-2): `cross-spawn` 7.0.6 to 7.1.2 (the critical one), `terser` 5.51.2 to 5.51.4 and `node-forge` 1.4.3 to 1.4.4 were updated inside their declared ranges (`package-lock.json` only; `package.json` and every Expo-pinned version unchanged). **20 moderate findings remain**, all `minimatch` / `glob` / Jest tooling whose fix is a major version the parents do not accept. They are accepted and listed with reasons in [SECURITY.md](SECURITY.md). `npm audit fix --force` (which proposes an Expo downgrade) was not run.
+- **Target phase:** Phase 5 (done).
 
 ## DI-04: BackHandler effect re-subscribes on every render
 
