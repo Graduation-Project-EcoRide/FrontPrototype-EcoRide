@@ -47,6 +47,7 @@ export function LoginView() {
         value={password}
         onChangeText={setPassword}
         textContentType="password"
+        autoComplete="current-password"
       />
       <Button title={tr("Login", "تسجيل الدخول")} onPress={login} />
       <Pressable

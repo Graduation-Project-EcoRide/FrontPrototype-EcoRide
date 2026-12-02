@@ -42,7 +42,7 @@ Do not run `npm audit fix --force`. It proposes `expo@52.0.49` (an SDK downgrade
 - **Stored:** nothing. There is no `AsyncStorage`, `SecureStore`, file system or other persistence. Everything lives in React state and is gone when the app closes.
 - **Logged:** nothing. There are no `console.*`, `alert()` or `debugger` calls in `src`; the lint rule `no-console` and test S8 keep it that way.
 - **Sent:** nothing. There is no `fetch`, WebSocket, `http(s)://` URL, analytics, crash reporting, clipboard, share or deep-link use.
-- **Passwords:** held in memory only (`AppStateContext`), masked in the four password fields, cleared by the logout reset. A new password must have 12+ characters with lower case, upper case, a digit and a symbol (sign-up and reset). Login accepts 6+ characters and rejects an all-space password.
+- **Passwords:** held in memory only (`AppStateContext`), masked in the four password fields, cleared by the logout reset. The password fields declare `textContentType` and `autoComplete` (`password` / `current-password` at login, `newPassword` / `new-password` at sign-up and reset) so the OS password manager can offer or suggest one; test T pins it. A new password must have 12+ characters with lower case, upper case, a digit and a symbol (sign-up and reset). Login accepts 6+ characters and rejects an all-space password.
 - **Phone number and name:** in `SessionContext` (memory only), shown on screen, cleared at logout.
 - **Fixtures:** all mock data is fictional (see the header of `src/fixtures.ts`). The tracked files contain no `.env`, key or token.
 - **Permissions:** none are requested. Settings only shows "not requested in this preview".

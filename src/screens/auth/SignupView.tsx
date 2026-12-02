@@ -33,6 +33,8 @@ export function SignupView() {
         label={tr("Password", "كلمة المرور")}
         placeholder={tr("12+ characters", "12 حرفاً على الأقل")}
         secureTextEntry
+        textContentType="newPassword"
+        autoComplete="new-password"
         value={password}
         onChangeText={setPassword}
       />

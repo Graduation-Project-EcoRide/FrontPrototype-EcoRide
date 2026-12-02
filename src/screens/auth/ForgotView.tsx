@@ -47,6 +47,8 @@ export function ForgotView() {
             label={tr("New password", "كلمة المرور الجديدة")}
             placeholder={tr("12+ characters", "12 حرفاً على الأقل")}
             secureTextEntry
+            textContentType="newPassword"
+            autoComplete="new-password"
             value={newPassword}
             onChangeText={setNewPassword}
           />
@@ -54,6 +56,8 @@ export function ForgotView() {
             label={tr("Confirm new password", "تأكيد كلمة المرور الجديدة")}
             placeholder={tr("Re-enter new password", "أعد إدخال كلمة المرور")}
             secureTextEntry
+            textContentType="newPassword"
+            autoComplete="new-password"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
           />
