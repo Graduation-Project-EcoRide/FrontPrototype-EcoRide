@@ -5,11 +5,13 @@
  *  - size: the app imports icons from the Ionicons entry only (docs/PERFORMANCE.md, 4-1)
  *  - keystroke: typing in a field re-renders only the typed screen, not the shell, the router, the tab bar
  *    or the navigation provider (4-2)
+ *  - chat: typing in the chat neither re-renders the messages already shown nor makes React walk them (4-4)
  *
  * Later blocks are added next to the optimization they guard.
  */
 import fs from "fs";
 import path from "path";
+import { fireEvent, screen } from "@testing-library/react-native";
 import { describe, expect, it } from "@jest/globals";
 import {
   login,
@@ -101,4 +103,43 @@ describe("keystroke budget", () => {
       expect(commits[0].renders.some((r) => r.inScreen)).toBe(true);
     });
   }
+});
+
+// ---- chat budget (4-4) -----------------------------------------------------------------------------------
+describe("chat budget", () => {
+  it("C1: a keystroke in the chat renders and walks the same however many messages are shown", async () => {
+    await atHome(en);
+    await press(en("Message driver", "مراسلة السائق"));
+    // find the input and the send button once and reuse them (a query per message would walk the whole tree)
+    const input = screen.getByLabelText(en("Message", "الرسالة"));
+    const sendButton = screen.getByRole("button", { name: en("Send message preview", "معاينة إرسال الرسالة") });
+    let count = 2; // the two seeded messages
+
+    // renders: components that re-rendered; visited: fibers React walked (reconcile work, even where nothing re-rendered)
+    const perKeystroke = async () => {
+      await fireEvent.changeText(input, "a"); // warm-up
+      __PERF__.start();
+      await fireEvent.changeText(input, "ab");
+      const commits = __PERF__.stop();
+      await fireEvent.changeText(input, "");
+      expect(commits.length).toBe(1);
+      return { renders: commits[0].renders.length, visited: commits[0].visited };
+    };
+
+    const at: Record<number, { renders: number; visited: number }> = {};
+    // 3 = the first message already sent (the shell then shows its notice, a constant one-element difference)
+    for (const target of [3, 50, 200]) {
+      while (count < target) {
+        await fireEvent.changeText(input, `m${count}`);
+        await fireEvent.press(sendButton);
+        count += 1;
+      }
+      at[target] = await perKeystroke();
+    }
+    // the typed screen re-renders (input, counter), but the messages already shown neither render nor are walked
+    expect(at[50].renders).toBe(at[3].renders);
+    expect(at[200].renders).toBe(at[3].renders);
+    expect(at[50].visited).toBe(at[3].visited);
+    expect(at[200].visited).toBe(at[3].visited);
+  });
 });

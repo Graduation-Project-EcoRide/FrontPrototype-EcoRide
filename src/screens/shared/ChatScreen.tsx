@@ -8,7 +8,37 @@ import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
+import type { ChatMessage } from "../../types";
 import { validateChatMessage } from "../../validation";
+
+/**
+ * One chat bubble. Memoized: a message never changes once it is added, so adding a message does not re-render
+ * the ones already shown. The message objects keep their identity because the messages state only ever appends.
+ * The language reaches the bubble's text through the context, so a language switch still updates it.
+ */
+const ChatBubble = React.memo(function ChatBubble({ message, rtl }: { message: ChatMessage; rtl: boolean }) {
+  return (
+    <View style={[styles.chatBubble, message.mine ? styles.chatBubbleMine : styles.chatBubbleOther, rtl && { alignSelf: message.mine ? "flex-start" : "flex-end" }]}>
+      {!message.mine ? <Txt size={11} weight="700" color={palette.teal}>{message.by}</Txt> : null}
+      <Txt size={14}>{message.text}</Txt>
+    </View>
+  );
+});
+
+/**
+ * The list of messages. Memoized on the messages array and the layout direction, which only change when a
+ * message is added or the language is switched. Typing in the composer re-renders ChatScreen on every keystroke;
+ * this lets React skip the whole list instead of walking every bubble each time (the walk grows with the chat).
+ */
+const ChatMessages = React.memo(function ChatMessages({ messages, rtl }: { messages: ChatMessage[]; rtl: boolean }) {
+  return (
+    <ScrollView contentContainerStyle={styles.chatHistory} showsVerticalScrollIndicator={false}>
+      {messages.map((message, index) => (
+        <ChatBubble key={`${index}-${message.by}`} message={message} rtl={rtl} />
+      ))}
+    </ScrollView>
+  );
+});
 
 export function ChatScreen() {
   const { tr, rtl } = useLocale();
@@ -40,14 +70,7 @@ export function ChatScreen() {
         <Txt size={12} color={palette.muted}>{tr("Only confirmed ride participants can message.", "يمكن للمشاركين في الرحلة المؤكدة فقط المراسلة.")}</Txt>
       </View>
       <Notice>{tr("Messages stay on this device; chat API is not connected. Maximum length: 1,000 characters.", "تبقى الرسائل على هذا الجهاز؛ المحادثة غير متصلة. الحد الأقصى: 1000 حرف.")}</Notice>
-      <ScrollView contentContainerStyle={styles.chatHistory} showsVerticalScrollIndicator={false}>
-        {chatMessages.map((message, index) => (
-          <View key={`${index}-${message.by}`} style={[styles.chatBubble, message.mine ? styles.chatBubbleMine : styles.chatBubbleOther, rtl && { alignSelf: message.mine ? "flex-start" : "flex-end" }]}>
-            {!message.mine ? <Txt size={11} weight="700" color={palette.teal}>{message.by}</Txt> : null}
-            <Txt size={14}>{message.text}</Txt>
-          </View>
-        ))}
-      </ScrollView>
+      <ChatMessages messages={chatMessages} rtl={rtl} />
       <View style={[styles.chatComposer, rtl && { flexDirection: "row-reverse" }]}>
         <TextInput
           value={chatDraft}
