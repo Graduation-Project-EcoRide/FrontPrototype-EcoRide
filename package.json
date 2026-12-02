@@ -12,7 +12,8 @@
     "test": "jest",
     "test:smoke": "jest __tests__/smoke",
     "test:parity": "jest __tests__/smoke/L_ui_parity",
-    "test:parity:update": "node __tests__/tools/update-parity-golden.cjs"
+    "test:parity:update": "node __tests__/tools/update-parity-golden.cjs",
+    "perf": "jest -c perf/jest.config.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

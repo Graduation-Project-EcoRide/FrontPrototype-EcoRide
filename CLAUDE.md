@@ -18,6 +18,7 @@ Run these from this directory:
 - `npm run typecheck` runs `tsc --noEmit`. `tsconfig.json` includes only `App.tsx` and `src/**`.
 - `npm test` runs all Jest tests. `npm run test:smoke` runs `__tests__/smoke`. `npm run test:parity` runs only the UI parity test.
 - `npm run test:parity:update` rewrites the UI parity golden (see Tests). Never run it without a reason.
+- `npm run perf` runs the performance measurements in `perf/` (not part of `test:smoke`, not in the app bundle). The baseline and the numbers are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md); `node perf/export-size.cjs <export dir>` gives the exact size of an Android export.
 - Check a change with `npm run typecheck` and `npm run test:smoke`. For a cold-cache run use `npx jest --clearCache` first. On a low-memory machine keep the worker count at 2 (it is set in the `jest` block of `package.json`).
 
 ## Architecture
