@@ -32,7 +32,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-22 | Layouts that relied on the container's `direction: "rtl"`: **checked on iOS device, no action** | Closed | n/a |
 | DI-23 | Vehicle-type pills have no radio accessibility role or state: **resolved** (Phase 3-1) | Done (Phase 3-1) | n/a |
 | DI-24 | Jest defaults to 7 workers and thrashes memory on a cold cache: **resolved** (`maxWorkers: 2` in the Jest config) | Done (Phase 2C-0 commit) | n/a |
-| DI-25 | `AppStateProvider` holds 36 unrelated states; split it by domain once the screens are extracted | Phase 4 | Medium |
+| DI-25 | `AppStateProvider` holds many unrelated states; split it by domain: **closed, not justified** by the Phase 4 measurements (the shell re-rendering on keystrokes was fixed with two small contexts) | Done (Phase 4) | n/a |
 | DI-26 | `login()` used the Sign-up full-name draft as the display name: **resolved**, Login never sets the name (sign-up completion does, UC-ER-01) | Done (Phase 3, group A) | n/a |
 | DI-27 | Driver application is smaller than the spec: 2 documents and no expiry dates, no plate, colour or seat capacity (FR01, UC-ER-15) | Backend integration | Medium |
 | DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
@@ -254,7 +254,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** In Phase 2E the app-level state moves out of `AppContent` into one `AppStateProvider` (36 values: navigation excluded, which has its own provider). This is an intermediate step. It keeps every draft alive when a screen unmounts (checklist D5, E5, E13, H5), and it keeps the typed logout reset in one place. But it is one context with unrelated values: any change re-renders every consumer. Planned split: auth (fullName, password, otp, otpPurpose, resetStage, newPassword, confirmPassword), ride (pickup, dropoff, searchDone, selectedRide, paymentMethod), driver (vehicle fields, documents, terms, ride form), wallet/support (topUpAmount, evidence, support fields, twoFactorPreview, email), chat (chatDraft, chatMessages, messageCount). Each provider keeps its own slice of `INITIAL_APP_STATE` and its own logout reset.
 - **Evidence:** `src/state/initialState.ts` (36 keys in 6 groups) and the Phase 2E plan. The draft tests in `__tests__/smoke/M_draft_persistence.test.tsx` guard the behavior while this is split.
-- **Target phase:** Phase 4 (performance). Reason: 2G is only the App.tsx bootstrap cleanup and should not also restructure state. The split matters most for re-renders, and Phase 4 measures re-renders first, so the profiler shows which domains to split and whether it is worth it. The M tests and the parity golden must stay green through the split.
+- **Status: CLOSED, not justified** (Phase 4, decided from the measurements in `docs/PERFORMANCE.md`): only one screen is mounted at a time, so a keystroke re-renders no other domain's screen, and a split by domain cannot make the typed screen render less. The one measurable waste was the shell and the navigation provider re-rendering on every keystroke (up to 59% of a keystroke's render time on small screens). Phase 4-2 removed it with two small contexts, `useAppControl` and `useSessionRole`, that change rarely and are the only ones the shell and navigation read; afterwards the share outside the typed screen is 2% to 7%. The provider still holds all the values in one place, which keeps the typed logout reset and the draft behavior (M tests) simple.
+- **Target phase:** Phase 4 (done).
 - **Priority:** Medium.
 
 ## DI-26: `login()` uses the Sign-up full-name draft as the display name

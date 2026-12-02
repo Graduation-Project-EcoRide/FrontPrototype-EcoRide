@@ -38,16 +38,18 @@ The whole of [ANDROID_CHECKLIST.md](ANDROID_CHECKLIST.md) (DI-20): hardware Back
 - The AuthScreen split recreates the inputs when moving between Login, Sign up, OTP and Forgot. Checked on the iPhone in Phase 2F (keyboard behavior); the Android keyboard behavior is Android 2.3.
 - Jest only checks the accessibility props of the logout dialog; it cannot run VoiceOver or TalkBack (A8, Android 3.4).
 
-## D. Phase 4 (proposed, pending approval of the Phase 4 plan)
+## D. Phase 4 (approved): measurements only a device can give
 
 Measurements that only a device can give, to be taken in the Phase 6 pass (Hermes, a real phone, ideally one low-end Android phone as well as the iPhone):
 
 | # | What | Why |
 |---|---|---|
 | D1 | Cold start to the first usable screen, and warm start | startup cost, Hermes parse and run |
-| D2 | When the icons appear on the first screen (font load) | the icon font is loaded on first use |
+| D2 | When the icons appear on the first screen (font load) | the icon font is loaded on first use (only Ionicons is bundled now) |
 | D3 | Typing speed and key-to-screen delay in the longest forms (Sign up, Create a ride, Driver apply, Support), on the low-end phone | per-keystroke render cost on real hardware |
 | D4 | Jank while navigating between screens and switching tabs (the performance monitor, JS and UI frame rates) | transitions |
 | D5 | The OTP screen for a full minute (JS frame rate while the timers tick) | 1 Hz re-render |
 | D6 | Chat with 50 and 200 messages: typing and scrolling | the one list that grows |
-| D7 | Installed app size and the size of an over-the-air update (needs a build; not possible in Expo Go) | the unused icon fonts |
+| D7 | Installed app size and the size of an over-the-air update (needs a build; not possible in Expo Go) | the export is 2.00 MB instead of 5.83 MB after the icon change; confirm on a real build |
+| D8 | Every icon on every screen still shows (during the iPhone regression pass and on Android): no empty squares or missing glyphs | the app now imports only the Ionicons font; Jest can only see the glyph characters, not the rendered font |
+| D9 | The heaviest screens (Home, Settings, searched Rides, the logout dialog) open without a visible delay on the low-end phone | the mount-cost gate triggered on these in the test renderer and nothing safe could be changed (docs/PERFORMANCE.md) |
