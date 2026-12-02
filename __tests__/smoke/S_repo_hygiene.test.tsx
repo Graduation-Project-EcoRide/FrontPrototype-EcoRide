@@ -10,6 +10,7 @@
  * S7  the shared ESLint setup is in place (config, lint script, dev dependencies only)
  * S8  no console output in src
  * S9  web is not supported: no web script, no web dependencies, and the README says so
+ * S10 every relative link in README.md, CLAUDE.md and docs/ points to a file that exists
  */
 import fs from "fs";
 import path from "path";
@@ -126,6 +127,22 @@ describe("S. repository hygiene", () => {
     const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
     for (const name of ["react-dom", "react-native-web", "@expo/metro-runtime"]) expect(deps).not.toContain(name);
     expect(fs.readFileSync(path.join(ROOT, "README.md"), "utf8")).toMatch(/web is not supported/i);
+  });
+
+  it("S10 every relative link in README, CLAUDE.md and docs points to an existing file", () => {
+    const docs: string[] = [];
+    walk(path.join(ROOT, "docs"), docs);
+    const files = [path.join(ROOT, "README.md"), path.join(ROOT, "CLAUDE.md"), ...docs.filter((f) => f.endsWith(".md"))];
+    const broken: string[] = [];
+    for (const f of files) {
+      const text = fs.readFileSync(f, "utf8").replace(/```[\s\S]*?```/g, "");
+      for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        const target = m[1].split("#")[0];
+        if (!target || /^(https?:|mailto:)/.test(target)) continue;
+        if (!fs.existsSync(path.resolve(path.dirname(f), target))) broken.push(rel(f) + " -> " + m[1]);
+      }
+    }
+    expect(broken).toEqual([]);
   });
 
   it("S8 no console output in src", () => {
