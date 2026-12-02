@@ -21,7 +21,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-11 | Login opens the last-used mode (spec UC-ER-02): the `login()` driver branch is **kept and pinned** by tests R1 and R2 | Done (Phase 3, group A) | n/a |
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
-| DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
+| DI-14 | `npm run web` was missing its dependencies: **resolved**, web is not supported and the script is removed | Done (Phase 6-2) | n/a |
 | DI-15 | `expo` was behind the SDK 58 expectation: **resolved**, `expo@~58.1.0` installed, `expo-doctor` 20/20 | Done (Phase 6-1) | n/a |
 | DI-16 | TypeScript strictness gaps: **resolved** (strict flags on, `Txt` style typed) | Done (Phase 5) | n/a |
 | DI-17 | One-off colors hardcoded: **resolved**, 31 hex and 3 `rgba` literals are now theme tokens with the same values (golden unchanged) | Done (Phase 5-5) | n/a |
@@ -149,12 +149,11 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Target phase:** backlog after Phase 6; revisit when real notifications or data exist.
 - **Priority:** Low.
 
-## DI-14: `npm run web` is missing its dependencies
+## DI-14: `npm run web` was missing its dependencies
 
-- **Description:** `package.json` has a `web` script, but `react-dom`, `react-native-web` and `@expo/metro-runtime` are not installed, so it probably cannot run. Not verified by running it.
-- **Evidence:** `package.json:10`; `npm ls --depth=0` output from the audit.
-- **Target phase:** Phase 6 (release preparation): either remove the script or add web support with Amr's approval.
-- **Priority:** Low.
+- **Description:** `package.json` had a `web` script, but `react-dom`, `react-native-web` and `@expo/metro-runtime` were not installed, so it could not run.
+- **Status: RESOLVED** (Phase 6-2, decided by Amr 2026-12-02: option A): **web is not supported.** The spec is a mobile app for iOS and Android, and the admin dashboard is a separate project. The `web` script was removed, no dependency was added, and the README and `CLAUDE.md` say so. Test S9 fails if a `web` script or one of the three web packages returns.
+- **Target phase:** Phase 6 (done).
 
 ## DI-15: `expo` was behind the SDK 58 expectation
 

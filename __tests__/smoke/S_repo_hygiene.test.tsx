@@ -9,6 +9,7 @@
  * S6  no color literal (hex or rgba) outside src/theme.ts: colors are theme tokens
  * S7  the shared ESLint setup is in place (config, lint script, dev dependencies only)
  * S8  no console output in src
+ * S9  web is not supported: no web script, no web dependencies, and the README says so
  */
 import fs from "fs";
 import path from "path";
@@ -117,6 +118,14 @@ describe("S. repository hygiene", () => {
     expect(Object.keys(pkg.devDependencies)).toEqual(expect.arrayContaining(["eslint", "eslint-config-expo"]));
     expect(Object.keys(pkg.dependencies)).not.toEqual(expect.arrayContaining(["eslint", "eslint-config-expo"]));
     expect(fs.readFileSync(path.join(ROOT, "eslint.config.js"), "utf8")).toMatch(/"no-console": "error"/);
+  });
+
+  it("S9 web is not supported: no web script and no web dependencies", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    expect(Object.keys(pkg.scripts)).not.toContain("web");
+    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    for (const name of ["react-dom", "react-native-web", "@expo/metro-runtime"]) expect(deps).not.toContain(name);
+    expect(fs.readFileSync(path.join(ROOT, "README.md"), "utf8")).toMatch(/web is not supported/i);
   });
 
   it("S8 no console output in src", () => {

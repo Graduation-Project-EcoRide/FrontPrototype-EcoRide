@@ -14,7 +14,7 @@ The refactoring work runs on the branch `performance-refactoring` in phases. Ope
 
 Run these from this directory:
 
-- `npm start` runs `expo start`. `npm run android`, `npm run ios` and `npm run web` start a specific target.
+- `npm start` runs `expo start`. `npm run android` and `npm run ios` start a specific target. **Web is not supported** (the app is for iOS and Android; there is no `web` script and no web dependencies, test S9).
 - `npm run typecheck` runs `tsc --noEmit`. `tsconfig.json` includes only `App.tsx` and `src/**`, and turns on the strict flags (`noUncheckedIndexedAccess`, `noUnusedLocals`, `exactOptionalPropertyTypes`, ...; test S5 pins them). `noPropertyAccessFromIndexSignature` stays off on purpose: Expo inlines only `process.env.NAME`.
 - `npm run lint` runs ESLint on `App.tsx` and `src` with the shared config in `eslint.config.js` (Expo's rules, plus no `console`). It must exit 0. There is no Prettier.
 - `npm test` runs all Jest tests. `npm run test:smoke` runs `__tests__/smoke`. `npm run test:parity` runs only the UI parity test.
