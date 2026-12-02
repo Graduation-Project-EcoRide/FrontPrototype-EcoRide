@@ -22,7 +22,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
 | DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
 | DI-14 | `npm run web` is missing its dependencies | Phase 6 | Low |
-| DI-15 | `expo` is one minor version behind SDK 58 expectation | Phase 6 (separate step) | Low |
+| DI-15 | `expo` was behind the SDK 58 expectation: **resolved**, `expo@~58.1.0` installed, `expo-doctor` 20/20 | Done (Phase 6-1) | n/a |
 | DI-16 | TypeScript strictness gaps: **resolved** (strict flags on, `Txt` style typed) | Done (Phase 5) | n/a |
 | DI-17 | One-off colors hardcoded: **resolved**, 31 hex and 3 `rgba` literals are now theme tokens with the same values (golden unchanged) | Done (Phase 5-5) | n/a |
 | DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
@@ -156,12 +156,11 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Target phase:** Phase 6 (release preparation): either remove the script or add web support with Amr's approval.
 - **Priority:** Low.
 
-## DI-15: `expo` is behind the SDK 58 expectation
+## DI-15: `expo` was behind the SDK 58 expectation
 
-- **Description:** `expo-doctor` reports `expo` 58.0.25 installed while ~58.1.0 is expected (minor). Upgrading is a dependency change that needs Amr's approval and should be an isolated step.
-- **Evidence:** `npx expo-doctor` output (19 of 20 checks passed, one failed).
-- **Target phase:** Phase 6, as its own commit, with the smoke suite as the safety net.
-- **Priority:** Low.
+- **Description:** `expo-doctor` reported `expo` 58.0.25 installed while ~58.1.0 was expected (19 of 20 checks passed).
+- **Status: RESOLVED** (Phase 6-1): `npx expo install expo@~58.1.0` (`package.json` now pins `~58.1.0`). The lockfile changed 46 packages, none added or removed: the `expo` family (`expo` 58.1.0, `expo-modules-core` 58.2.0, `@expo/fingerprint` 0.22.0, `@expo/cli` 58.1.22, `@expo/metro-config` 58.0.24, `babel-preset-expo` 58.0.27, `expo-file-system` 58.0.15), Babel 7.29.x patch releases and a few small utilities. `npx expo-doctor` now passes 20 of 20. `npm audit` is unchanged (the same 20 moderate dev-tooling findings, 0 critical). The Android export grew by 287 bytes (1,704,336 vs 1,704,049 for the JS bundle; the assets are identical). The public Expo changelog had no 58.1.0 entry, so the release notes were not read; the dependency ranges of the two versions were compared instead. The device pass (Phase 6) runs on this version.
+- **Target phase:** Phase 6 (done).
 
 ## DI-16: TypeScript strictness gaps
 
