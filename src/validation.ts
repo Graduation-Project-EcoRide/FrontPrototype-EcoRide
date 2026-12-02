@@ -22,9 +22,9 @@ import {
   NEW_PASSWORD_MIN_LENGTH,
 } from "./constants";
 
-export type Valid = { ok: true };
-export type Invalid<Reason extends string> = { ok: false; reason: Reason };
-export type Result<Reason extends string> = Valid | Invalid<Reason>;
+type Valid = { ok: true };
+type Invalid<Reason extends string> = { ok: false; reason: Reason };
+type Result<Reason extends string> = Valid | Invalid<Reason>;
 
 const OK: Valid = { ok: true };
 const fail = <Reason extends string>(reason: Reason): Invalid<Reason> => ({ ok: false, reason });

@@ -4,6 +4,7 @@
  * S1  text files use LF line endings (no carriage return anywhere)
  * S2  no text file starts with a byte-order mark
  * S3  .gitattributes and .editorconfig pin LF, so a Windows checkout cannot bring CRLF back
+ * S4  every export in src is used by another file (an export used only inside its own file is not exported)
  */
 import fs from "fs";
 import path from "path";
@@ -54,5 +55,20 @@ describe("S. repository hygiene", () => {
     const ec = fs.readFileSync(path.join(ROOT, ".editorconfig"), "utf8");
     expect(ec).toMatch(/^end_of_line = lf$/m);
     expect(ec).toMatch(/^charset = utf-8$/m);
+  });
+
+  it("S4 every export in src is used by another file", () => {
+    const files: string[] = [];
+    walk(path.join(ROOT, "src"), files);
+    files.push(path.join(ROOT, "App.tsx"));
+    const text = Object.fromEntries(files.map((f) => [f, fs.readFileSync(f, "utf8")]));
+    const unused: string[] = [];
+    for (const f of files) {
+      for (const m of text[f].matchAll(/^export (?:const|function|type|interface|class|enum) (\w+)/gm)) {
+        const re = new RegExp("\\b" + m[1] + "\\b");
+        if (!files.some((g) => g !== f && re.test(text[g]))) unused.push(rel(f) + ":" + m[1]);
+      }
+    }
+    expect(unused).toEqual([]);
   });
 });

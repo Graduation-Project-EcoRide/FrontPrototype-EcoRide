@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 export const DEFAULT_USER_NAME = "Maya Al-Salem";
 
 /** Starting values of the session; logout goes back to exactly these. */
-export const INITIAL_SESSION = {
+const INITIAL_SESSION = {
   isDriver: false,
   userName: DEFAULT_USER_NAME,
   phone: "",

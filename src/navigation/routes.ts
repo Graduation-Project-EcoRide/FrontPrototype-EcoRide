@@ -5,7 +5,7 @@ import type { ScreenId } from "../types";
  * tab:   a root screen. No back arrow; most show the bottom tab bar.
  * stack: a screen opened from another one. It has a back arrow in the header.
  */
-export type RouteKind = "auth" | "tab" | "stack";
+type RouteKind = "auth" | "tab" | "stack";
 
 type Route = {
   kind: RouteKind;

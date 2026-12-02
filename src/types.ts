@@ -38,7 +38,7 @@ export type Ride = {
   co2: string;
 };
 
-export type BookingStatus = "Pending" | "Booked";
+type BookingStatus = "Pending" | "Booked";
 
 /** A ride the passenger has requested or booked (shown on Home). */
 export type Booking = {
@@ -75,7 +75,7 @@ export type AlertItem = {
   target: ScreenId;
 };
 
-export type HistoryStatus = "Completed" | "Cancelled" | "No-show";
+type HistoryStatus = "Completed" | "Cancelled" | "No-show";
 
 /** One past ride in the history list. `amount` is a pre-formatted display string. */
 export type HistoryItem = {

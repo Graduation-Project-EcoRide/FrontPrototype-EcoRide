@@ -9,7 +9,7 @@ type AppStateSetters = {
   [K in keyof AppState as `set${Capitalize<K>}`]: Dispatch<SetStateAction<AppState[K]>>;
 };
 
-export type AppStateContextValue = AppState &
+type AppStateContextValue = AppState &
   AppStateSetters & {
     /** Logout: puts every value back to its starting value. */
     resetAppState: () => void;
