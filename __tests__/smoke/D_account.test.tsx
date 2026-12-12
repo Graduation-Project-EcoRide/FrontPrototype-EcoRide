@@ -2,8 +2,8 @@
  * Section D: Wallet, profile, support, security, settings.
  * Mirrors docs/SMOKE_TEST_CHECKLIST.md D1-D14.
  *
- * D11 pins "Change password" in Security (DI-01, decided 2026-12-02): the user stays signed in, Save
- * returns to Security with the notice, and role, name and chat survive. Before Phase 3 it landed on Login.
+ * D11 pins "Change password" in Security (D3, F51): the user stays signed in with the new token, Save
+ * returns to Security with the notice, and role, name and chat survive. Before integration Phase 3 it was a preview.
  * More cases (Back, history, the Forgot flow from Login) are in section Q.
  */
 import { describe, expect } from "@jest/globals";
@@ -15,6 +15,7 @@ import {
   isAt,
   login,
   makeTr as makeT,
+  mockApi,
   openTab,
   press,
   pressRole,
@@ -76,19 +77,23 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(hasText("MA")).toBe(true); // profile avatar
   });
 
-  forLangs("D5", "typed email is kept after leaving and reopening Profile", async ({ lang, t }) => {
+  forLangs("D5", "a typed name is kept after leaving and reopening Profile, and not sent until Save", async ({ lang, t }) => {
     await atSettings(lang, t);
     await press("Maya Al-Salem");
-    await typeInto(t("Email (optional)", "البريد الإلكتروني (اختياري)"), "maya@example.com");
+    await typeInto(t("Full name", "الاسم الكامل"), "Nora Draft");
     await arrowBack(t);
     await press("Maya Al-Salem");
-    expect(valueOfLabel(t("Email (optional)", "البريد الإلكتروني (اختياري)"))).toBe("maya@example.com");
+    expect(valueOfLabel(t("Full name", "الاسم الكامل"))).toBe("Nora Draft");
+    expect(mockApi.calls("PATCH /me")).toHaveLength(0);
   });
 
-  forLangs("D6", "edited name shows on Settings after going Back", async ({ lang, t }) => {
+  forLangs("D6", "Save sends the new name and Settings shows it after going Back", async ({ lang, t }) => {
     await atSettings(lang, t);
     await press("Maya Al-Salem");
     await typeInto(t("Full name", "الاسم الكامل"), "Nora Test");
+    await press(t("Save", "حفظ"));
+    expect(mockApi.calls("PATCH /me")[0]?.body).toEqual({ fullName: "Nora Test" });
+    expect(hasText(t("Profile updated.", "تم تحديث الملف الشخصي."))).toBe(true);
     await arrowBack(t);
     expect(hasText("Nora Test")).toBe(true);
     expect(hasText("Maya Al-Salem")).toBe(false);
@@ -112,30 +117,38 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(hasText(/Support request previewed; no ticket was created/)).toBe(true);
   });
 
-  forLangs("D9", "two-factor switch flips and shows a notice", async ({ lang, t }) => {
+  forLangs("D9", "Security offers Change password, Log out on all devices and Delete account, and no two-factor switch", async ({ lang, t }) => {
     await atSettings(lang, t);
     await press(rows.security(t));
-    // name is a regex: the switch's accessible name also contains its description line
-    const name = new RegExp(t("Two-factor authentication", "المصادقة الثنائية"));
-    expect(screen.getByRole("switch", { name, checked: true })).toBeTruthy();
-    await pressRole("switch", name);
-    expect(hasText(/Two-factor preference previewed; server setting unchanged/)).toBe(true);
-    expect(screen.getByRole("switch", { name, checked: false })).toBeTruthy();
+    expect(hasText(t("Change password", "تغيير كلمة المرور"))).toBe(true);
+    expect(hasText(t("Log out on all devices", "تسجيل الخروج على جميع الأجهزة"))).toBe(true);
+    expect(hasText(t("Delete account", "حذف الحساب"))).toBe(true);
+    expect(hasText(t("Two-factor authentication", "المصادقة الثنائية"))).toBe(false);
+    expect(hasText(t("Active sessions", "الجلسات النشطة"))).toBe(false);
   });
 
-  forLangs("D10", "Active sessions shows the unavailable notice", async ({ lang, t }) => {
+  forLangs("D10", "Log out on all devices asks first, then ends the sessions on the server and here", async ({ lang, t }) => {
     await atSettings(lang, t);
     await press(rows.security(t));
-    await press(t("Active sessions", "الجلسات النشطة"));
-    expect(hasText(/Session list is unavailable without authentication API/)).toBe(true);
+    await press(t("Log out on all devices", "تسجيل الخروج على جميع الأجهزة"));
+    expect(hasText(t("Log out on all devices?", "تسجيل الخروج على جميع الأجهزة؟"))).toBe(true);
+    expect(mockApi.calls("POST /auth/logout-all")).toHaveLength(0);
+    await press(t("Cancel", "إلغاء"));
+    expect(hasText(t("Log out on all devices?", "تسجيل الخروج على جميع الأجهزة؟"))).toBe(false);
+    await press(t("Log out on all devices", "تسجيل الخروج على جميع الأجهزة"));
+    await press(t("Log out everywhere", "تسجيل الخروج من الجميع"));
+    expect(mockApi.calls("POST /auth/logout-all")).toHaveLength(1);
+    expect(isAt.login(t)).toBe(true);
+    expect(hasText(t("You were logged out on all devices.", "تم تسجيل خروجك على جميع الأجهزة."))).toBe(true);
   });
 
-  forLangs("D11", "Change password from Security: stays signed in, Save returns to Security; role, name and chat survive", async ({ lang, t }) => {
+  forLangs("D11", "Change password from Security keeps the session (new token); role, name and chat survive", async ({ lang, t }) => {
     await atSettings(lang, t);
 
-    // Build up session state: edit the name, switch to driver, send a chat message.
+    // Build up session state: save a new name, switch to driver, send a chat message.
     await press("Maya Al-Salem");
     await typeInto(t("Full name", "الاسم الكامل"), "Nora Test");
+    await press(t("Save", "حفظ"));
     await arrowBack(t);
     await press(rows.switchRole(t));
     expect(isAt.driverHome(t)).toBe(true); // role is now driver
@@ -145,24 +158,22 @@ describe("D. Wallet, profile, support, security, settings", () => {
     await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
     expect(hasText("persist me")).toBe(true);
 
-    // Security -> Change password runs the reset flow (phone -> OTP -> new password).
     await openTab(tabs.settings(t));
     await press(rows.security(t));
     await press(t("Change password", "تغيير كلمة المرور"));
-    expect(hasText(t("Reset password", "إعادة تعيين كلمة المرور"))).toBe(true);
-    await press(t("Continue", "متابعة")); // phone is still pre-filled from the session
-    await typeInto(t("Verification code", "رمز التحقق"), "12345");
-    await press(t("Verify", "تحقق"));
+    expect(isAt.changePassword(t)).toBe(true);
+    await typeInto(t("Current password", "كلمة المرور الحالية"), "Test@1234");
     await typeInto(t("New password", "كلمة المرور الجديدة"), "Abcdefgh1234!");
     await typeInto(t("Confirm new password", "تأكيد كلمة المرور الجديدة"), "Abcdefgh1234!");
     await press(t("Save new password", "حفظ كلمة المرور"));
+    expect(mockApi.calls("POST /me/password")[0]?.body).toEqual({ currentPassword: "Test@1234", newPassword: "Abcdefgh1234!" });
 
-    // Save returns to Security with the notice. The user stays signed in: no Login screen.
+    // Back on Security with the notice, still signed in: no Login screen.
     expect(isAt.security(t)).toBe(true);
     expect(isAt.login(t)).toBe(false);
-    expect(hasText(/Password reset previewed; no account was changed/)).toBe(true);
+    expect(hasText(t("Password changed. Your other devices were logged out.", "تم تغيير كلمة المرور. تم تسجيل خروج أجهزتك الأخرى."))).toBe(true);
 
-    // Nothing was lost. The history was restored, so Back on Security goes to Settings.
+    // Nothing was lost; Back on Security goes to Settings.
     await arrowBack(t);
     expect(isAt.settings(t)).toBe(true);
     expect(hasText("Nora Test")).toBe(true); // NAME survives

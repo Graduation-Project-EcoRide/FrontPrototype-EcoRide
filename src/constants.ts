@@ -1,15 +1,17 @@
-// OTP preview: number of digits in the code, and timers (seconds).
+// One-time codes (NFR03): 5 digits, a new code after 60 s, valid for 5 minutes. The backend tells the real wait
+// (`resendAfterSec`); these are the defaults until it answers.
 export const OTP_CODE_LENGTH = 5;
 export const OTP_RESEND_SECONDS = 60;
 export const OTP_EXPIRY_SECONDS = 300;
 
-// Client-side input rules. Login only checks an existing password (6+). A NEW password, at sign-up
-// and in the reset flow, must meet the stronger rule (12+ with upper and lower case, a digit and a
-// symbol). See docs/DEFERRED_ISSUES.md (DI-10).
+// Client-side input rules. They match the backend (code/backend/src/routes/auth.routes.js and src/lib/validate.js), so
+// the app refuses exactly what the server would refuse (docs/INTEGRATION_ROADMAP.md, D1). Login only checks that a
+// password was typed; a NEW password (sign-up, reset) is 8-64 characters with at least one letter and one digit.
 export const MIN_NAME_LENGTH = 2;
-export const MIN_PHONE_LENGTH = 7;
-export const MIN_PASSWORD_LENGTH = 6;
-export const NEW_PASSWORD_MIN_LENGTH = 12;
+export const MAX_NAME_LENGTH = 100;
+export const NEW_PASSWORD_MIN_LENGTH = 8;
+export const NEW_PASSWORD_MAX_LENGTH = 64;
+export const LOGIN_PASSWORD_MAX_LENGTH = 72;
 export const MIN_SUPPORT_TEXT_LENGTH = 8;
 
 export const CHAT_MAX_LENGTH = 1000;

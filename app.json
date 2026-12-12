@@ -18,7 +18,15 @@
     },
     "plugins": [
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "EcoRide needs access to your photos to set your profile picture."
+        }
+      ],
+      "expo-image"
     ]
   }
 }

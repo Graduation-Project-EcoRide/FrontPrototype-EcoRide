@@ -1,12 +1,11 @@
 /**
- * Section K: input-validation boundaries (CHARACTERIZATION tests, automated only).
+ * Section K: input-validation boundaries (automated only).
  *
- * These pin the exact behavior of every input rule at its boundary (6 vs 7
- * characters, 11 vs 12, trimmed whitespace, order of checks, ...) BEFORE the
- * rules are moved out of the handlers in Phase 2B. They describe what the app
- * does today, including quirks; they are not a statement that every rule is
- * right (see docs/DEFERRED_ISSUES.md, e.g. DI-10). Messages are asserted in
- * English and Arabic. They drive the UI only.
+ * They pin the exact behavior of every input rule at its boundary. Since integration Phase 1 the sign-in rules
+ * are the backend's (docs/INTEGRATION_ROADMAP.md, D1 and D2): a Jordanian mobile in any accepted form, a login
+ * password of 1-72 characters, a new password of 8-64 characters with a letter and a digit, a name of 2-100
+ * characters. A value the app accepts is sent to the (mock) backend; one it rejects is never sent.
+ * Messages are asserted in English and Arabic. They drive the UI only.
  */
 import { afterEach, beforeEach, describe, expect, jest } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
@@ -16,8 +15,10 @@ import {
   hasText,
   isAt,
   login,
+  mockApi,
   openTab,
   press,
+  pressLast,
   pressRole,
   rows,
   startApp,
@@ -27,24 +28,26 @@ import {
   valueOfLabel,
   type Lang,
   type Tr,
+  PHONE_PLACEHOLDER,
   SIGNUP_PASSWORD,
 } from "../helpers";
 
 // ---- messages (exactly as the app shows them) ------------------------------
 const M = {
-  loginBad: (t: Tr) =>
-    t("Enter a phone number and a password with at least 6 characters.", "أدخل رقم هاتف وكلمة مرور من 6 أحرف على الأقل."),
+  loginBad: (t: Tr) => t("Enter your Jordanian mobile number and your password.", "أدخل رقم هاتفك الأردني وكلمة المرور."),
   signupBad: (t: Tr) =>
     t(
-      "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol.",
-      "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.",
+      "Enter your name, a Jordanian mobile number, and a password of 8 to 64 characters with at least one letter and one digit.",
+      "أدخل اسمك ورقم هاتف أردني وكلمة مرور من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل.",
     ),
-  phoneBad: (t: Tr) => t("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."),
-  otpFormat: (t: Tr) => t("Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
-  otpExpired: (t: Tr) =>
-    t("This preview code expired. Resend to restart the timer.", "انتهت صلاحية الرمز التجريبي. أعد الإرسال لإعادة تشغيل المؤقت."),
+  phoneBad: (t: Tr) => t("Enter a valid Jordanian mobile number.", "أدخل رقم هاتف أردني صحيحاً."),
+  otpFormat: (t: Tr) => t("Enter the 5-digit code.", "أدخل الرمز المكوّن من 5 أرقام."),
+  otpExpired: (t: Tr) => t("This code has expired. Ask for a new code.", "انتهت صلاحية الرمز. اطلب رمزاً جديداً."),
   resetBad: (t: Tr) =>
-    t("Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."),
+    t(
+      "Use 8 to 64 characters with at least one letter and one digit, and make both fields match.",
+      "استخدم من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل، وتأكد من تطابق الحقلين.",
+    ),
   searchBad: (t: Tr) => t("Add both pickup and drop-off locations first.", "أضف موقع الانطلاق والوجهة أولاً."),
   supportBad: (t: Tr) => t("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."),
   topUpBad: (t: Tr) =>
@@ -59,7 +62,7 @@ const M = {
 const code = (t: Tr, v: string) => typeInto(t("Verification code", "رمز التحقق"), v);
 
 async function tryLogin(t: Tr, phone: string, password: string) {
-  await typeIntoPlaceholder("+962 00 000 0000", phone);
+  await typeIntoPlaceholder(PHONE_PLACEHOLDER, phone);
   await typeIntoPlaceholder("••••••••", password);
   await press(t("Login", "تسجيل الدخول"));
 }
@@ -96,101 +99,130 @@ async function atHome(lang: Lang, t: Tr) {
 
 describe("K. Validation boundaries (characterization)", () => {
   // ---- login ---------------------------------------------------------------
-  forLangs("K1a", "login: phone of 6 characters is rejected", async ({ lang, t }) => {
+  const badPhones: [string, string][] = [
+    ["K1a1", "0780000"], // too short
+    ["K1a2", "0760000000"], // 76 is not a mobile prefix
+    ["K1a3", "0790000000123"], // too long
+    ["K1a4", "1234567"], // the old 7-character rule
+  ];
+  for (const [id, phone] of badPhones) {
+    forLangs(id, `login: '${phone}' is not a Jordanian mobile and is rejected`, async ({ lang, t }) => {
+      await startApp(lang);
+      await tryLogin(t, phone, "abc123");
+      expect(hasText(M.loginBad(t))).toBe(true);
+      expect(mockApi.calls("POST /auth/login")).toHaveLength(0);
+    });
+  }
+
+  forLangs("K1b", "login: every accepted phone form is sent as +9627...", async ({ lang, t }) => {
     await startApp(lang);
-    await tryLogin(t, "123456", "abc123");
-    expect(hasText(M.loginBad(t))).toBe(true);
-    expect(isAt.home(t)).toBe(false);
+    for (const form of ["0770000000", "962780000000", "00962790000000", "+962 79-000 0000"]) {
+      await tryLogin(t, form, "abc123");
+      const last = mockApi.calls("POST /auth/login").at(-1)?.body as { phone: string };
+      expect(last.phone).toMatch(/^\+9627[789]\d{7}$/);
+      // back to Login for the next form
+      mockApi.reset();
+      await openTab(tabs.settings(t));
+      await press(t("Log out", "تسجيل الخروج"));
+      await pressLast(t("Log out", "تسجيل الخروج"));
+    }
   });
 
-  forLangs("K1b", "login: phone of 7 characters is accepted", async ({ lang, t }) => {
+  forLangs("K1c", "login: an empty password is rejected; one character is sent (the server decides)", async ({ lang, t }) => {
     await startApp(lang);
-    await tryLogin(t, "1234567", "abc123");
-    expect(isAt.home(t)).toBe(true);
-  });
-
-  forLangs("K1c", "login: password of 5 characters is rejected, 6 accepted", async ({ lang, t }) => {
-    await startApp(lang);
-    await tryLogin(t, "0790000000", "abc12");
+    await tryLogin(t, "0790000000", "");
     expect(hasText(M.loginBad(t))).toBe(true);
-    expect(isAt.home(t)).toBe(false);
-    await typeIntoPlaceholder("••••••••", "abc123");
+    await typeIntoPlaceholder("••••••••", "a");
     await press(t("Login", "تسجيل الدخول"));
     expect(isAt.home(t)).toBe(true);
   });
 
-  forLangs("K1d", "login: a phone of only spaces is trimmed and rejected", async ({ lang, t }) => {
+  forLangs("K1d", "login: a password of 73 characters is rejected, 72 is sent", async ({ lang, t }) => {
+    await startApp(lang);
+    await tryLogin(t, "0790000000", "a".repeat(73));
+    expect(hasText(M.loginBad(t))).toBe(true);
+    await typeIntoPlaceholder("••••••••", "a".repeat(72));
+    await press(t("Login", "تسجيل الدخول"));
+    expect(isAt.home(t)).toBe(true);
+  });
+
+  forLangs("K1e", "login: a phone of only spaces is rejected; a password of spaces is sent as typed", async ({ lang, t }) => {
     await startApp(lang);
     await tryLogin(t, "         ", "abc123");
     expect(hasText(M.loginBad(t))).toBe(true);
-    expect(isAt.home(t)).toBe(false);
-  });
-
-  forLangs("K1e", "login: a password of only spaces is rejected (DI-21 #4); spaces with a real character still count by full length", async ({ lang, t }) => {
-    await startApp(lang);
     await tryLogin(t, "0790000000", "      ");
-    expect(hasText(M.loginBad(t))).toBe(true);
-    expect(isAt.home(t)).toBe(false);
-    // only an all-space password is rejected; a 6-character password with one real character is accepted
-    await typeIntoPlaceholder("••••••••", "a     ");
-    await press(t("Login", "تسجيل الدخول"));
-    expect(isAt.home(t)).toBe(true);
+    expect(mockApi.calls("POST /auth/login")[0]?.body).toEqual({ phone: "+962790000000", password: "      " });
   });
 
   // ---- signup --------------------------------------------------------------
-  forLangs("K2a", "signup: 1-character name rejected, trimmed (' L ' is 1), 2 accepted", async ({ lang, t }) => {
+  forLangs("K2a", "signup: the name is trimmed; 1 character rejected, 2 accepted", async ({ lang, t }) => {
     await startApp(lang);
     await trySignup(t, " L ", "0791112222", SIGNUP_PASSWORD);
     expect(hasText(M.signupBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
-    await typeInto(t("Full name", "الاسم الكامل"), "Li");
+    await typeInto(t("Full name", "الاسم الكامل"), " Li ");
+    await press(t("Continue", "متابعة"));
+    expect(onOtp(t)).toBe(true);
+    expect((mockApi.calls("POST /auth/register")[0]?.body as { fullName: string }).fullName).toBe("Li");
+  });
+
+  forLangs("K2b", "signup: a name of 101 characters is rejected, 100 accepted", async ({ lang, t }) => {
+    await startApp(lang);
+    await trySignup(t, "L".repeat(101), "0791112222", SIGNUP_PASSWORD);
+    expect(hasText(M.signupBad(t))).toBe(true);
+    await typeInto(t("Full name", "الاسم الكامل"), "L".repeat(100));
     await press(t("Continue", "متابعة"));
     expect(onOtp(t)).toBe(true);
   });
 
-  forLangs("K2b", "signup: phone of 6 characters rejected", async ({ lang, t }) => {
+  forLangs("K2c", "signup: a phone that is not a Jordanian mobile is rejected", async ({ lang, t }) => {
     await startApp(lang);
     await trySignup(t, "Lina", "123456", SIGNUP_PASSWORD);
     expect(hasText(M.signupBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
   });
 
-  // A NEW password at sign-up follows the same policy as the reset flow (DI-10); login only checks an
-  // existing password (6+), see K1.
-  const signupRejects: [string, string, string][] = [
-    ["K2c1", "11 characters (one short of the minimum)", "Abcdefgh12!"],
-    ["K2c2", "no lowercase letter", "ABCDEFGH1234!"],
-    ["K2c3", "no uppercase letter", "abcdefgh1234!"],
-    ["K2c4", "no digit", "Abcdefghijkl!"],
-    ["K2c5", "no symbol", "Abcdefgh12345"],
-    ["K2c6", "only the old 6-character rule met ('abc123')", "abc123"],
+  // A NEW password at sign-up follows the backend's rule, the same as the reset flow (D1).
+  const newPasswordRejects: [string, string][] = [
+    ["7 characters (one short of the minimum)", "abcdef1"],
+    ["no digit", "abcdefgh"],
+    ["no letter", "12345678"],
+    ["65 characters (one over the maximum)", "a1" + "b".repeat(63)],
   ];
-  for (const [id, why, pw] of signupRejects) {
-    forLangs(id, `signup: password with ${why} is rejected`, async ({ lang, t }) => {
+  newPasswordRejects.forEach(([why, pw], i) => {
+    forLangs(`K2d${i + 1}`, `signup: password with ${why} is rejected`, async ({ lang, t }) => {
       await startApp(lang);
       await trySignup(t, "Lina", "0791112222", pw);
       expect(hasText(M.signupBad(t))).toBe(true);
       expect(onOtp(t)).toBe(false);
     });
-  }
+  });
 
-  forLangs("K2d", "signup: 12+ characters with upper and lower case, a digit and a symbol is accepted", async ({ lang, t }) => {
-    await startApp(lang);
-    await trySignup(t, "Lina", "0791112222", SIGNUP_PASSWORD);
-    expect(onOtp(t)).toBe(true);
+  const newPasswordAccepts: [string, string][] = [
+    ["exactly 8 characters, lowercase and a digit", "abcdefg1"],
+    ["exactly 64 characters", "a1" + "b".repeat(62)],
+    ["no uppercase and no symbol (not required)", "password123"],
+  ];
+  newPasswordAccepts.forEach(([why, pw], i) => {
+    forLangs(`K2e${i + 1}`, `signup: password with ${why} is accepted`, async ({ lang, t }) => {
+      await startApp(lang);
+      await trySignup(t, "Lina", "0791112222", pw);
+      expect(onOtp(t)).toBe(true);
+    });
   });
 
   // ---- forgot: phone step --------------------------------------------------
-  forLangs("K3", "forgot: phone of 6 characters rejected, 7 accepted", async ({ lang, t }) => {
+  forLangs("K3", "forgot: a phone that is not a Jordanian mobile is rejected, a valid one is sent", async ({ lang, t }) => {
     await startApp(lang);
     await press(t("Forgot password?", "هل نسيت كلمة المرور؟"));
-    await typeInto(t("Phone number", "رقم الهاتف"), "123456");
+    await typeInto(t("Phone number", "رقم الهاتف"), "1234567");
     await press(t("Continue", "متابعة"));
     expect(hasText(M.phoneBad(t))).toBe(true);
     expect(onOtp(t)).toBe(false);
-    await typeInto(t("Phone number", "رقم الهاتف"), "1234567");
+    await typeInto(t("Phone number", "رقم الهاتف"), "0791234567");
     await press(t("Continue", "متابعة"));
     expect(onOtp(t)).toBe(true);
+    expect(mockApi.calls("POST /auth/password/forgot")[0]?.body).toEqual({ phone: "+962791234567" });
   });
 
   // ---- OTP -----------------------------------------------------------------
@@ -234,21 +266,15 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- reset password ------------------------------------------------------
-  const resetRejects: [string, string, string][] = [
-    ["K5a", "11 characters (one short of the minimum)", "Abcdefgh12!"],
-    ["K5b", "no lowercase letter", "ABCDEFGH1234!"],
-    ["K5c", "no uppercase letter", "abcdefgh1234!"],
-    ["K5d", "no digit", "Abcdefghijkl!"],
-    ["K5e", "no symbol", "Abcdefgh12345"],
-  ];
-  for (const [id, why, pw] of resetRejects) {
-    forLangs(id, `reset: password with ${why} is rejected`, async ({ lang, t }) => {
+  newPasswordRejects.forEach(([why, pw], i) => {
+    forLangs(`K5${String.fromCharCode(97 + i)}`, `reset: password with ${why} is rejected`, async ({ lang, t }) => {
       await startApp(lang);
       await tryReset(t, pw, pw);
       expect(hasText(M.resetBad(t))).toBe(true);
       expect(hasText(t("Set a new password", "أنشئ كلمة مرور جديدة"))).toBe(true);
+      expect(mockApi.calls("POST /auth/password/reset")).toHaveLength(0);
     });
-  }
+  });
 
   forLangs("K5f", "reset: valid password with a mismatched confirmation is rejected", async ({ lang, t }) => {
     await startApp(lang);
@@ -257,11 +283,11 @@ describe("K. Validation boundaries (characterization)", () => {
     expect(isAt.login(t)).toBe(false);
   });
 
-  forLangs("K5g", "reset: exactly 12 characters with all four classes is accepted", async ({ lang, t }) => {
+  forLangs("K5g", "reset: exactly 8 characters with a letter and a digit is accepted", async ({ lang, t }) => {
     await startApp(lang);
-    await tryReset(t, "Abcdefgh123!", "Abcdefgh123!"); // 12 characters
+    await tryReset(t, "abcdefg1", "abcdefg1");
     expect(isAt.login(t)).toBe(true);
-    expect(hasText(/Password reset previewed; no account was changed/)).toBe(true);
+    expect(hasText(t("Your password was changed. Log in with the new password.", "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."))).toBe(true);
   });
 
   // ---- support -------------------------------------------------------------

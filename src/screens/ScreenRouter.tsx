@@ -8,6 +8,9 @@ import { BookingScreen } from "./passenger/BookingScreen";
 import { SettingsScreen } from "./shared/SettingsScreen";
 import { ProfileScreen } from "./shared/ProfileScreen";
 import { SecurityScreen } from "./shared/SecurityScreen";
+import { ChangePasswordScreen } from "./shared/ChangePasswordScreen";
+import { ChangePhoneScreen } from "./shared/ChangePhoneScreen";
+import { DeleteAccountScreen } from "./shared/DeleteAccountScreen";
 import { SupportScreen } from "./shared/SupportScreen";
 import { MapScreen } from "./shared/MapScreen";
 import { DriverApplyScreen } from "./driver/DriverApplyScreen";
@@ -47,6 +50,12 @@ export function ScreenRouter() {
       return <ProfileScreen />;
     case "security":
       return <SecurityScreen />;
+    case "changePassword":
+      return <ChangePasswordScreen />;
+    case "changePhone":
+      return <ChangePhoneScreen />;
+    case "deleteAccount":
+      return <DeleteAccountScreen />;
     case "support":
       return <SupportScreen />;
     case "history":

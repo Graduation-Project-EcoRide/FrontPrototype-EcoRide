@@ -1,15 +1,9 @@
 /**
- * Integration boundary for the mobile frontend.
- *
- * The linked repository contains no backend routes, API schema, or authentication
- * contract. Keep this app in fixture mode until those contracts are supplied;
- * do not infer endpoints from the product brief.
+ * What is left of the demo layer. The real backend calls live in `src/api/` (docs/INTEGRATION_ROADMAP.md).
+ * Each integration phase removes these helpers from the screens it connects; Phase 12 deletes this file.
  */
 export const integrationStatus = {
-  mode: "demo" as const,
-  apiBaseUrlConfigured: Boolean(process.env.EXPO_PUBLIC_API_BASE_URL),
-  message:
-    "No backend contract is available in this repository. Demo actions stay on this device and are not sent.",
+  message: "This screen is not connected to the EcoRide server yet. Actions here stay on this device and are not sent.",
 };
 
 export function demoOnly(label: string): string {

@@ -15,7 +15,7 @@ describe("harness self-check", () => {
   it("records one commit for a keystroke on Login, with the right components, reasons and positions", async () => {
     await startApp("en");
     __PERF__.start();
-    await typeIntoPlaceholder("+962 00 000 0000", "0791112222");
+    await typeIntoPlaceholder("07X XXX XXXX", "0791112222");
     const commits = __PERF__.stop();
     expect(commits.length).toBe(1);
     const renders = commits[0].renders;

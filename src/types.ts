@@ -16,6 +16,9 @@ export type ScreenId =
   | "settings"
   | "profile"
   | "security"
+  | "changePassword"
+  | "changePhone"
+  | "deleteAccount"
   | "support"
   | "history"
   | "driverApply"
@@ -67,14 +70,6 @@ export type ChatMessage = {
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
-/** A notification card; `target` is the screen it opens. */
-export type AlertItem = {
-  icon: IconName;
-  title: string;
-  desc: string;
-  target: ScreenId;
-};
-
 type HistoryStatus = "Completed" | "Cancelled" | "No-show";
 
 /** One past ride in the history list. `amount` is a pre-formatted display string. */
@@ -98,8 +93,8 @@ export type RideRequest = {
 /** Screens the bottom tab bar can open. */
 export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
 
-/** Why the OTP screen was opened. */
-export type OtpPurpose = "signup" | "forgot";
+/** Why the OTP screen was opened: finishing sign-up, resetting a forgotten password, or unlocking sign-in. */
+export type OtpPurpose = "signup" | "forgot" | "unlock";
 
 /** 0 = enter the phone number, 2 = choose a new password (the middle step is the OTP screen). */
 export type ResetStage = 0 | 2;

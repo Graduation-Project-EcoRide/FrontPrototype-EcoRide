@@ -1,17 +1,56 @@
+import { useState } from "react";
 import { View } from "react-native";
-import { Button, Field, Notice } from "../../components/primitives";
+import { Button, Field } from "../../components/primitives";
+import { register } from "../../api/auth";
+import { errorMessage } from "../../api/errors";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { validateSignup } from "../../validation";
+import { normalizeJordanMobile, validateSignup } from "../../validation";
 import { authStyles } from "./authStyles";
+import { isResendTooSoon, PHONE_PLACEHOLDER, retryAfter } from "./authShared";
 
 export function SignupView() {
   const { tr } = useLocale();
   const { go, showNotice, clearNotice } = useNavigation();
   const { phone, setPhone } = useSession();
-  const { fullName, setFullName, password, setPassword, setOtp, setOtpPurpose } = useAppState();
+  const { fullName, setFullName, password, setPassword, setOtp, setOtpPurpose, setOtpResendSeconds } = useAppState();
+  const [busy, setBusy] = useState(false);
+
+  const toOtp = (resendSeconds: number, message = "") => {
+    setOtpPurpose("signup");
+    setOtp("");
+    setOtpResendSeconds(resendSeconds);
+    if (message) go("otp", message);
+    else {
+      clearNotice();
+      go("otp");
+    }
+  };
+
+  const submit = async () => {
+    const mobile = normalizeJordanMobile(phone);
+    if (!mobile || !validateSignup({ fullName, phone, password }).ok) {
+      showNotice(
+        tr(
+          "Enter your name, a Jordanian mobile number, and a password of 8 to 64 characters with at least one letter and one digit.",
+          "أدخل اسمك ورقم هاتف أردني وكلمة مرور من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل.",
+        ),
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      toOtp(await register(fullName.trim(), mobile, password));
+    } catch (error) {
+      // A code sent less than a minute ago is still valid: verify it instead of waiting.
+      if (isResendTooSoon(error)) toOtp(retryAfter(error), errorMessage(error, tr));
+      else showNotice(errorMessage(error, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <View style={authStyles.authForm}>
@@ -24,39 +63,21 @@ export function SignupView() {
       />
       <Field
         label={tr("Phone number", "رقم الهاتف")}
-        placeholder="+962 00 000 0000"
+        placeholder={PHONE_PLACEHOLDER}
         keyboardType="phone-pad"
         value={phone}
         onChangeText={setPhone}
       />
       <Field
         label={tr("Password", "كلمة المرور")}
-        placeholder={tr("12+ characters", "12 حرفاً على الأقل")}
+        placeholder={tr("8+ characters, a letter and a digit", "8 أحرف على الأقل، حرف ورقم")}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
         value={password}
         onChangeText={setPassword}
       />
-      <Button
-        title={tr("Continue", "متابعة")}
-        onPress={() => {
-          if (!validateSignup({ fullName, phone, password }).ok) {
-            showNotice(
-                  tr(
-                    "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol.",
-                    "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.",
-                  ),
-                );
-            return;
-          }
-          setOtpPurpose("signup");
-          setOtp("");
-          clearNotice();
-          go("otp");
-        }}
-      />
-      <Notice>{tr("Preview only: OTP delivery is not configured, so no code is sent.", "معاينة فقط: لم يتم إعداد إرسال الرمز، لذلك لن يُرسل رمز.")}</Notice>
+      <Button title={tr("Continue", "متابعة")} onPress={submit} disabled={busy} />
     </View>
   );
 }

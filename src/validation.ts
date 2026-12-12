@@ -8,18 +8,20 @@
  * These mirror the checks that used to sit inline in the handlers in App.tsx,
  * including their quirks (what is trimmed, the order of checks, what is NOT
  * validated). They are pinned by __tests__/smoke/K_validation_boundaries.test.tsx.
- * Known gaps are tracked in docs/DEFERRED_ISSUES.md (DI-10, DI-21); changing a
- * rule here is a business-logic change and needs approval.
+ * The sign-in rules match the backend exactly (docs/INTEGRATION_ROADMAP.md, D1 and D2), so the
+ * app refuses what the server would refuse; the server still decides and its error is shown.
+ * Changing a rule here is a business-logic change and needs approval.
  */
 import {
   CHAT_MAX_LENGTH,
+  LOGIN_PASSWORD_MAX_LENGTH,
+  MAX_NAME_LENGTH,
   MIN_NAME_LENGTH,
-  MIN_PASSWORD_LENGTH,
-  MIN_PHONE_LENGTH,
   MIN_SUPPORT_TEXT_LENGTH,
+  NEW_PASSWORD_MAX_LENGTH,
+  NEW_PASSWORD_MIN_LENGTH,
   OTP_CODE_LENGTH,
   REQUIRED_DOCUMENT_COUNT,
-  NEW_PASSWORD_MIN_LENGTH,
 } from "./constants";
 
 type Valid = { ok: true };
@@ -31,48 +33,69 @@ const fail = <Reason extends string>(reason: Reason): Invalid<Reason> => ({ ok: 
 
 // ---- Authentication --------------------------------------------------------
 
-/** Phone is trimmed; the password is NOT trimmed (spaces count). */
-/** The phone is trimmed. The password counts by its full length, but a password of only spaces is rejected. */
-export function validateLogin(input: { phone: string; password: string }): Result<"invalid"> {
-  if (
-    input.phone.trim().length < MIN_PHONE_LENGTH ||
-    input.password.length < MIN_PASSWORD_LENGTH ||
-    input.password.trim().length === 0
-  ) {
-    return fail("invalid");
-  }
-  return OK;
+/**
+ * A Jordanian mobile number in any form the backend accepts (07XXXXXXXX, 9627XXXXXXXX, 009627XXXXXXXX or
+ * +9627XXXXXXXX; spaces, dashes and brackets ignored), returned as +9627XXXXXXXX. null for anything else.
+ * The same rule as code/backend/src/lib/phone.js.
+ */
+export function normalizeJordanMobile(input: string): string | null {
+  const s = input.replace(/[\s\-()]/g, "");
+  const m = /^07([789]\d{7})$/.exec(s) ?? /^9627([789]\d{7})$/.exec(s) ?? /^009627([789]\d{7})$/.exec(s) ?? /^\+9627([789]\d{7})$/.exec(s);
+  return m ? `+9627${m[1]}` : null;
 }
 
-/**
- * A NEW password: length, one lowercase, one uppercase, one digit and one symbol. The same rule is used
- * at sign-up and in the reset flow (DI-10). It is not trimmed.
- */
-function isStrongNewPassword(password: string): boolean {
+/** A NEW password (sign-up and reset): 8-64 characters, at least one letter and one digit. Not trimmed. */
+function isValidNewPassword(password: string): boolean {
   return (
     password.length >= NEW_PASSWORD_MIN_LENGTH &&
-    /[a-z]/.test(password) &&
-    /[A-Z]/.test(password) &&
-    /\d/.test(password) &&
-    /[^A-Za-z0-9]/.test(password)
+    password.length <= NEW_PASSWORD_MAX_LENGTH &&
+    /[A-Za-z]/.test(password) &&
+    /\d/.test(password)
   );
 }
 
-/** Name and phone are trimmed; the new password must meet the new-password rule. One reason for all. */
+/** A Jordanian mobile and a password that was typed (not empty, at most 72 characters). */
+export function validateLogin(input: { phone: string; password: string }): Result<"invalid"> {
+  if (!normalizeJordanMobile(input.phone) || input.password.length === 0 || input.password.length > LOGIN_PASSWORD_MAX_LENGTH) {
+    return fail("invalid");
+  }
+  return OK;
+}
+
+/** The name is trimmed (2-100 characters); a Jordanian mobile; the new-password rule. One reason for all. */
 export function validateSignup(input: { fullName: string; phone: string; password: string }): Result<"invalid"> {
+  const name = input.fullName.trim();
   if (
-    input.fullName.trim().length < MIN_NAME_LENGTH ||
-    input.phone.trim().length < MIN_PHONE_LENGTH ||
-    !isStrongNewPassword(input.password)
+    name.length < MIN_NAME_LENGTH ||
+    name.length > MAX_NAME_LENGTH ||
+    !normalizeJordanMobile(input.phone) ||
+    !isValidNewPassword(input.password)
   ) {
     return fail("invalid");
   }
   return OK;
+}
+
+/** The name on the profile: trimmed, 2-100 characters (the same rule as sign-up). */
+export function validateFullName(name: string): Result<"invalid"> {
+  const trimmed = name.trim();
+  return trimmed.length >= MIN_NAME_LENGTH && trimmed.length <= MAX_NAME_LENGTH ? OK : fail("invalid");
+}
+
+/** Changing the password while signed in: the current one typed (at most 72), a valid new one, and a matching confirmation. */
+export function validateChangePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Result<"current" | "new" | "mismatch"> {
+  if (input.currentPassword.length === 0 || input.currentPassword.length > LOGIN_PASSWORD_MAX_LENGTH) return fail("current");
+  if (!isValidNewPassword(input.newPassword)) return fail("new");
+  return input.newPassword === input.confirmPassword ? OK : fail("mismatch");
 }
 
 /** Phone step of the forgot-password flow. */
 export function validatePhone(phone: string): Result<"invalid"> {
-  return phone.trim().length < MIN_PHONE_LENGTH ? fail("invalid") : OK;
+  return normalizeJordanMobile(phone) ? OK : fail("invalid");
 }
 
 /** Expiry is checked BEFORE the format, so an expired code reports "expired" even if malformed. */
@@ -85,7 +108,7 @@ export function validateOtp(input: { code: string; expirySeconds: number }): Res
 /** New password (same rule as sign-up) and a matching confirmation. One reason for all. */
 export function validateResetPassword(input: { newPassword: string; confirmPassword: string }): Result<"invalid"> {
   const { newPassword, confirmPassword } = input;
-  return isStrongNewPassword(newPassword) && newPassword === confirmPassword ? OK : fail("invalid");
+  return isValidNewPassword(newPassword) && newPassword === confirmPassword ? OK : fail("invalid");
 }
 
 // ---- Rides -----------------------------------------------------------------

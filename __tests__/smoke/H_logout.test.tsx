@@ -69,7 +69,7 @@ describe("H. Logout", () => {
     await startApp(lang);
     await login(t);
 
-    // dirty the session: search fields, a chat message, profile email
+    // dirty the session: search fields, a chat message, profile name draft
     await openTab(tabs.rides(t));
     await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown");
     await openTab(tabs.home(t));
@@ -80,7 +80,7 @@ describe("H. Logout", () => {
     await arrowBack(t); // passenger chat has no tab bar
     await openTab(tabs.settings(t));
     await press("Maya Al-Salem");
-    await typeInto(t("Email (optional)", "البريد الإلكتروني (اختياري)"), "wipe@example.com");
+    await typeInto(t("Full name", "الاسم الكامل"), "Wipe Me");
     await arrowBack(t); // Profile has no tab bar; return to Settings with the arrow
 
     await press(logoutLabel(t));
@@ -98,7 +98,7 @@ describe("H. Logout", () => {
     expect(valueOfLabel(t("Pick-up location", "موقع الانطلاق"))).toBe("");
     await openTab(tabs.settings(t));
     await press("Maya Al-Salem");
-    expect(valueOfLabel(t("Email (optional)", "البريد الإلكتروني (اختياري)"))).toBe("");
+    expect(valueOfLabel(t("Full name", "الاسم الكامل"))).toBe("Maya Al-Salem"); // the account's name, not the unsaved draft
   });
 
   forLangs("H6", "logging out in driver mode then in opens the passenger Home", async ({ lang, t }) => {

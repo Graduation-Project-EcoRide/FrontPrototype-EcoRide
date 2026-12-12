@@ -223,3 +223,5 @@ Each candidate from the plan, the gate it answers to, the numbers, and what was 
 | 9 | Lazy loading of screens | none | **Not applicable.** Expo already uses inline requires with Hermes bytecode; whether startup needs more is a device question (D1). |
 
 Guards: `perf/budget.perf.tsx` (run by `npm run perf`) holds one budget per optimization, each written first and failing on the old code: S1 and S2 (icons are imported from the Ionicons entry only), K1 (a keystroke renders none of the shell, the router, the tab bar or the navigation provider, for eight fields in app state and session), and C1 (a chat keystroke renders and walks the same however many messages there are). They count renders and walked fibers, never time. The parity golden did not change at any point in Phase 4.
+
+> Note (integration Phase 3, 2026-12-12): the Profile screen's typed field is now the name being edited (`nameDraft`); the e-mail field of the measurements above no longer exists. `perf/budget.perf.tsx` and `perf/measure.perf.tsx` measure the name field instead, and the session-name entry was dropped because the name draft is app state now.

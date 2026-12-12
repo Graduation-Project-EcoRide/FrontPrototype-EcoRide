@@ -1,4 +1,6 @@
 import { LocaleProvider } from "./src/i18n/LocaleContext";
+import { NotificationsProvider } from "./src/notifications/NotificationsContext";
+import { RealtimeConnection } from "./src/realtime/RealtimeConnection";
 import { SessionProvider } from "./src/state/SessionContext";
 import { AppStateProvider } from "./src/state/AppStateContext";
 import { NavigationProvider } from "./src/state/NavigationContext";
@@ -8,11 +10,14 @@ export default function App() {
   return (
     <LocaleProvider>
       <SessionProvider>
-        <AppStateProvider>
-          <NavigationProvider>
-            <AppShell />
-          </NavigationProvider>
-        </AppStateProvider>
+        <RealtimeConnection />
+        <NotificationsProvider>
+          <AppStateProvider>
+            <NavigationProvider>
+              <AppShell />
+            </NavigationProvider>
+          </AppStateProvider>
+        </NotificationsProvider>
       </SessionProvider>
     </LocaleProvider>
   );

@@ -1,45 +1,81 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Button, Notice, Txt } from "../../components/primitives";
+import { Button, Txt } from "../../components/primitives";
+import { forgotPassword, resendOtp, unlockLogin, verifyRegistration } from "../../api/auth";
+import { errorMessage } from "../../api/errors";
 import { OTP_CODE_LENGTH } from "../../constants";
-import { demoOnly } from "../../services/ecoRideApi";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
-import { DEFAULT_USER_NAME, useSession } from "../../state/SessionContext";
+import { useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { validateOtp } from "../../validation";
+import { normalizeJordanMobile, validateOtp } from "../../validation";
 import type { OtpTimer } from "../../hooks/useOtpTimer";
 import { authStyles } from "./authStyles";
+import { isResendTooSoon, retryAfter } from "./authShared";
 
 export function OtpView({ timer }: { timer: OtpTimer }) {
   const { tr } = useLocale();
-  const { replaceWith, showNotice, clearNotice, previewAction } = useNavigation();
-  const { setUserName } = useSession();
-  const { fullName, setPassword, otp, setOtp, otpPurpose, setResetStage } = useAppState();
+  const { replaceWith, showNotice, clearNotice } = useNavigation();
+  const { phone, signIn } = useSession();
+  const { setPassword, otp, setOtp, otpPurpose, setResetStage, setOtpResendSeconds } = useAppState();
   const { resendSeconds, expirySeconds: otpExpirySeconds, restart: restartOtpTimer } = timer;
   const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [busy, setBusy] = useState(false);
+  const mobile = normalizeJordanMobile(phone) ?? phone;
 
-  const submitOtp = () => {
+  const submitOtp = async () => {
     const otpCheck = validateOtp({ code: otp, expirySeconds: otpExpirySeconds });
     if (!otpCheck.ok) {
       showNotice(
         otpCheck.reason === "expired"
-          ? tr("This preview code expired. Resend to restart the timer.", "انتهت صلاحية الرمز التجريبي. أعد الإرسال لإعادة تشغيل المؤقت.")
-          : tr("Enter the 5-digit preview code.", "أدخل الرمز التجريبي المكوّن من 5 أرقام."),
+          ? tr("This code has expired. Ask for a new code.", "انتهت صلاحية الرمز. اطلب رمزاً جديداً.")
+          : tr("Enter the 5-digit code.", "أدخل الرمز المكوّن من 5 أرقام."),
       );
       return;
     }
     clearNotice();
     if (otpPurpose === "forgot") {
+      // The backend checks the code together with the new password (POST /auth/password/reset).
       setResetStage(2);
       replaceWith("forgot");
       return;
     }
-    setUserName(fullName.trim() || DEFAULT_USER_NAME);
-    setPassword("");
-    setOtp("");
-    replaceWith("home", demoOnly("Registration flow previewed; account was not created"));
+    setBusy(true);
+    try {
+      if (otpPurpose === "unlock") {
+        await unlockLogin(mobile, otp);
+        setOtp("");
+        replaceWith("login", tr("Sign-in is unlocked. Log in with your password.", "تم فتح تسجيل الدخول. سجّل الدخول بكلمة المرور."));
+        return;
+      }
+      const session = await verifyRegistration(mobile, otp);
+      setPassword("");
+      setOtp("");
+      await signIn(session);
+      replaceWith(session.user.lastMode === "driver" ? "driverHome" : "home");
+    } catch (error) {
+      showNotice(errorMessage(error, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    try {
+      const seconds =
+        otpPurpose === "signup"
+          ? await resendOtp(mobile, "register")
+          : otpPurpose === "unlock"
+            ? await resendOtp(mobile, "login_unlock")
+            : await forgotPassword(mobile);
+      setOtpResendSeconds(seconds);
+      restartOtpTimer(seconds);
+      showNotice(tr("A new code was sent.", "تم إرسال رمز جديد."));
+    } catch (error) {
+      if (isResendTooSoon(error)) restartOtpTimer(retryAfter(error));
+      showNotice(errorMessage(error, tr));
+    }
   };
 
   return (
@@ -70,7 +106,7 @@ export function OtpView({ timer }: { timer: OtpTimer }) {
           />
         </Pressable>
       </View>
-      <Button title={tr("Verify", "تحقق")} onPress={submitOtp} />
+      <Button title={tr("Verify", "تحقق")} onPress={submitOtp} disabled={busy} />
       <View style={authStyles.centerLink}>
         <Txt size={13} color={palette.muted} style={{ textAlign: "center" }}>
           {resendSeconds > 0
@@ -82,19 +118,12 @@ export function OtpView({ timer }: { timer: OtpTimer }) {
         {tr(`Code expires in ${Math.floor(otpExpirySeconds / 60)}:${String(otpExpirySeconds % 60).padStart(2, "0")}`, `تنتهي صلاحية الرمز خلال ${Math.floor(otpExpirySeconds / 60)}:${String(otpExpirySeconds % 60).padStart(2, "0")}`)}
       </Txt>
       {resendSeconds === 0 ? (
-        <Pressable
-          onPress={() => {
-            restartOtpTimer();
-            previewAction("OTP resend previewed; no code was sent");
-          }}
-          style={authStyles.centerLink}
-        >
+        <Pressable onPress={resend} style={authStyles.centerLink}>
           <Txt size={14} weight="700" color={palette.green}>
             {tr("Resend code", "إعادة إرسال الرمز")}
           </Txt>
         </Pressable>
       ) : null}
-      <Notice>{tr("Demo preview: any five digits continue locally; no OTP was verified.", "معاينة تجريبية: أي خمسة أرقام تتابع محلياً؛ لم يتم التحقق من رمز فعلي.")}</Notice>
     </View>
   );
 }

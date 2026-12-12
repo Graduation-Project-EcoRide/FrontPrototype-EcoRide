@@ -17,10 +17,10 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal`: **resolved** by accessibility isolation, no `Modal` (iOS check by Amr pending) | Done (Phase 3-7) | n/a |
 | DI-09 | Requests screen highlights no tab: **resolved** (the driver's Home tab is highlighted) | Done (Phase 3-6) | n/a |
-| DI-10 | Two password policies (6 vs 12 characters): **resolved**, a NEW password follows the strong rule, login stays at 6 | Done (Phase 3-8) | n/a |
+| DI-10 | Two password policies (6 vs 12 characters): **superseded** by the backend rule (integration D1): a new password is 8-64 characters with a letter and a digit; login only needs a typed password | Done (integration Phase 1) | n/a |
 | DI-11 | Login opens the last-used mode (spec UC-ER-02): the `login()` driver branch is **kept and pinned** by tests R1 and R2 | Done (Phase 3, group A) | n/a |
 | DI-12 | `tabTo` sets the role as a hidden side effect: **resolved** (the role write was removed) | Done (Phase 2F-5) | n/a |
-| DI-13 | Static greeting and always-on notification dot | Backlog after Phase 6 | Low |
+| DI-13 | Static greeting and always-on notification dot: **resolved**, the greeting follows the Jordan time of day and the bell dot shows only while something is unread | Done (integration Phase 2) | n/a |
 | DI-14 | `npm run web` was missing its dependencies: **resolved**, web is not supported and the script is removed | Done (Phase 6-2) | n/a |
 | DI-15 | `expo` was behind the SDK 58 expectation: **resolved**, `expo@~58.1.0` installed, `expo-doctor` 20/20 | Done (Phase 6-1) | n/a |
 | DI-16 | TypeScript strictness gaps: **resolved** (strict flags on, `Txt` style typed) | Done (Phase 5) | n/a |
@@ -36,9 +36,13 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-26 | `login()` used the Sign-up full-name draft as the display name: **resolved**, Login never sets the name (sign-up completion does, UC-ER-01) | Done (Phase 3, group A) | n/a |
 | DI-27 | Driver application is smaller than the spec: 2 documents and no expiry dates, no plate, colour or seat capacity (FR01, UC-ER-15) | Backend integration | Medium |
 | DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
-| DI-29 | Logout resets the role to passenger, but the spec says login opens the last-used mode (UC-ER-02) | Backend integration | Low |
-| DI-30 | `tsconfig.json` keeps `"types": ["node"]` only for `process.env` | Backend integration | Low |
+| DI-29 | Login opens the last-used mode (UC-ER-02): **resolved**, the backend remembers it (`user.lastMode`) for login and for the session restored at startup | Done (integration Phase 1) | n/a |
+| DI-30 | `tsconfig.json` kept `"types": ["node"]` only for `process.env`: **resolved**, `"types": []` and `src/env.d.ts` declares only `process.env.EXPO_PUBLIC_API_BASE_URL` | Done (integration Phase 1) | n/a |
 | DI-31 | Two `eslint-disable-next-line` lines (`useOtpTimer`, `AppStateContext`) | Revisit with React Compiler or a timer/state change | Low |
+| DI-32 | Screen elements nothing supports (not in the backend or X4): e-mail, two-factor switch, Active sessions, Vehicle year, the Safety support category. **Phase 3 removed e-mail, two-factor and Active sessions** (Active sessions became "Log out on all devices"); Vehicle year goes in Phase 5 and the Safety category in Phase 11 | Integration Phases 5, 11 (decision D4) | Medium |
+| DI-33 | The backend keeps no list of notifications: the Notifications screen can only show what arrived while the app was open: **resolved by design** (D7), the list is this session's notifications | Done (integration Phase 2) | n/a |
+| DI-34 | Expo Go limits: no FCM push on Android, background location limited (the backend needs it to start a ride) | Integration Phases 9 and 13 (decision D8) | Medium |
+| DI-35 | Security > Change password was a preview (a real reset would end the session): **resolved**, it uses `POST /me/password` (F51) and stays signed in | Done (integration Phase 3) | n/a |
 
 ---
 
@@ -49,6 +53,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Status: RESOLVED** (Phase 3 group A, Amr approved the design on 2026-12-02): Security > Change password keeps the user signed in. The app state has a new value, `resetReturn` (the saved stack to return to: `[...history, "security"]`, set by the Security row; `null` for the Forgot flow from Login). Save restores that stack with the notice (`restoreStack`), and so does Back from the new-password step (`back()`); going back through the history from the phone step or OTP ends the flow too. Back on Security still goes to Settings, because the history is restored. Role, name and chat survive (D11 was rewritten in place). The logged-out Forgot flow from Login is unchanged: it ends on Login (A17, B5, Q7).
 - **Target phase:** Phase 3, group A (done).
 - **Priority:** High.
+- **Superseded** (integration Phase 3, 2026-12-12, decision D3): Change password now calls `POST /me/password` with the current and the new password and keeps the session (the server answers with a new token). The `resetReturn` stack and `restoreStack` were removed; section Q and D11 test the new flow.
 
 ## DI-02: Auth back arrow has no accessibility label
 
@@ -124,6 +129,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Status: RESOLVED** (Phase 3-8, Amr chose option 2 on 2026-12-02; the spec has no length rule, so this is the project's own decision): a NEW password (sign-up and reset) must be 12+ characters with a lowercase letter, an uppercase letter, a digit and a symbol (one shared `isStrongNewPassword` in `src/validation.ts`; `RESET_PASSWORD_MIN_LENGTH` is now `NEW_PASSWORD_MIN_LENGTH`). Login still only checks an existing password (6+, plus the all-space rule from DI-21 #4). The Sign-up placeholder is now "12+ characters" / "12 حرفاً على الأقل", and its notice reads "Complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol." / "أكمل الحقول؛ تحتاج كلمة المرور إلى 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز." Tests: the sign-up password in the test data is now `SIGNUP_PASSWORD` (`Abcdefgh1234!`) in A, B, K, L, M and P; A6, K2a, K2b and the notice in K changed text; K2c was replaced by K2c1-K2c6 (rejections) and K2d (accepted). The parity golden changes for `signup` (en, ar) only: the password placeholder.
 - **Target phase:** Phase 3 (done).
 - **Priority:** Medium.
+- **Superseded** (integration Phase 1, 2026-12-12, decision D1): the backend's rule (backend-fixes Part C) replaced both. A new password (sign-up, reset) is 8-64 characters with at least one letter and one digit; login only needs a typed password of at most 72 characters. Tests K1-K5 pin the boundaries.
 
 ## DI-11: Login opens the last-used mode (spec UC-ER-02): keep the `login()` driver branch
 
@@ -148,6 +154,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** `App.tsx:737` (greeting), `App.tsx:750` (`notificationDot`); test `A4`/`C1` assert "Good morning,".
 - **Target phase:** backlog after Phase 6; revisit when real notifications or data exist.
 - **Priority:** Low.
+- **Status: RESOLVED** (integration Phase 2, 2026-12-12): the greeting is Good morning / afternoon / evening by the Jordan hour (`greetingPeriod` in `src/utils.ts`; the tests fix the clock at 10:00 in Jordan); the bell dot (`UnreadDot`) shows only while a notification is unread. `isAt.home` now matches any greeting.
 
 ## DI-14: `npm run web` was missing its dependencies
 
@@ -286,6 +293,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** `src/state/SessionContext.tsx` (`resetSession`), `src/screens/auth/LoginView.tsx`, test `H6`; project specification (EcoRide_x4.docx).
 - **Target phase:** backend integration (needs storage or a backend; not Phase 3 scope).
 - **Priority:** Low (priority is Claude's suggestion).
+- **Status: RESOLVED** (integration Phase 1, 2026-12-12): the login answer and `GET /me` carry `user.lastMode`; login and the session restored at startup open Driver home or Home from it. Tests R1-R5 pin it (they now drive the real `App` against the mock backend).
 
 ## DI-30: `"types": ["node"]` in a React Native app
 
@@ -294,6 +302,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Options when revisited:** declare only `process.env` in one small `.d.ts` (no Node types), or use Expo's env typing, then drop `"types"`.
 - **Target phase:** backend integration, when `ecoRideApi.ts` becomes a real client and its typing is rewritten anyway.
 - **Priority:** Low.
+- **Status: RESOLVED** (integration Phase 1): `"types": []` in `tsconfig.json`, and `src/env.d.ts` declares only `process.env.EXPO_PUBLIC_API_BASE_URL` (read by `src/api/client.ts`). `npm run typecheck` passes.
 
 ## DI-31: two `eslint-disable-next-line` lines
 
@@ -304,3 +313,34 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Revisit when:** the app adopts the React Compiler (the rules then matter), when `useOtpTimer` or the OTP flow changes (derive the countdown from a start time instead of resetting state in an effect), or when `AppStateContext` is split (DI-25 was closed as not justified; reopen it only if the state grows).
 - **Target phase:** none scheduled; revisit with the OTP/backend integration.
 - **Priority:** Low.
+
+## DI-32: screen elements that nothing supports
+
+- **Description:** neither the backend nor X4 has: the e-mail field (Profile), the two-factor switch and "Active sessions" (Security), "Vehicle year" (driver application), the "Safety" support category (X4 has an SOS button instead).
+- **Decision:** D4 in [INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md): remove them; Active sessions becomes "Log out on all devices", Vehicle year becomes plate, colour and seat capacity, Safety becomes the backend's 5 categories plus SOS.
+- **Target phase:** integration Phases 3 (profile, security), 5 (driver application), 11 (support).
+- **Priority:** Medium.
+
+## DI-33: no notification list on the server
+
+- **Description:** notifications exist only as socket events and pushes; there is no `/notifications` route, so a list cannot be loaded after a restart.
+- **Decision:** D7: the session's notifications in memory (built in Phase 2: `NotificationsContext`). The "needs action" items (pending ratings, unpaid fares, pending requests) are added by the phases that have those screens.
+- **Target phase:** integration Phase 2 (done).
+- **Status: RESOLVED by design.** Kept in memory, newest first, at most 100; the list is empty after a restart or another user's sign-in. X4 row H4 records this.
+- **Priority:** Low.
+
+## DI-34: what Expo Go cannot do
+
+- **Description:** `getDevicePushTokenAsync` (the native FCM token the backend needs) does not work in Expo Go on Android, and push on iOS needs a paid Apple account. Background location is limited in Expo Go, and `POST /rides/{id}/start` requires `backgroundLocationGranted: true`.
+- **Decision:** D8: an Android development build for push (optional Phase 13); background location is proven first in Expo Go in Phase 9, with the same development build as the fallback.
+- **Target phase:** integration Phases 9 and 13.
+- **Priority:** Medium.
+
+## DI-35: Change password from Security is still a preview
+
+- **Description:** Security > Change password still opens the reset-by-code flow (DI-01 design) and only previews the result. Making it real with `/auth/password/reset` would end the signed-in session (a reset revokes every token), which is not what the user asked for.
+- **Decision:** D3: `POST /me/password` with the current and the new password, staying signed in (F51). The logged-out "Forgot password?" flow is already real.
+- **Target phase:** integration Phase 3.
+- **Priority:** Medium.
+- **Status: RESOLVED** (integration Phase 3): see DI-01.
+

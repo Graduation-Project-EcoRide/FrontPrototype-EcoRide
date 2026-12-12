@@ -13,16 +13,23 @@
     "test:smoke": "jest __tests__/smoke",
     "test:parity": "jest __tests__/smoke/L_ui_parity",
     "test:parity:update": "node __tests__/tools/update-parity-golden.cjs",
-    "perf": "jest -c perf/jest.config.cjs"
+    "perf": "jest -c perf/jest.config.cjs",
+    "api:sync": "node scripts/api-sync.cjs",
+    "test:live": "jest -c live/jest.config.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
     "expo": "~58.1.0",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
+    "expo-image": "~58.0.19",
+    "expo-image-picker": "~58.0.10",
+    "expo-secure-store": "~58.0.4",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-safe-area-context": "~5.11.1"
+    "react-native-safe-area-context": "~5.11.1",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@react-native/jest-preset": "0.88.1",
@@ -45,6 +52,9 @@
     ],
     "moduleNameMapper": {
       "^expo-asset$": "<rootDir>/node_modules/expo/node_modules/expo-asset"
-    }
+    },
+    "setupFilesAfterEnv": [
+      "<rootDir>/__tests__/setup.ts"
+    ]
   }
 }

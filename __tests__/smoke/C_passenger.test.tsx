@@ -172,19 +172,7 @@ describe("C. Passenger flow", () => {
     expect(hasText(t("Unavailable", "غير متاح"))).toBe(true);
   });
 
-  forLangs("C16", "the 3 notifications open Booking, Wallet and Messages", async ({ lang, t }) => {
-    await atHome(lang, t);
-    await pressLabel(t("Notifications", "الإشعارات"));
-    expect(isAt.alerts(t)).toBe(true);
-    await press("Your ride request is pending");
-    expect(isAt.booking(t)).toBe(true);
-    await arrowBack(t);
-    await press("Wallet activity updated");
-    expect(isAt.wallet(t)).toBe(true);
-    await arrowBack(t);
-    await press("New message from Sam K.");
-    expect(isAt.chat(t)).toBe(true);
-  });
+  // C16 (the three sample notifications) was replaced by the real notifications: see section U.
 
   forLangs("C17", "History shows the 3 sample entries", async ({ lang, t }) => {
     await atHome(lang, t);

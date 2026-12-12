@@ -1,7 +1,10 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { Card, Notice, PageScroll, SectionTitle, Txt } from "../../components/primitives";
-import { AppIcon, Avatar, PersonRow, SettingRow } from "../../components/shared";
-import { demoOnly } from "../../services/ecoRideApi";
+import { ApiError } from "../../api/client";
+import { errorMessage } from "../../api/errors";
+import { setMode } from "../../api/me";
+import { Card, PageScroll, SectionTitle, Txt } from "../../components/primitives";
+import { AppIcon, PersonRow, SettingRow } from "../../components/shared";
+import { UserPhoto } from "../../components/UserPhoto";
 import { palette, radius } from "../../theme";
 import { useToggleLanguage } from "../../hooks/useToggleLanguage";
 import { useLocale } from "../../i18n/LocaleContext";
@@ -12,15 +15,24 @@ import { getInitials } from "../../utils";
 
 export function SettingsScreen() {
   const { tr, rtl } = useLocale();
-  const { go, previewAction, replaceWith } = useNavigation();
-  const { userName, phone, isDriver, setIsDriver } = useSession();
+  const { go, previewAction, replaceWith, showNotice } = useNavigation();
+  const { me, userName, phone, isDriver, setIsDriver, setUser, photoVersion } = useSession();
   const { setShowLogoutConfirm } = useAppState();
   const toggleLanguage = useToggleLanguage();
 
-  const toggleDriver = () => {
-    const nextDriver = !isDriver;
-    setIsDriver(nextDriver);
-    replaceWith(nextDriver ? "driverHome" : "home", demoOnly("Role switch shown for preview; driver approval is not verified"));
+  // The role switch exists for an approved (or suspended) driver; the backend keeps the mode (UC-ER-02) and refuses the rest.
+  const canSwitchRole = me?.driver?.status === "approved" || me?.driver?.status === "suspended";
+
+  const toggleDriver = async () => {
+    try {
+      const user = await setMode(isDriver ? "passenger" : "driver");
+      setUser(user);
+      setIsDriver(user.lastMode === "driver");
+      replaceWith(user.lastMode === "driver" ? "driverHome" : "home");
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "DRIVER_NOT_APPROVED") go("driverApply", errorMessage(error, tr));
+      else showNotice(errorMessage(error, tr));
+    }
   };
 
   return (
@@ -30,9 +42,9 @@ export function SettingsScreen() {
         <Txt size={14} color={palette.muted}>{tr("Account, language, and role", "الحساب واللغة والدور")}</Txt>
       </View>
       <Card onPress={() => go("profile")}>
-        <PersonRow avatar={<Avatar initials={getInitials(userName, 2)} size={52} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
+        <PersonRow avatar={<UserPhoto photoUrl={me?.photoUrl} initials={getInitials(userName, 2)} size={52} version={photoVersion} />} trailing={<AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.muted} />}>
           <Txt size={17} weight="800">{userName}</Txt>
-          <Txt size={13} color={palette.muted}>{phone || "+962 00 000 0000"}</Txt>
+          <Txt size={13} color={palette.muted}>{phone}</Txt>
         </PersonRow>
       </Card>
       <SectionTitle title={tr("Preferences", "التفضيلات")} />
@@ -42,12 +54,14 @@ export function SettingsScreen() {
         detail={rtl ? "العربية · RTL" : "English · LTR"}
         onPress={toggleLanguage}
       />
-      <SettingRow
-        icon="swap-horizontal-outline"
-        title={tr("Switch role", "تبديل الدور")}
-        detail={isDriver ? tr("Driver preview", "معاينة السائق") : tr("Passenger preview", "معاينة الراكب")}
-        onPress={toggleDriver}
-      />
+      {canSwitchRole ? (
+        <SettingRow
+          icon="swap-horizontal-outline"
+          title={tr("Switch role", "تبديل الدور")}
+          detail={isDriver ? tr("Driver", "سائق") : tr("Passenger", "راكب")}
+          onPress={toggleDriver}
+        />
+      ) : null}
       <SettingRow
         icon="car-sport-outline"
         title={tr("Apply to drive", "التقديم كسائق")}
@@ -69,7 +83,7 @@ export function SettingsScreen() {
       <SettingRow
         icon="notifications-outline"
         title={tr("Notifications", "الإشعارات")}
-        detail={tr("Example activity", "نشاط تجريبي")}
+        detail={tr("Updates about your rides and wallet", "تحديثات عن رحلاتك ومحفظتك")}
         onPress={() => go("alerts")}
       />
       <SettingRow
@@ -81,7 +95,7 @@ export function SettingsScreen() {
       <SettingRow
         icon="lock-closed-outline"
         title={tr("Password & security", "كلمة المرور والأمان")}
-        detail={tr("Password, sessions, and security", "كلمة المرور والجلسات والأمان")}
+        detail={tr("Password, devices and account deletion", "كلمة المرور والأجهزة وحذف الحساب")}
         onPress={() => go("security")}
       />
       <SettingRow
@@ -90,7 +104,6 @@ export function SettingsScreen() {
         detail={tr("Send a support request", "إرسال طلب دعم")}
         onPress={() => go("support")}
       />
-      <Notice>{tr("Driver access and account settings require server confirmation in production.", "يتطلب تفعيل السائق وإعدادات الحساب تأكيد الخادم في النسخة الفعلية.")}</Notice>
       <View style={styles.logoutSection}>
         <Pressable
           accessibilityRole="button"

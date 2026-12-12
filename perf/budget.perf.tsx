@@ -81,11 +81,10 @@ const KEYSTROKE_CASES: { name: string; pre: (t: Tr) => Promise<void>; type: (t: 
   { name: "pickup (app state, Rides)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: (t, v) => typeInto(t("Pick-up location", "موقع الانطلاق"), v) },
   { name: "chat draft (app state, Chat)", pre: async (t) => { await atHome(t); await press(t("Message driver", "مراسلة السائق")); }, type: (t, v) => typeInto(t("Message", "الرسالة"), v) },
   { name: "top-up amount (app state, Wallet)", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: (t, v) => typeInto(t("Amount (JOD)", "المبلغ (دينار)"), v) },
-  { name: "email (app state, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Email (optional)", "البريد الإلكتروني (اختياري)"), v) },
+  { name: "name (app state, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
   { name: "full name (app state, Sign up)", pre: async (t) => { await startApp("en"); await press(t("Sign up", "إنشاء حساب")); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
   { name: "seats (app state, Create a ride)", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: (t, v) => typeInto(t("Seats", "المقاعد"), v) },
-  { name: "phone (session, Login)", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("+962 00 000 0000", v) },
-  { name: "name (session, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
+  { name: "phone (session, Login)", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("07X XXX XXXX", v) },
 ];
 
 describe("keystroke budget", () => {

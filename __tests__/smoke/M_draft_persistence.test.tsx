@@ -11,7 +11,7 @@
  * those tests pin the clearing rules, not "kept".
  *
  * The 17 fields: fullName, password, otp, newPassword, confirmPassword (auth),
- * pickup, dropoff, chatDraft (passenger), email, topUpAmount, supportDescription
+ * pickup, dropoff, chatDraft (passenger), nameDraft (profile), topUpAmount, supportDescription
  * (account), vehicleMake, vehicleYear, rideFrom, rideTo, departure, seatCount (driver).
  */
 import { describe, expect } from "@jest/globals";
@@ -45,7 +45,7 @@ const L = {
   pickup: (t: Tr) => t("Pick-up location", "موقع الانطلاق"),
   dropoff: (t: Tr) => t("Drop-off location", "الوجهة"),
   message: (t: Tr) => t("Message", "الرسالة"),
-  email: (t: Tr) => t("Email (optional)", "البريد الإلكتروني (اختياري)"),
+  profileName: (t: Tr) => t("Full name", "الاسم الكامل"),
   amount: (t: Tr) => t("Amount (JOD)", "المبلغ (دينار)"),
   support: (t: Tr) => t("Describe the issue", "صف المشكلة"),
   make: (t: Tr) => t("Vehicle make and model", "الشركة والطراز"),
@@ -175,15 +175,15 @@ describe("M. Draft persistence", () => {
     expect(valueOfLabel(L.support(t))).toBe("My top-up is missing");
   });
 
-  forLangs("M8", "email is kept after leaving and reopening Profile (D5)", async ({ lang, t }) => {
+  forLangs("M8", "the name being edited is kept after leaving and reopening Profile (D5)", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
     await openTab(tabs.settings(t));
     await press("Maya Al-Salem");
-    await typeInto(L.email(t), "maya@example.com");
+    await typeInto(L.profileName(t), "Nora Draft");
     await arrowBack(t);
     await press("Maya Al-Salem");
-    expect(valueOfLabel(L.email(t))).toBe("maya@example.com");
+    expect(valueOfLabel(L.profileName(t))).toBe("Nora Draft");
   });
 
   // ---- driver -------------------------------------------------------------
@@ -252,7 +252,7 @@ describe("M. Draft persistence", () => {
     await arrowBack(t);
     // login no longer uses the Sign-up name as the display name (DI-26): the default name stays
     await press("Maya Al-Salem");
-    await typeInto(L.email(t), "wipe@example.com");
+    await typeInto(L.profileName(t), "Wipe Me");
     await arrowBack(t);
 
     // driver drafts
@@ -293,7 +293,7 @@ describe("M. Draft persistence", () => {
     expect(valueOfLabel(L.support(t))).toBe("");
     await arrowBack(t);
     await press("Maya Al-Salem");
-    expect(valueOfLabel(L.email(t))).toBe("");
+    expect(valueOfLabel(L.profileName(t))).toBe("Maya Al-Salem");
     await arrowBack(t);
 
     // driver drafts are empty again (and seats back to its default of 3)

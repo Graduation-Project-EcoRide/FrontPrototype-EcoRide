@@ -22,9 +22,9 @@ Four contexts hold everything, each with one job. A screen reads only what it ne
 | Context | Hook | Holds |
 |---|---|---|
 | `LocaleContext` (`src/i18n/`) | `useLocale()` | `rtl`, `toggleLanguage`, `tr(en, ar)` |
-| `SessionContext` (`src/state/`) | `useSession()`, `useSessionRole()` | `isDriver`, `userName`, `phone`. Only the Settings role switch changes the role: navigating never does |
-| `AppStateContext` (`src/state/`) | `useAppState()`, `useAppControl()` | 34 typed values (the email, the ride form, the chat draft, ...) and their setters |
-| `NavigationContext` (`src/state/`) | `useNavigation()` | `screen`, `history`, `notice`, and the actions `go`, `replaceWith`, `restoreStack`, `tabTo`, `back`, `showNotice`, `clearNotice`, `previewAction` |
+| `SessionContext` (`src/state/`) | `useSession()`, `useSessionRole()` | `me` (the backend user), the token, `isDriver`, `userName`, `phone`, and `signIn`, `signOut`, `setUser`, `replaceToken`. Only the Settings role switch changes the role: navigating never does |
+| `AppStateContext` (`src/state/`) | `useAppState()`, `useAppControl()` | typed values (the name being edited, the ride form, the chat draft, ...) and their setters |
+| `NavigationContext` (`src/state/`) | `useNavigation()` | `screen`, `history`, `notice`, and the actions `go`, `replaceWith`, `tabTo`, `back`, `showNotice`, `clearNotice`, `previewAction` |
 
 - **Drafts live above the screens**, so a typed value survives leaving a screen and coming back. Only logout clears them. `resetAppState()` is typed against `src/state/initialState.ts`, so TypeScript fails if a value has no setter.
 - **Typing must not re-render the shell.** `useAppState()` changes on every keystroke. The shell and the navigation provider therefore read only the small contexts `useAppControl()` and `useSessionRole()`, which change rarely. The budget tests in `perf/budget.perf.tsx` fail if that is broken.
@@ -34,7 +34,7 @@ Four contexts hold everything, each with one job. A screen reads only what it ne
 - `src/navigation/routes.ts` is the route table: one entry per screen (kind `auth`, `tab` or `stack`, header title, tab-bar rule). The shell and the navigation provider use its helpers (`isAuthScreen`, `showsBackArrow`, `showsTabBar`, `routeTitle`).
 - [NAVIGATION.md](NAVIGATION.md) is the full transition table: every screen, how it is opened, what Back does on iOS and on the Android hardware key.
 - **Adding a screen:** extend the `ScreenId` union in `src/types.ts` (TypeScript then fails until the route table has an entry), add the route entry, create the component in `src/screens/<group>/`, add a case in `ScreenRouter.tsx`, and update `NAVIGATION.md`.
-- Change password from Security stays signed in: it returns to Security through `resetReturn` and `restoreStack`. Login opens the home screen of the current role (UC-ER-02).
+- Change password and Change phone stay signed in with the new token the server gives, and return with `back()`. Login opens the home screen of the last-used mode (UC-ER-02).
 
 ## Screens and shared code
 
@@ -52,9 +52,21 @@ English and Arabic are both supported. Text goes through `tr(en, ar)`; layout re
 
 `src/theme.ts` holds `palette` and `radius`. **No color is written inside a screen or component** (test S6 fails on any hex or `rgba` literal outside this file). The one-off shades are named tokens with their original values.
 
-## Demo mode and the backend boundary
+## The backend (API layer) and what is left of the demo
 
-`src/services/ecoRideApi.ts` is the only integration point. `integrationStatus.mode` is `"demo"`; `demoOnly(label)` produces the "preview only, nothing was sent" message. No network call exists anywhere. [SECURITY.md](SECURITY.md) lists what a backend integration must do. Nothing is stored on the device and nothing is logged.
+The app is being connected to the backend in `code/backend` phase by phase ([INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md)). Sign-in (Phase 1) and the live connection with notifications (Phase 2) are real; the other screens still show sample data until their phase.
+
+- **`src/api/`** is the only place that talks to the server.
+  - `client.ts` (`apiRequest`): the base URL is the server's origin from `EXPO_PUBLIC_API_BASE_URL` (the client adds `/api/v1`); it sends the token as `Authorization: Bearer`, has a 15-second timeout, and throws `ApiError { status, code, details }`, with `NETWORK_ERROR` when there was no answer. A 401 on a request that carried the token calls the shell's "session ended" handler.
+  - `generated/schema.d.ts` is generated from the backend's OpenAPI file by `npm run api:sync`, so every path, body and answer is typed: a request of the wrong shape fails `npm run typecheck`.
+  - `errors.ts` turns an error code into English and Arabic (a raw server message is never shown).
+  - One file per domain (`auth.ts` today), and `tokenStore.ts` (the token in `expo-secure-store`).
+- **`src/realtime/`** is the live connection. `socket.ts` (plain TypeScript) opens one Socket.io connection with the session's token and closes it at sign-out; a `connect_error` of `UNAUTHENTICATED` ends the session like a 401, and a socket the server closed (revoked token) is opened again, which then fails the same way. **Token rotation:** a password or phone change runs inside `withTokenRotation` (`src/api/client.ts`), because the server revokes the old token and closes this device's socket just before it answers with the new token; a refusal of the old token (socket or 401) is ignored during the change, and a socket already replaced never reconnects. `RealtimeConnection` (rendered once in `App.tsx`) keeps it open exactly while signed in; `useSocketEvent(event, handler)` lets a screen or provider listen.
+- **`src/notifications/`** turns the server's `notification` events into the Notifications screen. `generated/catalog.ts` is the backend's English and Arabic text for every type (generated by `npm run api:sync`; the one non-bilingual type, `CHAT_MESSAGE`, is shown as sent); `describe.ts` renders a text (rejection reason codes become text in the language in use), picks the icon and the screen a card opens (a screen built in a later phase opens Home for now); `NotificationsContext` keeps this session's notifications in memory (newest first, at most 100, per user); `UnreadDot` is the bell dot; `MaintenanceBanner` shows a maintenance announcement on the home screens until it is dismissed. The server stores no notifications, so the list is empty after a restart.
+- **Session.** `SessionContext` keeps `me` (the backend's user) and the token, and signs in and out. `userName`, `phone` and `isDriver` come from `me`. At startup the shell shows a loading view, checks the stored token with `GET /me` and opens the home of `lastMode`.
+- **What is left of the demo.** `src/services/ecoRideApi.ts` (`demoOnly`, `integrationStatus`) and `src/fixtures.ts` serve the screens that are not connected yet; each phase removes them from its screens, and Phase 12 deletes them.
+- **Account** (Phase 3): `src/api/me.ts` (name, photo, mode, password, phone, deletion, log out everywhere). A person's photo is private, so `UserPhoto` loads it with `expo-image` and the `Authorization` header (React Native's own `Image` does not send it in Expo Go); an upload sends a `File` from `expo-file-system`, because Expo's fetch cannot send the old `{ uri, name, type }` object. Passwords and codes typed for Change password, Change phone and Delete account stay in those screens (local state), never in the app state.
+- Nothing is logged. Security details: [SECURITY.md](SECURITY.md).
 
 ## Quality gates
 
@@ -62,13 +74,14 @@ English and Arabic are both supported. Text goes through `tr(en, ar)`; layout re
 |---|---|
 | `npm run typecheck` | strict TypeScript with `noUncheckedIndexedAccess`, `noUnusedLocals`, `exactOptionalPropertyTypes` and more (test S5 pins the flags) |
 | `npm run lint` | ESLint with the Expo config, plus no `console` |
-| `npm run test:smoke` | the real app, driven through its UI only (visible text, labels, roles), in English and Arabic; sections A to T. Tests never import app internals, so files can move without breaking them |
+| `npm run test:smoke` | the real app, driven through its UI only (visible text, labels, roles), in English and Arabic; sections A to U. Tests never import app internals, so files can move without breaking them. The backend is `__tests__/mockApi.ts`, a table of canned answers typed from the OpenAPI file (`__tests__/apiFixtures.ts` is part of the typecheck); the live connection is the fake `socket.io-client` of `__tests__/mockSocket.ts`; the clock is fixed at 10:00 in Jordan (`__tests__/setup.ts`) |
+| `npm run test:live` | the app's API layer and socket connection against the real backend (the backend's end-to-end stack on `ecoride_test`, with a fake clock and captured codes; `live/`). Needs MySQL and `code/backend` |
 | UI parity golden | a hash of the rendered tree of 25 screens in two languages; it never changes silently |
 | `npm run perf` | render counts per keystroke and per screen, and the export size; budgets that fail if a regression returns |
 | Repository hygiene (test S) | LF line endings, no BOM, no unused exports, no color literals, lint and strict flags in place, no web script |
 
 ## What is deliberately not here
 
-- No backend, no storage, no analytics, no push notifications, no web target.
+- No analytics and no web target. Push notifications and the rest of the backend come in the later integration phases.
 - No navigation library: the route table and one provider cover every transition (see [DEFENSE_NOTES.md](DEFENSE_NOTES.md)).
 - No Prettier: it would rewrite every file for no behavioral gain.

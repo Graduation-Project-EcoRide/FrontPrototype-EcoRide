@@ -11,6 +11,7 @@
  * S8  no console output in src
  * S9  web is not supported: no web script, no web dependencies, and the README says so
  * S10 every relative link in README.md, CLAUDE.md and docs/ points to a file that exists
+ * S11 the generated API types and notification texts contain every path, error code and notification type of the backend
  */
 import fs from "fs";
 import path from "path";
@@ -70,6 +71,8 @@ describe("S. repository hygiene", () => {
     const text = Object.fromEntries(files.map((f) => [f, fs.readFileSync(f, "utf8")]));
     const unused: string[] = [];
     for (const f of files) {
+      // Generated from the backend's OpenAPI file (`npm run api:sync`): its top-level exports are the generator's.
+      if (rel(f).startsWith("src/api/generated/")) continue;
       for (const m of text[f].matchAll(/^export (?:const|function|type|interface|class|enum) (\w+)/gm)) {
         const re = new RegExp("\\b" + m[1] + "\\b");
         if (!files.some((g) => g !== f && re.test(text[g]))) unused.push(rel(f) + ":" + m[1]);
@@ -143,6 +146,22 @@ describe("S. repository hygiene", () => {
       }
     }
     expect(broken).toEqual([]);
+  });
+
+  it("S11 the generated API types are not behind the backend (skipped without code/backend)", () => {
+    const backend = path.resolve(ROOT, "..", "backend");
+    if (!fs.existsSync(path.join(backend, "docs", "openapi.yaml"))) return;
+    const schema = fs.readFileSync(path.join(ROOT, "src", "api", "generated", "schema.d.ts"), "utf8");
+    const spec = fs.readFileSync(path.join(backend, "docs", "openapi.yaml"), "utf8");
+    const codes = fs.readFileSync(path.join(backend, "src", "lib", "errorCodes.js"), "utf8");
+    const missing: string[] = [];
+    for (const m of spec.matchAll(/^ {2}(\/[^:\s]+):\s*$/gm)) if (!schema.includes(`"${m[1]}": {`)) missing.push("path " + m[1]);
+    for (const m of codes.matchAll(/^\s+([A-Z][A-Z0-9_]+):\s*\d{3},/gm)) if (!schema.includes(`"${m[1]}"`)) missing.push("code " + m[1]);
+    const catalog = fs.readFileSync(path.join(backend, "src", "notifications", "catalog.js"), "utf8");
+    const texts = fs.readFileSync(path.join(ROOT, "src", "notifications", "generated", "catalog.ts"), "utf8");
+    for (const m of catalog.matchAll(/^  ([A-Z][A-Z0-9_]+): {/gm)) if (!texts.includes(`  ${m[1]}: {`)) missing.push("notification " + m[1]);
+    // Run `npm run api:sync` when this fails.
+    expect(missing).toEqual([]);
   });
 
   it("S8 no console output in src", () => {

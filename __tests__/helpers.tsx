@@ -5,13 +5,20 @@
  * They never import or call App internals, so they keep working while App.tsx
  * is split up in the Phase 2 refactoring.
  *
- * The suite runs under the jest-expo ANDROID preset (see package.json "jest").
+ * The suite runs under the jest-expo ANDROID preset (see package.json "jest"). The backend is the
+ * `mockApi` route table (__tests__/mockApi.ts), set up and reset for every test by __tests__/setup.ts.
  */
 import React from "react";
 import { BackHandler, DeviceEventEmitter, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { it, jest } from "@jest/globals";
 import App from "../App";
+import { session } from "./apiFixtures";
+import { mockApi } from "./mockApi";
+import { mockImagePicker } from "./mockImagePicker";
+import { mockSockets } from "./mockSocket";
+
+export { mockApi, mockImagePicker, mockSockets };
 
 export type Lang = "en" | "ar";
 export type Tr = (en: string, ar: string) => string;
@@ -34,8 +41,34 @@ export function forLangs(id: string, title: string, fn: (ctx: Ctx) => Promise<vo
 
 // ---- Rendering and basic interaction ---------------------------------------
 
+/**
+ * Lets the app finish what a press or a render started: answers from the mock backend, secure storage and the
+ * state updates after them. Works with real and fake timers.
+ */
+export async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 50; i++) await Promise.resolve();
+  });
+}
+
+/** Play the server: the newest socket receives `event` (inside `act`, so the screen updates). */
+export async function serverEmit(event: string, payload: unknown) {
+  const socket = mockSockets.last();
+  if (!socket) throw new Error("the app has no open socket");
+  await act(async () => {
+    socket.deliver(event, payload);
+  });
+}
+
+/** The server sends the signed-in user a notification (docs/socket-events.md). */
+export async function pushNotification(type: string, params: Record<string, unknown> = {}) {
+  await serverEmit("notification", { type, params, at: "2026-12-12T07:00:00.000Z" });
+}
+
+/** Renders the app and waits for the startup session check (a loading view until it is done). */
 export async function renderApp() {
   await render(<App />);
+  await settle();
 }
 
 /** Render and, for Arabic, switch with the in-app toggle on the login screen. */
@@ -56,21 +89,25 @@ export function hasLabel(label: string | RegExp): boolean {
 export async function press(text: string | RegExp, index = 0) {
   const all = screen.getAllByText(text);
   await fireEvent.press(all[index]);
+  await settle();
 }
 
 /** Press the LAST match (e.g. a button that repeats a static text above it). */
 export async function pressLast(text: string | RegExp) {
   const all = screen.getAllByText(text);
   await fireEvent.press(all[all.length - 1]);
+  await settle();
 }
 
 export async function pressLabel(label: string | RegExp, index = 0) {
   const all = screen.getAllByLabelText(label);
   await fireEvent.press(all[index]);
+  await settle();
 }
 
 export async function pressRole(role: "button" | "tab" | "radio" | "switch" | "checkbox", name: string | RegExp) {
   await fireEvent.press(screen.getByRole(role, { name }));
+  await settle();
 }
 
 /** Type into a field found by accessibility label (= visible field label). */
@@ -135,15 +172,24 @@ export async function advance(ms: number) {
 
 // ---- Common flows -----------------------------------------------------------
 
+/** The phone fields' placeholder (a Jordanian mobile in its local form). */
+export const PHONE_PLACEHOLDER = "07X XXX XXXX";
 export const PHONE = "0790000000";
 export const PASSWORD = "abc123";
-/** A NEW password (sign-up and reset) must be 12+ characters with upper and lower case, a digit and a symbol (DI-10). */
+/** A NEW password (sign-up and reset): 8-64 characters with at least one letter and one digit (backend rule, D1). */
 export const SIGNUP_PASSWORD = "Abcdefgh1234!";
 
+/** Log in through the Login screen. The mock backend answers with the default user (a passenger) unless told otherwise. */
 export async function login(t: Tr) {
-  await typeIntoPlaceholder("+962 00 000 0000", PHONE);
+  await typeIntoPlaceholder(PHONE_PLACEHOLDER, PHONE);
   await typeIntoPlaceholder("••••••••", PASSWORD);
   await press(t("Login", "تسجيل الدخول"));
+}
+
+/** Log in as a user with these backend fields (for example `{ lastMode: "driver" }`). */
+export async function signInAs(t: Tr, overrides: Parameters<typeof session>[0]) {
+  mockApi.on("POST /auth/login", 200, { data: session(overrides) });
+  await login(t);
 }
 
 export async function openTab(name: string) {
@@ -174,16 +220,20 @@ export const rows = {
 /** "Is the user currently on screen X?" via text that exists only there. */
 export const isAt = {
   login: (t: Tr) => hasText(t("Login", "تسجيل الدخول")) && hasText(t("Forgot password?", "هل نسيت كلمة المرور؟")),
-  home: (t: Tr) => hasText(t("Good morning,", "صباح الخير،")),
+  // the greeting changes with the time of day; the clock is fixed at 10:00 in Jordan (setup.ts), but any greeting counts
+  home: (_t: Tr) => hasText(/^(Good (morning|afternoon|evening),|صباح الخير،|مساء الخير،)$/),
   rides: (t: Tr) => hasLabel(t("Pick-up location", "موقع الانطلاق")),
   rideDetail: (t: Tr) => hasText(t("Available seats", "المقاعد المتاحة")),
   booking: (t: Tr) => hasText(t("Booking preview", "معاينة الحجز")),
   settings: (t: Tr) => hasText(t("Preferences", "التفضيلات")),
   wallet: (t: Tr) => hasText(t("Request a CliQ top-up", "طلب شحن عبر كليك")),
-  alerts: (t: Tr) => hasText(t("Your ride request is pending", "Your ride request is pending")),
+  alerts: (t: Tr) => hasText(t("This list shows the notifications that arrived since you opened the app.", "تعرض هذه القائمة الإشعارات التي وصلت منذ فتح التطبيق.")),
   history: (t: Tr) => hasText(t("Recent rides", "الرحلات الأخيرة")),
   profile: (t: Tr) => hasText(t("Profile photo", "الصورة الشخصية")),
-  security: (t: Tr) => hasText(t("Two-factor authentication", "المصادقة الثنائية")),
+  security: (t: Tr) => hasText(t("Log out on all devices", "تسجيل الخروج على جميع الأجهزة")),
+  changePassword: (t: Tr) => hasText(t("Save new password", "حفظ كلمة المرور")) && hasLabel(t("Current password", "كلمة المرور الحالية")),
+  changePhone: (t: Tr) => hasLabel(t("New phone number", "رقم الهاتف الجديد")) || hasText(t("Confirm new number", "تأكيد الرقم الجديد")),
+  deleteAccount: (t: Tr) => (hasText(t("Delete my account", "حذف حسابي")) || hasText(t("Send code", "إرسال الرمز"))) && hasText(/Deleting your account|يؤدي حذف حسابك/),
   support: (t: Tr) => hasText(t("What can we help with?", "بماذا يمكننا مساعدتك؟")),
   driverApply: (t: Tr) => hasText(t("Vehicle details", "بيانات المركبة")),
   driverHome: (t: Tr) => hasText(t("Your rides", "رحلاتك")),

@@ -17,14 +17,17 @@ How screens are opened and left in the app. There is no navigation library: `Nav
 | driverHome | tab (root) | EcoRide (default) | no | yes | not handled: the OS leaves the app | LoginView (replaceWith), SettingsScreen (replaceWith), bottom tab bar (driver tabs) |
 | requests | tab (root) | Passenger requests / طلبات الركاب | no | yes (highlights driverHome) | not handled: the OS leaves the app | DriverHomeScreen (tabTo) |
 | rideDetail | stack | Ride details / تفاصيل الرحلة | yes | no | back() | RidesScreen (go) |
-| booking | stack | Booking preview / معاينة الحجز | yes | no | back() | AlertsScreen cards (go(target)), RideDetailScreen (go) |
+| booking | stack | Booking preview / معاينة الحجز | yes | no | back() | RideDetailScreen (go) |
 | wallet | stack | Wallet / المحفظة | yes | no | back() | AlertsScreen cards (go(target)), BookingScreen (go), DriverHomeScreen (go), HomeScreen (go), SettingsScreen (go) |
 | alerts | stack | Notifications / الإشعارات | yes | no | back() | AppShell (go), DriverHomeScreen (go), HomeScreen (go), SettingsScreen (go) |
-| profile | stack | Personal information / المعلومات الشخصية | yes | no | back() | SettingsScreen (go) |
+| profile | stack | Personal information / المعلومات الشخصية | yes | no | back() | SettingsScreen (go), ChangePhoneScreen (back after success) |
 | security | stack | Password & security / كلمة المرور والأمان | yes | no | back() | SettingsScreen (go) |
-| support | stack | Help & support / المساعدة والدعم | yes | no | back() | SettingsScreen (go) |
+| changePassword | stack | Change password / تغيير كلمة المرور | yes | no | back() | SecurityScreen (go) |
+| changePhone | stack | Change phone number / تغيير رقم الهاتف | yes | no | back() | ProfileScreen (go) |
+| deleteAccount | stack | Delete account / حذف الحساب | yes | no | back() | SecurityScreen (go) |
+| support | stack | Help & support / المساعدة والدعم | yes | no | back() | AlertsScreen cards (go(target)), SettingsScreen (go) |
 | history | stack | Ride history / سجل الرحلات | yes | no | back() | HomeScreen (go), SettingsScreen (go) |
-| driverApply | stack | Become a driver / انضم كسائق | yes | no | back() | SettingsScreen (go) |
+| driverApply | stack | Become a driver / انضم كسائق | yes | no | back() | AlertsScreen cards (go(target)), SettingsScreen (go) |
 | offerRide | stack | Create a ride / إنشاء رحلة | yes | no | back() | DriverHomeScreen (go) |
 | chat | stack | Messages / الرسائل | yes | driver role only | back() | AlertsScreen cards (go(target)), DriverHomeScreen (go), HomeScreen (go), MapScreen (go), bottom tab bar (driver tabs) |
 
@@ -38,9 +41,8 @@ How screens are opened and left in the app. There is no navigation library: `Nav
 |---|---|
 | `go(next, notice?)` | Pushes the current screen onto `history` and opens `next`. The notice is cleared, or set to `notice`. |
 | `replaceWith(next, notice?)` | Opens `next` as the new root: `history` is cleared. Used for sign-in, OTP success, the end of the reset flow and the role switch. |
-| `restoreStack(stack, notice?)` | Returns to a saved stack of screens: the last one is shown and the rest become the history. Used only to end the Change-password flow (below). |
 | `tabTo(tab)` | Opens a tab screen as a root: `history` is cleared. |
-| `back()` | Goes to the last screen in `history`. With an empty `history`: an auth screen goes to Login (or, when the Change-password flow was opened from Security, back to Security) and resets the password-reset fields; any other screen goes to the role's home (Driver home or Home). Leaving `forgot` also resets those fields. |
+| `back()` | Goes to the last screen in `history`. With an empty `history`: an auth screen goes to Login and resets the password-reset fields; any other screen goes to the role's home (Driver home or Home). Leaving `forgot` also resets those fields. |
 | `showNotice(message)`, `clearNotice()` | Set or clear the message under the header. Every navigation action clears it unless it is given a notice. |
 
 ## Android hardware Back
@@ -54,6 +56,7 @@ One subscription for the whole app (`useAndroidBack`, see [src/shell/AppShell.ts
 
 Tests: sections B, G, H and N of the smoke suite.
 
-## Change password from Security
+## Change password, change phone, delete account (integration Phase 3)
 
-Security > Change password runs the reset flow (phone, OTP, new password) while the user **stays signed in**. Security saves the stack to return to in `resetReturn` (app state): `[...history, "security"]`. Save, and Back from the new-password step, restore that stack: Security is shown (Save adds the notice) and Back on Security goes to Settings, as before. Going back through the history (from the phone step or OTP) also ends the flow. The logged-out **Forgot password** flow from Login has no `resetReturn`: it ends on Login (spec UC-ER-02). Tests: D11 and section Q.
+These are ordinary stack screens opened from Security (`changePassword`, `deleteAccount`) and Personal information (`changePhone`). Each does its server calls itself and returns with `back()` plus a notice. Change password and Change phone keep the user signed in with the new token the server gives; Delete account ends the session. The earlier reset-flow detour (`resetReturn`, `restoreStack`) no longer exists: the logged-out Forgot-password flow always ends on Login.
+

@@ -1,4 +1,6 @@
+import { useEffect, useEffectEvent, useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,7 +11,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Button, Notice, Txt } from "../components/primitives";
 import { BottomTabs } from "../components/BottomTabs";
-import { AppIcon } from "../components/shared";
+import { AppIcon, BrandMark } from "../components/shared";
+import { logout as logoutRequest } from "../api/auth";
+import { setUnauthorizedHandler } from "../api/client";
+import { errorMessage } from "../api/errors";
+import { UnreadDot } from "../notifications/UnreadDot";
+import { useEndSession } from "../state/useEndSession";
 import { palette, radius } from "../theme";
 import { useAndroidBack } from "../hooks/useAndroidBack";
 import { useLocale } from "../i18n/LocaleContext";
@@ -28,17 +35,45 @@ const hiddenFromAssistiveTech = {
 
 export function AppShell() {
   const { rtl, tr } = useLocale();
-  const { isDriver, resetSession } = useSessionRole();
-  const { showLogoutConfirm, setShowLogoutConfirm, resetAppState } = useAppControl();
-  const { screen, notice, go, tabTo, back, resetNavigation } = useNavigation();
+  const { isDriver, restoreSession } = useSessionRole();
+  const { showLogoutConfirm, setShowLogoutConfirm } = useAppControl();
+  const { screen, notice, go, tabTo, back, replaceWith, showNotice } = useNavigation();
+  const endSession = useEndSession();
+  // True until the stored session (if any) has been checked: a loading view instead of a flash of Login.
+  const [booting, setBooting] = useState(true);
 
-  // Logout: navigation back to the start, the app-level state back to its starting values,
-  // and the session. Language is kept on purpose.
+  // Logout: tell the server without waiting (the device forgets the session either way), then end it here.
   const logout = () => {
-    resetNavigation();
-    resetAppState();
-    resetSession();
+    void logoutRequest().catch(() => undefined); // a refused (already revoked) token needs no "session ended" notice
+    endSession();
   };
+
+  // The backend refused this session (revoked, expired, suspended): back to Login with a notice.
+  const onSessionRefused = useEffectEvent(() => {
+    endSession();
+    showNotice(tr("Your session ended. Log in again.", "انتهت جلستك. سجّل الدخول مجدداً."));
+  });
+  useEffect(() => {
+    setUnauthorizedHandler(() => onSessionRefused());
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  // At startup, a stored session opens the home of the user's last mode (UC-ER-02, DI-29).
+  const onRestored = useEffectEvent((outcome: { user: { lastMode: "passenger" | "driver" } | null } | { error: unknown }) => {
+    if ("user" in outcome) {
+      if (outcome.user) replaceWith(outcome.user.lastMode === "driver" ? "driverHome" : "home");
+    } else {
+      // A stored session the server refused (expired, revoked) says "Your session ended"; no answer at all says so too.
+      showNotice(errorMessage(outcome.error, tr));
+    }
+    setBooting(false);
+  });
+  useEffect(() => {
+    restoreSession().then(
+      (user) => onRestored({ user }),
+      (error: unknown) => onRestored({ error }),
+    );
+  }, [restoreSession]);
 
   const showBack = showsBackArrow(screen);
   // Android hardware Back: close the logout dialog, or use the in-app back
@@ -60,6 +95,16 @@ export function AppShell() {
   const title = routeTitle(screen);
   const headerTitle = title ? tr(title[0], title[1]) : "EcoRide";
   const showTabs = showsTabBar(screen, isDriver);
+
+  if (booting) {
+    return (
+      <SafeAreaView style={[styles.safe, styles.booting, { backgroundColor: palette.loginBackdrop }]}>
+        <StatusBar style="dark" />
+        <BrandMark />
+        <ActivityIndicator color={palette.green} accessibilityLabel={tr("Loading", "جارٍ التحميل")} />
+      </SafeAreaView>
+    );
+  }
 
   const isAuth = isAuthScreen(screen);
   if (isAuth) {
@@ -94,6 +139,7 @@ export function AppShell() {
           </Txt>
           <Pressable accessibilityRole="button" accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={styles.headerAction}>
             <AppIcon name="notifications-outline" color={isDriver ? palette.teal : palette.green} />
+            <UnreadDot />
           </Pressable>
         </View>
         {notice ? (
@@ -116,7 +162,7 @@ export function AppShell() {
               {tr("Log out?", "تسجيل الخروج؟")}
             </Txt>
             <Txt size={14} color={palette.muted} style={{ textAlign: "center" }}>
-              {tr("You will be returned to the login screen. In this demo, all local data will be reset.", "ستعود إلى شاشة تسجيل الدخول. في هذه المعاينة، ستُمسح جميع البيانات المحلية.")}
+              {tr("You will be returned to the login screen.", "ستعود إلى شاشة تسجيل الدخول.")}
             </Txt>
             <Button
               title={tr("Log out", "تسجيل الخروج")}
@@ -142,6 +188,11 @@ const styles = StyleSheet.create({
   },
   app: {
     flex: 1,
+  },
+  booting: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 24,
   },
   content: {
     flex: 1,

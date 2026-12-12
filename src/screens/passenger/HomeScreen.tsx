@@ -22,18 +22,28 @@ import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSession } from "../../state/SessionContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { getInitials } from "../../utils";
+import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
+import { UnreadDot } from "../../notifications/UnreadDot";
+import { getInitials, greetingPeriod } from "../../utils";
+
+/** The greeting for the Jordan time of day (UC-ER-02 opens Home; DI-13). */
+function useGreeting() {
+  const { tr } = useLocale();
+  const period = greetingPeriod(new Date());
+  return period === "morning" ? tr("Good morning,", "صباح الخير،") : period === "afternoon" ? tr("Good afternoon,", "مساء الخير،") : tr("Good evening,", "مساء الخير،");
+}
 
 export function HomeScreen() {
   const { rtl, tr } = useLocale();
   const { go, previewAction, tabTo } = useNavigation();
   const { userName } = useSession();
+  const greeting = useGreeting();
   return (
     <PageScroll>
       <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
         <View style={{ flex: 1 }}>
           <Txt size={13} color={palette.muted}>
-            {tr("Good morning,", "صباح الخير،")}
+            {greeting}
           </Txt>
           <Txt size={23} weight="800" color={palette.teal}>
             {userName.split(" ")[0]}
@@ -46,9 +56,10 @@ export function HomeScreen() {
           style={shared.iconButton}
         >
           <AppIcon name="notifications-outline" />
-          <View style={styles.notificationDot} />
+          <UnreadDot />
         </Pressable>
       </View>
+      <MaintenanceBanner />
       <WalletCard>
         <InfoRow>
           <View style={{ flex: 1 }}>
@@ -124,15 +135,6 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  notificationDot: {
-    position: "absolute",
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: palette.accentOrange,
-    top: 9,
-    right: 10,
-  },
   walletIcon: {
     width: 42,
     height: 42,

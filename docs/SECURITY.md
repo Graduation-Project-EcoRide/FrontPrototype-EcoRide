@@ -1,6 +1,6 @@
 # Security notes (Phase 5)
 
-EcoRide is a frontend-only demo. It has no backend, no network code and no storage. This file records what was checked, the accepted npm findings, how data is handled today, and what a backend integration must do. Update it when any of that changes.
+EcoRide talks to the backend in `code/backend` through `src/api/` (since integration Phase 1, sign-in is real; see [INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md)). This file records what was checked, the accepted npm findings, how data is handled today, and what a backend integration must do. Update it when any of that changes.
 
 ## 1. npm audit (DI-03)
 
@@ -39,23 +39,21 @@ Do not run `npm audit fix --force`. It proposes `expo@52.0.49` (an SDK downgrade
 
 ## 2. Data handling in the app
 
-- **Stored:** nothing. There is no `AsyncStorage`, `SecureStore`, file system or other persistence. Everything lives in React state and is gone when the app closes.
+- **Stored:** only the login token, in `expo-secure-store` (encrypted by the operating system; `src/api/tokenStore.ts`). It is deleted at logout and when the backend refuses it. Everything else lives in React state and is gone when the app closes.
 - **Logged:** nothing. There are no `console.*`, `alert()` or `debugger` calls in `src`; the lint rule `no-console` and test S8 keep it that way.
-- **Sent:** nothing. There is no `fetch`, WebSocket, `http(s)://` URL, analytics, crash reporting, clipboard, share or deep-link use.
-- **Passwords:** held in memory only (`AppStateContext`), masked in the four password fields, cleared by the logout reset. The password fields declare `textContentType` and `autoComplete` (`password` / `current-password` at login, `newPassword` / `new-password` at sign-up and reset) so the OS password manager can offer or suggest one; test T pins it. A new password must have 12+ characters with lower case, upper case, a digit and a symbol (sign-up and reset). Login accepts 6+ characters and rejects an all-space password.
-- **Phone number and name:** in `SessionContext` (memory only), shown on screen, cleared at logout.
+- **Sent:** only to the EcoRide backend, through `src/api/client.ts` (the one `fetch` call). No analytics, crash reporting, clipboard, share or deep-link use.
+- **Passwords:** held in memory only, masked in every password field, cleared at logout (sign-in and sign-up in `AppStateContext`; the Change password, Change phone and Delete account screens keep theirs in the screen's own state and clear it on success). Typing a password never reaches the app-wide state of those three screens. The password fields declare `textContentType` and `autoComplete` (`password` / `current-password` at login, `newPassword` / `new-password` at sign-up and reset) so the OS password manager can offer or suggest one; test T pins it. A new password follows the backend rule (integration decision D1): 8-64 characters with at least one letter and one digit (sign-up and reset). Login only requires a typed password of at most 72 characters; the server decides. Passwords go only to the backend and are never stored on the device.
+- **Phone number and name:** from the backend user (`SessionContext`, memory only), shown on screen, cleared at logout. Phone numbers must be Jordanian mobiles (the backend rule) and are never logged.
 - **Fixtures:** all mock data is fictional (see the header of `src/fixtures.ts`). The tracked files contain no `.env`, key or token.
-- **Permissions:** none are requested. Settings only shows "not requested in this preview".
+- **Permissions:** none are requested by the app itself. The profile photo is chosen in the system photo picker, which gives the app only the picture the user selects. Location, notifications and the camera come with the phases that need them.
 
-## 3. Backend readiness (`src/services/ecoRideApi.ts`)
+## 3. The backend connection (`src/api/`)
 
-The file is the integration boundary. `integrationStatus.mode` is `"demo"`. It reads only `EXPO_PUBLIC_API_BASE_URL`, to report whether it is set, and `demoOnly(label)` produces the "preview only" text. It makes no network call.
+What the integration does, and what is still open:
 
-When a backend contract exists (do not invent endpoints or auth before then):
-
-1. **HTTPS (NFR03).** Read the base URL from the environment and refuse anything that does not start with `https://`, apart from an explicit development allowlist. Keep it as `process.env.EXPO_PUBLIC_API_BASE_URL` (the dot form: Expo inlines only that form at build time).
-2. **JWT.** Keep the token in memory and in `expo-secure-store` (a new dependency, needs approval), never in plain `AsyncStorage`. Attach it in one place, the API client. A 401 response runs the existing logout path (`resetNavigation`, `resetAppState`, `resetSession`).
-3. **Secrets.** `EXPO_PUBLIC_*` values are public, since they are compiled into the app. Never put a secret in them.
-4. **Logging.** Never log a token, password, phone number or response body.
-5. **Passwords.** Send them only over HTTPS, and hash them on the server. The client never stores them.
-6. Re-run this audit and update this file.
+1. **One client.** `src/api/client.ts` is the only `fetch` call. It reads the server origin from `process.env.EXPO_PUBLIC_API_BASE_URL` (the dot form: Expo inlines only that form at build time) and attaches the token in one place.
+2. **Token (JWT).** Kept in memory (the client) and in `expo-secure-store`, never in plain storage. The same token authenticates the Socket.io connection (`auth: { token }`), which is closed at sign-out; a refusal on that connection ends the session like a 401, except a refusal of a token that was just replaced (`withTokenRotation`). Logout ignores a 401 (the session is ending anyway). Uploads have a 60-second timeout, other requests 15 seconds. A 401 on a request that carried it ends the session (the shell's handler: sign out, reset the navigation and the app state, show "Your session ended"). Logout also tells the server (`POST /auth/logout`).
+3. **Secrets.** `EXPO_PUBLIC_*` values are public, since they are compiled into the app. Only the server origin is there; never put a secret in them.
+4. **Logging.** Nothing is logged: no token, password, code, phone number or response body (lint `no-console`, test S8).
+5. **Errors.** The app shows its own English and Arabic text for each error code (`src/api/errors.ts`), never the server's message.
+6. **HTTPS (NFR03): open.** Development uses `http://` on the local network (Expo Go). A release build must use an `https://` origin; the deployment roadmap (backend F17) puts HTTPS in front of the server. Refusing `http://` outside development is a task for that roadmap's app build.

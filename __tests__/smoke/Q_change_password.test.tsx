@@ -1,17 +1,21 @@
 /**
- * Section Q: Change password from Security, and the display name (Phase 3, group A: DI-01, DI-26).
+ * Section Q: Change password from Security (integration Phase 3, decision D3, backend F51).
  *
- * Decisions (Amr, 2026-12-02):
- *  - Security > Change password stays signed in: Save returns to Security with the notice, and Back
- *    (arrow or hardware) from the new-password step also returns to Security. The history is restored,
- *    so Back on Security goes to Settings as before.
- *  - The logged-out "Forgot password?" flow from Login is unchanged: it still returns to Login (A17, B5).
- *  - Login never sets the display name; sign-up completion does (A13, spec UC-ER-01).
+ * Security > Change password asks for the current and the new password and calls POST /me/password. The user stays
+ * signed in: the answer carries a new token that replaces the old one. The logged-out "Forgot password" flow from
+ * Login is separate (section A) and still ends on Login.
  *
- * The main flow (Save, role, name and chat survive) is D11. Q4 and Q7 PIN behavior that must not change;
- * the others describe the new behavior.
+ * Q1  the form: three password fields that tell the OS what they are
+ * Q2  Back (arrow and hardware) returns to Security
+ * Q3  invalid input is refused before anything is sent
+ * Q4  a wrong current password shows the server's message and stays
+ * Q5  Save: the request, the new token is used from then on, back on Security with a notice
+ * Q6  reopening starts with empty fields
+ * Q7  PIN: the Forgot flow from Login still returns to Login, even after a Security visit
  */
 import { describe, expect } from "@jest/globals";
+import { screen } from "@testing-library/react-native";
+import { apiError } from "../apiFixtures";
 import {
   arrowBack,
   authArrowBack,
@@ -20,149 +24,136 @@ import {
   hasText,
   isAt,
   login,
+  mockApi,
   openTab,
   press,
   pressLast,
   rows,
-  SIGNUP_PASSWORD,
   startApp,
   tabs,
   typeInto,
   valueOfLabel,
+  type Lang,
   type Tr,
 } from "../helpers";
 
-const NOTICE = /Password reset previewed; no account was changed/;
 const changePasswordRow = (t: Tr) => t("Change password", "تغيير كلمة المرور");
+const current = (t: Tr) => t("Current password", "كلمة المرور الحالية");
 const newPassword = (t: Tr) => t("New password", "كلمة المرور الجديدة");
 const confirmPassword = (t: Tr) => t("Confirm new password", "تأكيد كلمة المرور الجديدة");
-const resetTitle = (t: Tr) => t("Reset password", "إعادة تعيين كلمة المرور");
-const code = (t: Tr) => t("Verification code", "رمز التحقق");
+const save = (t: Tr) => t("Save new password", "حفظ كلمة المرور");
 
-/** Signed in, Settings > Password & security > Change password (the phone step of the reset flow). */
-async function openChangePassword(t: Tr) {
+async function atChangePassword(lang: Lang, t: Tr) {
+  await startApp(lang);
+  await login(t);
   await openTab(tabs.settings(t));
   await press(rows.security(t));
   await press(changePasswordRow(t));
-  expect(hasText(resetTitle(t))).toBe(true);
 }
 
-/** From the phone step (phone is pre-filled from the session) to the new-password step. */
-async function toNewPasswordStep(t: Tr) {
-  await press(t("Continue", "متابعة"));
-  await typeInto(code(t), "12345");
-  await press(t("Verify", "تحقق"));
-  expect(hasText(t("Set a new password", "أنشئ كلمة مرور جديدة"))).toBe(true);
+async function fill(t: Tr, values: [string, string, string]) {
+  await typeInto(current(t), values[0]);
+  await typeInto(newPassword(t), values[1]);
+  await typeInto(confirmPassword(t), values[2]);
 }
 
-async function savePassword(t: Tr) {
-  await typeInto(newPassword(t), SIGNUP_PASSWORD);
-  await typeInto(confirmPassword(t), SIGNUP_PASSWORD);
-  await press(t("Save new password", "حفظ كلمة المرور"));
-}
-
-describe("Q. Change password from Security, and the display name", () => {
-  forLangs("Q2", "Back (arrow) from the new-password step returns to Security", async ({ lang, t }) => {
-    await startApp(lang);
-    await login(t);
-    await openChangePassword(t);
-    await toNewPasswordStep(t);
-    await authArrowBack(t);
-    expect(isAt.security(t)).toBe(true);
-    expect(isAt.login(t)).toBe(false);
+describe("Q. Change password from Security", () => {
+  forLangs("Q1", "the form has three password fields that declare what they are", async ({ lang, t }) => {
+    await atChangePassword(lang, t);
+    expect(isAt.changePassword(t)).toBe(true);
+    const hints = (label: string) => {
+      const props = screen.getByLabelText(label).props;
+      return { textContentType: props.textContentType, autoComplete: props.autoComplete, secure: props.secureTextEntry };
+    };
+    expect(hints(current(t))).toEqual({ textContentType: "password", autoComplete: "current-password", secure: true });
+    expect(hints(newPassword(t))).toEqual({ textContentType: "newPassword", autoComplete: "new-password", secure: true });
+    expect(hints(confirmPassword(t))).toEqual({ textContentType: "newPassword", autoComplete: "new-password", secure: true });
   });
 
-  forLangs("Q2b", "hardware Back from the new-password step returns to Security", async ({ lang, t }) => {
-    await startApp(lang);
-    await login(t);
-    await openChangePassword(t);
-    await toNewPasswordStep(t);
-    expect(await hardwareBack()).toBe(false); // handled by the app
-    expect(isAt.security(t)).toBe(true);
-    expect(isAt.login(t)).toBe(false);
-  });
-
-  forLangs("Q3", "after Save and Security, Back goes to Settings (the history is restored)", async ({ lang, t }) => {
-    await startApp(lang);
-    await login(t);
-    await openChangePassword(t);
-    await toNewPasswordStep(t);
-    await savePassword(t);
-    expect(isAt.security(t)).toBe(true);
+  forLangs("Q2", "Back (arrow) returns to Security, and so does the hardware Back key", async ({ lang, t }) => {
+    await atChangePassword(lang, t);
     await arrowBack(t);
-    expect(isAt.settings(t)).toBe(true);
-  });
-
-  forLangs("Q4", "PIN: Back from the phone step and from OTP follows the history to Security", async ({ lang, t }) => {
-    await startApp(lang);
-    await login(t);
-    await openChangePassword(t);
-    await authArrowBack(t); // phone step -> Security
     expect(isAt.security(t)).toBe(true);
     await press(changePasswordRow(t));
-    await press(t("Continue", "متابعة")); // OTP
-    expect(hasText(t("Verify your phone", "تحقق من هاتفك"))).toBe(true);
-    await authArrowBack(t); // OTP -> phone step
-    expect(hasText(resetTitle(t))).toBe(true);
-    await authArrowBack(t); // phone step -> Security
+    const exited = await hardwareBack();
+    expect(exited).toBe(false);
     expect(isAt.security(t)).toBe(true);
   });
 
-  forLangs("Q5", "login does not set the name: a name typed on Sign up does not rename the user (DI-26)", async ({ lang, t }) => {
-    await startApp(lang);
-    await press(t("Sign up", "إنشاء حساب"));
-    await typeInto(t("Full name", "الاسم الكامل"), "Lina Haddad");
-    await authArrowBack(t); // back to Login, with the name still typed on Sign up
-    await login(t);
-    expect(isAt.home(t)).toBe(true);
-    expect(hasText("Maya")).toBe(true); // the default name in the greeting
-    expect(hasText("Lina")).toBe(false);
-    await openTab(tabs.settings(t));
-    expect(hasText("Maya Al-Salem")).toBe(true);
-    expect(hasText("Lina Haddad")).toBe(false);
+  forLangs("Q3", "an empty current password, a weak new one or a mismatch is refused and nothing is sent", async ({ lang, t }) => {
+    await atChangePassword(lang, t);
+    await fill(t, ["", "Abcdefgh1234!", "Abcdefgh1234!"]);
+    await press(save(t));
+    expect(hasText(t("Enter your current password.", "أدخل كلمة المرور الحالية."))).toBe(true);
+    await fill(t, ["Test@1234", "short1", "short1"]);
+    await press(save(t));
+    expect(hasText(t("Use 8 to 64 characters with at least one letter and one digit.", "استخدم من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل."))).toBe(true);
+    await fill(t, ["Test@1234", "Abcdefgh1234!", "Abcdefgh1234?"]);
+    await press(save(t));
+    expect(hasText(t("The new passwords do not match.", "كلمتا المرور الجديدتان غير متطابقتين."))).toBe(true);
+    expect(isAt.changePassword(t)).toBe(true);
+    expect(mockApi.calls("POST /me/password")).toHaveLength(0);
+  });
+
+  forLangs("Q4", "a wrong current password shows the server's message and stays on the form", async ({ lang, t }) => {
+    await atChangePassword(lang, t);
+    mockApi.on("POST /me/password", 422, apiError("INVALID_PASSWORD"));
+    await fill(t, ["wrong-one", "Abcdefgh1234!", "Abcdefgh1234!"]);
+    await press(save(t));
+    expect(hasText(t("The password is wrong.", "كلمة المرور غير صحيحة."))).toBe(true);
+    expect(isAt.changePassword(t)).toBe(true);
+  });
+
+  forLangs("Q5", "Save sends both passwords, keeps the session with the new token and returns to Security", async ({ lang, t }) => {
+    await atChangePassword(lang, t);
+    await fill(t, ["Test@1234", "Abcdefgh1234!", "Abcdefgh1234!"]);
+    await press(save(t));
+    expect(mockApi.calls("POST /me/password")[0]?.body).toEqual({ currentPassword: "Test@1234", newPassword: "Abcdefgh1234!" });
+    expect(isAt.security(t)).toBe(true);
+    expect(isAt.login(t)).toBe(false);
+    expect(hasText(t("Password changed. Your other devices were logged out.", "تم تغيير كلمة المرور. تم تسجيل خروج أجهزتك الأخرى."))).toBe(true);
+    // the next request uses the new token
+    await press(t("Log out on all devices", "تسجيل الخروج على جميع الأجهزة"));
+    await press(t("Log out everywhere", "تسجيل الخروج من الجميع"));
+    expect(mockApi.calls("POST /auth/logout-all")[0]?.headers.Authorization).toBe("Bearer new-token");
+    // Back on Security goes to Settings (the history is intact): checked in D11
   });
 
   forLangs("Q6", "after Save, reopening Change password starts again with empty fields", async ({ lang, t }) => {
-    await startApp(lang);
-    await login(t);
-    await openChangePassword(t);
-    await toNewPasswordStep(t);
-    await savePassword(t);
-    expect(isAt.security(t)).toBe(true);
+    await atChangePassword(lang, t);
+    await fill(t, ["Test@1234", "Abcdefgh1234!", "Abcdefgh1234!"]);
+    await press(save(t));
     await press(changePasswordRow(t));
-    expect(hasText(resetTitle(t))).toBe(true); // the phone step again
-    await toNewPasswordStep(t);
+    expect(valueOfLabel(current(t))).toBe("");
     expect(valueOfLabel(newPassword(t))).toBe("");
     expect(valueOfLabel(confirmPassword(t))).toBe("");
   });
 
   forLangs("Q7", "PIN: the Forgot flow from Login still returns to Login, even after a Security visit", async ({ lang, t }) => {
-    await startApp(lang);
-    await login(t);
-    // visit the Security flow and leave it by Back, so no Security return is pending
-    await openChangePassword(t);
-    await authArrowBack(t);
-    expect(isAt.security(t)).toBe(true);
-    // log out, then use Forgot password from Login
-    await arrowBack(t); // Security -> Settings
+    await atChangePassword(lang, t);
+    await arrowBack(t); // Security
+    await arrowBack(t); // Settings
     await press(t("Log out", "تسجيل الخروج"));
     await pressLast(t("Log out", "تسجيل الخروج"));
     expect(isAt.login(t)).toBe(true);
     await press(t("Forgot password?", "هل نسيت كلمة المرور؟"));
     await typeInto(t("Phone number", "رقم الهاتف"), "0790000000");
     await press(t("Continue", "متابعة"));
-    await typeInto(code(t), "12345");
+    await typeInto(t("Verification code", "رمز التحقق"), "12345");
     await press(t("Verify", "تحقق"));
     // Back from the new-password step goes to Login (B5)
     await authArrowBack(t);
     expect(isAt.login(t)).toBe(true);
-    // and Save goes to Login with the notice (A17)
+    // and Save resets the password on the server and goes to Login with its notice (A17)
     await press(t("Forgot password?", "هل نسيت كلمة المرور؟"));
     await press(t("Continue", "متابعة"));
-    await typeInto(code(t), "12345");
+    await typeInto(t("Verification code", "رمز التحقق"), "12345");
     await press(t("Verify", "تحقق"));
-    await savePassword(t);
+    await typeInto(newPassword(t), "Abcdefgh1234!");
+    await typeInto(confirmPassword(t), "Abcdefgh1234!");
+    await press(t("Save new password", "حفظ كلمة المرور"));
     expect(isAt.login(t)).toBe(true);
-    expect(hasText(NOTICE)).toBe(true);
+    expect(hasText(t("Your password was changed. Log in with the new password.", "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."))).toBe(true);
+    expect(mockApi.calls("POST /auth/password/reset")).toHaveLength(1);
   });
 });

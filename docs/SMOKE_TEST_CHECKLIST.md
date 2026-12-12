@@ -5,7 +5,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 - Device / emulator: ______________  OS version: ______  Date: ______
 - Start: `npm start`, open on Android (iOS if available). Run **every section twice**: English, then Arabic (switch language from the login screen or Settings → Language).
 - Result column: `P` pass, `F` fail, `-` not applicable. Put anything unexpected in Notes. "Expected" is what the code does today, including known quirks. A quirk is not a failure at baseline, but record it.
-- Demo rules: any phone of 7+ characters and any password of 6+ characters logs in. Sign up needs a **strong password** (12+ characters with upper and lower case, a number and a symbol, for example `Abcdefgh1234!`), the same rule as the password reset. Any 5 digits pass OTP. Nothing is sent anywhere.
+- **Sign-in is real since integration Phase 1** (docs/INTEGRATION_ROADMAP.md). Run the backend on the test database (`DB_NAME=ecoride_test npm run dev` in `code/backend`; codes appear in its log) and set `EXPO_PUBLIC_API_BASE_URL` (README, Backend). Phones are Jordanian mobiles (`07XXXXXXXX`); a new password is 8-64 characters with a letter and a digit (for example `Passw0rd1`); seed accounts use `Test@1234` (for example `0791000003`). In Jest the backend is the mock route table. The other sections still describe demo screens until their integration phase.
 
 ## A. Authentication
 
@@ -13,23 +13,33 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 |---|---|---|---|---|---|
 | A1 | Launch the app | Login screen on a green background, EcoRide brand, **language toggle visible at the bottom** | | | |
 | A2 | Tap the language toggle on login | Whole screen switches language; text and fields right-aligned in Arabic; toggle label flips | | | |
-| A3 | Login with empty fields | Notice: enter phone and a 6+ character password | | | |
-| A4 | Login with phone `0790000000`, password `abc123` | Home screen; notice "Local demo session opened"; greeting shows "Maya" | | | |
+| A3 | Login with empty fields | Notice: enter your Jordanian mobile number and your password; nothing is sent | | | |
+| A4 | Login with a seed account (`0791000003`, `Test@1234`) | Home of the account's last mode; greeting shows the backend's name; the session is kept | | | |
 | A5 | Log out (section H), return to login | Password field is empty | | | |
-| A6 | Sign up with a 1-character name | Notice: complete all fields | | | |
-| A7 | Sign up with valid name, phone and a strong password (for example `Abcdefgh1234!`) | OTP screen | | | |
+| A6 | Sign up with a 1-character name | Notice: enter your name, a Jordanian mobile and a valid password; nothing is sent | | | |
+| A7 | Sign up with a valid name, a new `07` number and `Passw0rd1` | A code is sent (backend log); OTP screen | | | |
 | A8 | OTP: type letters | Letters ignored; only digits appear | | | |
 | A9 | OTP: Verify with fewer than 5 digits | Notice: enter the 5-digit code | | | |
-| A10 | OTP: wait and watch the timers | "Resend available in Ns" counts down from 60; "Code expires in 5:00" counts down | | | |
-| A11 | OTP: at 0 seconds of resend | "Resend code" button appears; tapping restarts both timers and shows a notice | | | |
+| A10 | OTP: wait and watch the timers | "Resend available in Ns" counts down from the server's wait (60); "Code expires in 5:00" counts down | | | |
+| A11 | OTP: at 0 seconds of resend | "Resend code" appears; tapping asks the server for a new code, restarts both timers and shows "A new code was sent" | | | |
 | A12 | OTP: let expiry reach 0:00, then Verify | Notice that the code expired; no navigation | | | |
-| A13 | OTP: enter 5 digits (signup) and Verify | Home; notice "Registration flow previewed"; entered name appears in greeting | | | |
-| A14 | Forgot password: empty phone, Continue | Notice: enter a valid phone | | | |
-| A15 | Forgot password: valid phone, Continue, OTP 5 digits, Verify | "Set a new password" screen | | | |
-| A16 | New password `short` / mismatched confirm, Save | Notice about required format; stays on screen | | | |
-| A17 | New password `Abcdefgh1234!` twice, Save | Login screen with notice "Password reset previewed" | | | |
+| A13 | OTP: enter the code from the backend log (sign-up) and Verify | Signed in; Home; the entered name appears in the greeting | | | |
+| A13b | Resend while the server says "too soon" | The wait restarts from the server's seconds, with a notice | | | |
+| A14 | Forgot password: empty phone, Continue | Notice: enter a valid Jordanian mobile number | | | |
+| A15 | Forgot password: valid phone, Continue, a 5-digit code, Verify | A code is sent; "Set a new password" screen (the code is checked with the new password) | | | |
+| A16 | New password without a digit, or a mismatched confirmation, Save | Notice about the rule (8-64, a letter and a digit) and matching; stays on screen | | | |
+| A17 | New password `Abcdefgh1234!` twice, Save | Password reset on the server; Login with "Your password was changed" | | | |
 | A18 | After A17, look at the login password field | Empty (not pre-filled with the new password) | | | |
-| A19 | Sign up with a password that is too weak (for example `secret1`) | Notice: complete all fields; the password needs 12+ characters with uppercase and lowercase letters, a number, and a symbol. Stays on Sign up. The password field's placeholder reads "12+ characters" (added in Phase 3-8) | | | |
+| A19 | Sign up with a password without a digit (for example `secretpassword`) | Notice; stays on Sign up. The placeholder reads "8+ characters, a letter and a digit" | | | |
+| A20 | Login with a wrong password | "Wrong phone number or password" with the attempts left before the lock | | | |
+| A21 | Five wrong passwords | Sign-in locked: a code is sent and the OTP screen opens; the code unlocks sign-in and returns to Login | | | |
+| A22 | Login to a suspended or banned account | The reason is shown; stays on Login | | | |
+| A23 | Sign up with a registered phone | "Already registered. Log in instead"; stays on Sign up | | | |
+| A24 | Sign-up OTP with a wrong code | "The code is wrong or has expired"; stays on OTP | | | |
+| A25 | Reset with a wrong code | Back to the OTP step with the message, the code field empty | | | |
+| A26 | Login with `+962 79 000 0000` | Accepted; sent as `+962790000000` | | | |
+| A27 | Login without a connection (backend stopped) | "Cannot reach the EcoRide server"; stays on Login | | | |
+| A28 | Log out | The server is told; the stored session is forgotten (reopening the app shows Login) | | | |
 
 ## B. Back behavior in auth (in-app arrow and Android hardware Back)
 
@@ -63,7 +73,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | C13 | Booking: "Open wallet", then Back | Wallet, then Booking | | | |
 | C14 | Booking: "Back to rides" | Rides tab | | | |
 | C15 | Map tab (passenger) | "Trip map", illustrative canvas, tracking status Unavailable | | | |
-| C16 | Notifications (bell): tap each of 3 items | Booking / Wallet / Messages | | | |
+| C16 | (replaced by the real notifications: see section U below) | | | | |
 | C17 | History | 3 sample entries | | | |
 
 ## D. Wallet, profile, support, security, settings
@@ -74,13 +84,13 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | D2 | Wallet: top-up preview with no amount or evidence | Notice asks for both | | | |
 | D3 | Wallet: amount `10`, tap evidence box, then preview | Notice "CliQ top-up request preview" | | | |
 | D4 | Settings → profile card | Personal information screen | | | |
-| D5 | Profile: edit email, go Back, reopen | **Email text is kept** | | | |
-| D6 | Profile: edit name, go Back | Settings shows the new name | | | |
+| D5 | Profile: type a new name (do not Save), go Back, reopen | **The typed name is kept**, and nothing was sent | | | |
+| D6 | Profile: type a new name, Save, go Back | "Profile updated"; Settings shows the new name (kept by the server) | | | |
 | D7 | Support: description under 8 characters | Notice asks for details | | | |
 | D8 | Support: pick a category, valid text, preview | Notice "Support request previewed" | | | |
-| D9 | Security: toggle two-factor | Switch flips and notice appears | | | |
-| D10 | Security: "Active sessions" | Notice "Session list is unavailable…" | | | |
-| D11 | Security: "Change password": phone → Continue → OTP → Verify → new password → Save | **Stays signed in.** Save returns to **Security** with the notice "Password reset previewed" (changed in Phase 3, was: Login). Back on Security goes to Settings. Role, name and chat are unchanged. Also try Back from the new-password step: it returns to Security | | | DI-01 resolved |
+| D9 | Security: look at the options | Change password, Log out on all devices and Delete account; no two-factor switch and no sessions list | | | |
+| D10 | Security: "Log out on all devices", Cancel, then again and confirm | A confirmation first; confirming ends every session and opens Login with the notice | | | |
+| D11 | Security: Change password: current, new, confirm, Save | The server changes it; **stays signed in** with the new token; back on **Security** with "Password changed"; role, name and chat survive | | | |
 | D12 | Settings → Language row | Language flips; screen stays on Settings | | | |
 | D13 | Settings → Location services | Notice | | | |
 | D14 | Settings rows: Wallet, History, Notifications, Password & security, Help | Each opens the right screen | | | |
@@ -143,7 +153,7 @@ For each screen, open it and press the on-screen back arrow, then the Android Ba
 | H2 | HW Back while the dialog is open | Dialog closes, still on Settings | | | |
 | H3 | Cancel | Dialog closes | | | |
 | H4 | Log out → confirm | Login screen; **language is kept** | | | |
-| H5 | Log in again as before | Role is passenger; chat has only the 2 seeded messages; search, pickup, drop-off, vehicle, email and departure fields are empty; booked-ride and wallet screens show defaults | | | |
+| H5 | Log in again as before | Role is passenger; chat has only the 2 seeded messages; search, pickup, drop-off, vehicle, the profile name draft and departure fields are empty; booked-ride and wallet screens show defaults | | | |
 | H6 | Log out while in driver mode, log in | Passenger home, not driver | | | |
 | H7 | Turn on VoiceOver (iPhone) or TalkBack (Android). Settings → Log out, then swipe through the items | Only the dialog's items can be reached (title, text, Log out, Cancel), **not the Settings rows or the tab bar behind it**. After Cancel everything is reachable again (added in Phase 3-7) | | | |
 
@@ -192,4 +202,30 @@ In Arabic, check each screen and note whether things are mirrored **once** (corr
 
 ## Draft persistence (automated only, section M)
 
-`__tests__/smoke/M_draft_persistence.test.tsx` pins how typed values are kept: they survive leaving a screen and coming back (the email, the ride form, the vehicle make and year, the top-up amount, the support text, the chat draft, pick-up and drop-off, the Sign up name and password), the OTP code and the reset passwords are cleared by design, and logout resets all of them (M11). It runs with the rest of `npm run test:smoke`. Nothing in it needs a device.
+`__tests__/smoke/M_draft_persistence.test.tsx` pins how typed values are kept: they survive leaving a screen and coming back (the name being edited, the ride form, the vehicle make and year, the top-up amount, the support text, the chat draft, pick-up and drop-off, the Sign up name and password), the OTP code and the reset passwords are cleared by design, and logout resets all of them (M11). It runs with the rest of `npm run test:smoke`. Nothing in it needs a device.
+
+## U. Live connection and notifications (integration Phase 2; automated in Jest, and checked on a device)
+
+Needs the backend on the test database (README, Backend). Notifications are caused through the API as the seed admins.
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| U1 | Log in; watch the backend log | The app opens one Socket.io connection with the token; logging out closes it | | | |
+| U2 | Submit a top-up as a user (`POST /wallet/topups`) and reject it as `finance` (`POST /admin/finance/topups/{id}/reject` with `AMOUNT_MISMATCH` and a note) while the app is open on Home | The bell gets an orange dot within a second, without any refresh | | | |
+| U3 | Open Notifications | The rejection is listed in the language in use with its reason as text (not a code), marked "New"; the list says it shows what arrived since the app opened | | | |
+| U4 | Tap the card, then go back to Home | Opens the Wallet; after leaving the list the dot is gone | | | |
+| U5 | With no notification yet, open Notifications | "No notifications yet" | | | |
+| U6 | Revoke the session (`POST /auth/logout-all` with the user's token) | The app returns to Login with "Your session ended" | | | |
+| U7 | Open the app in the morning, afternoon and evening (Jordan time) | "Good morning," / "Good afternoon," / "Good evening," (Arabic: صباح الخير، before noon, مساء الخير، after) | | | |
+| U8 | Send a `MAINTENANCE` broadcast as the super admin | A banner on Home and Driver home until "Dismiss"; the notification stays in the list | | | |
+
+## V. Account (integration Phase 3; automated in Jest, and checked on a device)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| V1 | Settings as an approved driver: Switch role, and back | The backend keeps the mode (it is the same after a restart); a user without an approved driver profile has no role row | | | |
+| V2 | Personal information: Add a photo from the library (the crop screen appears), then Remove | The picture shows in Settings and here (private image, loaded with the token); Remove brings back the initials; a GIF or a file over 5 MB is refused on the phone | | | |
+| V3 | Personal information: change the name and Save | "Profile updated"; Save stays off until the name differs and has 2 to 100 characters | | | |
+| V4 | Change phone number: a new number and the password, then the code sent to the NEW number | The number changes; the session continues; other devices are logged out | | | |
+| V5 | Delete account: password, then the code | The account is removed and Login opens; blocked with a message while there are live bookings or rides, a negative balance or money in the wallet (with a link to the Wallet) | | | |
+| V6 | Password & security: Change password with a wrong current password | "The password is wrong"; nothing changes | | | |

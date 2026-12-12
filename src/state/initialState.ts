@@ -1,3 +1,4 @@
+import { OTP_RESEND_SECONDS } from "../constants";
 import { initialChatMessages, sampleRides } from "../fixtures";
 import type { OtpPurpose, PaymentMethod, ResetStage, ScreenId, VehicleType } from "../types";
 
@@ -30,10 +31,9 @@ export const INITIAL_APP_STATE = {
   confirmPassword: "",
   otp: "",
   otpPurpose: "signup" as OtpPurpose,
+  // The wait before "Resend code", as the backend answered when it sent the code (resendAfterSec).
+  otpResendSeconds: OTP_RESEND_SECONDS,
   resetStage: 0 as ResetStage,
-  // Where the Change-password flow returns to when it ends: the saved stack of screens (the last one is
-  // shown). null for the logged-out Forgot-password flow, which returns to Login.
-  resetReturn: null as ScreenId[] | null,
 
   // passenger flow
   pickup: "",
@@ -53,8 +53,8 @@ export const INITIAL_APP_STATE = {
   supportCategory: "Ride",
   supportDescription: "",
   supportEvidence: false,
-  twoFactorPreview: true,
-  email: "",
+  // The name being edited on Personal information; null while it is not edited (the field then shows the account's name).
+  nameDraft: null as string | null,
 
   // driver flow
   vehicleMake: "",

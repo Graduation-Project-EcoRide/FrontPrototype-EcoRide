@@ -10,7 +10,6 @@
  *   - sampleRides               ride search results
  *   - sampleBookings            the passenger's booked and pending rides
  *   - sampleTransactions        wallet activity
- *   - sampleAlerts              notifications
  *   - sampleHistory             past rides
  *   - sampleRideRequests        passenger requests shown to a driver
  *   - initialChatMessages       conversation seed (also the post-logout reset)
@@ -19,7 +18,6 @@
  * pre-formatted and English-only; localization is outside the current roadmap.
  */
 import type {
-  AlertItem,
   Booking,
   ChatMessage,
   HistoryItem,
@@ -97,12 +95,6 @@ export const sampleTransactions: Transaction[] = [
   { title: "Ride with Sam K.", date: "Today · 10:30 AM", amount: "− 8.50 JOD" },
   { title: "Wallet top-up", date: "Yesterday · 04:15 PM", amount: "+ 20.00 JOD" },
   { title: "Ride with Alex M.", date: "Nov 12 · 08:00 AM", amount: "− 6.00 JOD" },
-];
-
-export const sampleAlerts: AlertItem[] = [
-  { icon: "car-outline", title: "Your ride request is pending", desc: "Alex M. · Today, 08:00 AM", target: "booking" },
-  { icon: "wallet-outline", title: "Wallet activity updated", desc: "Sample top-up · Yesterday", target: "wallet" },
-  { icon: "chatbubble-outline", title: "New message from Sam K.", desc: "I’ll be at the north entrance.", target: "chat" },
 ];
 
 export const sampleHistory: HistoryItem[] = [

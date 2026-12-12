@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { OTP_EXPIRY_SECONDS, OTP_RESEND_SECONDS } from "../constants";
+import { OTP_EXPIRY_SECONDS } from "../constants";
 
 /**
- * The OTP preview timers: seconds until "Resend" is offered, and seconds until the code expires.
- * While `active` is true they count down once a second. They restart from the full values each
- * time `active` turns true (the OTP screen opens), and stop at 0. `restart()` resets both, which
- * is what the "Resend code" button does. Demo only: no code is ever sent.
+ * The OTP screen's countdowns: seconds until "Resend code" is offered, and seconds until the code expires.
+ * While `active` is true they count down once a second. They restart each time `active` turns true (the OTP
+ * screen opens): the resend wait from `resendStart` (the backend's `resendAfterSec` for the code it just sent)
+ * and the expiry from the 5 minutes of NFR03. `restart(seconds)` resets both after a new code was sent.
  */
-export function useOtpTimer(active: boolean) {
-  const [resendSeconds, setResendSeconds] = useState(OTP_RESEND_SECONDS);
+export function useOtpTimer(active: boolean, resendStart: number) {
+  const [resendSeconds, setResendSeconds] = useState(resendStart);
   const [expirySeconds, setExpirySeconds] = useState(OTP_EXPIRY_SECONDS);
 
-  const restart = useCallback(() => {
-    setResendSeconds(OTP_RESEND_SECONDS);
+  const restart = useCallback((resend: number) => {
+    setResendSeconds(resend);
     setExpirySeconds(OTP_EXPIRY_SECONDS);
   }, []);
 
@@ -21,13 +21,13 @@ export function useOtpTimer(active: boolean) {
     // The countdowns must restart each time the OTP screen becomes active (tests P1-P4 pin this), so the
     // reset belongs in this effect and cannot be derived during render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    restart();
+    restart(resendStart);
     const timer = setInterval(() => {
       setResendSeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));
       setExpirySeconds((remaining) => (remaining > 0 ? remaining - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [active, restart]);
+  }, [active, restart, resendStart]);
 
   return { resendSeconds, expirySeconds, restart };
 }

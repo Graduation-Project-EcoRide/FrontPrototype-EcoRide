@@ -11,6 +11,8 @@ import {
 } from "../../components/primitives";
 import { AppIcon, InfoRow, WalletCard } from "../../components/shared";
 import { shared } from "../../components/sharedStyles";
+import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
+import { UnreadDot } from "../../notifications/UnreadDot";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useAppState } from "../../state/AppStateContext";
@@ -29,8 +31,10 @@ export function DriverHomeScreen() {
         </View>
         <Pressable accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={shared.iconButton}>
           <AppIcon name="notifications-outline" color={palette.teal} />
+          <UnreadDot />
         </Pressable>
       </View>
+      <MaintenanceBanner />
       <WalletCard tone="teal">
         <Txt size={12} weight="600" color={palette.onTeal}>{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
         <InfoRow>

@@ -1,86 +1,68 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { Card, Notice, PageScroll, Txt } from "../../components/primitives";
-import { AppIcon, SettingRow } from "../../components/shared";
-import { shared } from "../../components/sharedStyles";
+import { useState } from "react";
+import { View } from "react-native";
+import { errorMessage } from "../../api/errors";
+import { logoutEverywhere } from "../../api/me";
+import { Button, Card, Notice, PageScroll, Txt } from "../../components/primitives";
+import { SettingRow } from "../../components/shared";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
-import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
+import { useEndSession } from "../../state/useEndSession";
 
 export function SecurityScreen() {
-  const { tr, rtl } = useLocale();
-  const { go, history, previewAction } = useNavigation();
-  const { setResetStage, setResetReturn, twoFactorPreview, setTwoFactorPreview } = useAppState();
+  const { tr } = useLocale();
+  const { go, showNotice } = useNavigation();
+  const endSession = useEndSession();
+  const [confirmingAll, setConfirmingAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const logoutAll = async () => {
+    setBusy(true);
+    try {
+      await logoutEverywhere();
+      endSession();
+      showNotice(tr("You were logged out on all devices.", "تم تسجيل خروجك على جميع الأجهزة."));
+    } catch (error) {
+      setBusy(false);
+      showNotice(errorMessage(error, tr));
+    }
+  };
+
   return (
     <PageScroll>
       <Card>
         <SettingRow
           icon="lock-closed-outline"
           title={tr("Change password", "تغيير كلمة المرور")}
-          detail={tr("Use the password reset flow", "استخدم خطوات إعادة تعيين كلمة المرور")}
-          onPress={() => {
-            setResetStage(0);
-            // Remember where to return to: Save and Back end the flow on this screen, signed in.
-            setResetReturn([...history, "security"]);
-            go("forgot");
-          }}
+          detail={tr("Use your current password", "باستخدام كلمة المرور الحالية")}
+          onPress={() => go("changePassword")}
         />
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: twoFactorPreview }}
-          onPress={() => {
-            setTwoFactorPreview((current) => !current);
-            previewAction("Two-factor preference previewed; server setting unchanged");
-          }}
-          style={[styles.securityToggle, rtl && { flexDirection: "row-reverse" }]}
-        >
-          <View style={shared.settingIcon}><AppIcon name="shield-checkmark-outline" color={palette.green} /></View>
-          <View style={{ flex: 1 }}>
-            <Txt size={14} weight="700">{tr("Two-factor authentication", "المصادقة الثنائية")}</Txt>
-            <Txt size={12} color={palette.muted}>{tr("Preference preview only", "معاينة للتفضيل فقط")}</Txt>
-          </View>
-          <View style={[styles.switchTrack, twoFactorPreview && styles.switchTrackOn]}>
-            <View style={[styles.switchKnob, twoFactorPreview && styles.switchKnobOn]} />
-          </View>
-        </Pressable>
         <SettingRow
           icon="phone-portrait-outline"
-          title={tr("Active sessions", "الجلسات النشطة")}
-          detail={tr("Session details unavailable", "تفاصيل الجلسات غير متاحة")}
-          onPress={() => previewAction("Session list is unavailable without authentication API")}
+          title={tr("Log out on all devices", "تسجيل الخروج على جميع الأجهزة")}
+          detail={tr("End every session of this account", "إنهاء كل جلسات هذا الحساب")}
+          onPress={() => setConfirmingAll(true)}
+        />
+        <SettingRow
+          icon="trash-outline"
+          title={tr("Delete account", "حذف الحساب")}
+          detail={tr("Remove your account and personal data", "إزالة حسابك وبياناتك الشخصية")}
+          onPress={() => go("deleteAccount")}
         />
       </Card>
-      <Notice>{tr("Never share your password or verification code. Session status and security changes must be confirmed by the authentication service.", "لا تشارك كلمة المرور أو رمز التحقق. يجب تأكيد حالة الجلسة وتغييرات الأمان من خدمة المصادقة.")}</Notice>
+      {confirmingAll ? (
+        <Card>
+          <Txt size={15} weight="800" color={palette.teal}>{tr("Log out on all devices?", "تسجيل الخروج على جميع الأجهزة؟")}</Txt>
+          <Txt size={13} color={palette.muted}>
+            {tr("Every device signed in to this account, including this one, will need to log in again.", "ستحتاج كل الأجهزة المسجّلة في هذا الحساب، ومنها هذا الجهاز، إلى تسجيل الدخول من جديد.")}
+          </Txt>
+          <View style={{ gap: 10 }}>
+            <Button title={tr("Log out everywhere", "تسجيل الخروج من الجميع")} onPress={logoutAll} disabled={busy} />
+            <Button title={tr("Cancel", "إلغاء")} secondary onPress={() => setConfirmingAll(false)} disabled={busy} />
+          </View>
+        </Card>
+      ) : null}
+      <Notice>{tr("Never share your password or verification code with anyone, including EcoRide staff.", "لا تشارك كلمة المرور أو رمز التحقق مع أي شخص، بمن فيهم موظفو EcoRide.")}</Notice>
     </PageScroll>
   );
 }
-
-const styles = StyleSheet.create({
-  securityToggle: {
-    minHeight: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  switchTrack: {
-    width: 48,
-    height: 27,
-    borderRadius: 14,
-    backgroundColor: palette.trackOff,
-    padding: 3,
-    justifyContent: "center",
-  },
-  switchTrackOn: {
-    backgroundColor: palette.trackOn,
-  },
-  switchKnob: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    backgroundColor: palette.white,
-  },
-  switchKnobOn: {
-    alignSelf: "flex-end",
-    backgroundColor: palette.green,
-  },
-});

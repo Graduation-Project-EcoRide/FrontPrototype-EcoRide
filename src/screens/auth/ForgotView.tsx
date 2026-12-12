@@ -1,21 +1,85 @@
+import { useState } from "react";
 import { View } from "react-native";
 import { Button, Field, Notice } from "../../components/primitives";
-import { demoOnly } from "../../services/ecoRideApi";
+import { forgotPassword, resetPassword } from "../../api/auth";
+import { ApiError } from "../../api/client";
+import { errorMessage } from "../../api/errors";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { validatePhone, validateResetPassword } from "../../validation";
+import { normalizeJordanMobile, validatePhone, validateResetPassword } from "../../validation";
 import { authStyles } from "./authStyles";
+import { isResendTooSoon, PHONE_PLACEHOLDER, retryAfter } from "./authShared";
 
 export function ForgotView() {
   const { tr } = useLocale();
-  const { go, replaceWith, restoreStack, showNotice } = useNavigation();
+  const { go, replaceWith, showNotice } = useNavigation();
   const { phone, setPhone } = useSession();
   const {
-    setOtp, setOtpPurpose, resetStage, setResetStage, newPassword, setNewPassword,
-    confirmPassword, setConfirmPassword, resetReturn, setResetReturn,
+    otp, setOtp, setOtpPurpose, setOtpResendSeconds, resetStage, setResetStage, newPassword, setNewPassword,
+    confirmPassword, setConfirmPassword,
   } = useAppState();
+  const [busy, setBusy] = useState(false);
+
+  const toOtp = (resendSeconds: number, message = "") => {
+    setOtpPurpose("forgot");
+    setOtp("");
+    setOtpResendSeconds(resendSeconds);
+    go("otp", message);
+  };
+
+  const sendCode = async () => {
+    const mobile = normalizeJordanMobile(phone);
+    if (!mobile || !validatePhone(phone).ok) {
+      showNotice(tr("Enter a valid Jordanian mobile number.", "أدخل رقم هاتف أردني صحيحاً."));
+      return;
+    }
+    setBusy(true);
+    try {
+      toOtp(await forgotPassword(mobile));
+    } catch (error) {
+      if (isResendTooSoon(error)) toOtp(retryAfter(error), errorMessage(error, tr));
+      else showNotice(errorMessage(error, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = async () => {
+    if (!validateResetPassword({ newPassword, confirmPassword }).ok) {
+      showNotice(
+        tr(
+          "Use 8 to 64 characters with at least one letter and one digit, and make both fields match.",
+          "استخدم من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل، وتأكد من تطابق الحقلين.",
+        ),
+      );
+      return;
+    }
+    const clear = () => {
+      setResetStage(0);
+      setNewPassword("");
+      setConfirmPassword("");
+    };
+    setBusy(true);
+    try {
+      await resetPassword(normalizeJordanMobile(phone) ?? phone, otp, newPassword);
+      clear();
+      setOtp("");
+      replaceWith("login", tr("Your password was changed. Log in with the new password.", "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."));
+    } catch (error) {
+      if (error instanceof ApiError && (error.code === "OTP_INVALID_OR_EXPIRED" || error.code === "OTP_TOO_MANY_ATTEMPTS")) {
+        // Back to the code step: the phone step stays behind it, so Back still works as before.
+        setResetStage(0);
+        setOtp("");
+        go("otp", errorMessage(error, tr));
+      } else {
+        showNotice(errorMessage(error, tr));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <View style={authStyles.authForm}>
@@ -23,29 +87,18 @@ export function ForgotView() {
         <>
           <Field
             label={tr("Phone number", "رقم الهاتف")}
-            placeholder="+962 00 000 0000"
+            placeholder={PHONE_PLACEHOLDER}
             keyboardType="phone-pad"
             value={phone}
             onChangeText={setPhone}
           />
-          <Button
-            title={tr("Continue", "متابعة")}
-            onPress={() => {
-              if (!validatePhone(phone).ok) {
-                showNotice(tr("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً."));
-                return;
-              }
-              setOtpPurpose("forgot");
-              setOtp("");
-              go("otp");
-            }}
-          />
+          <Button title={tr("Continue", "متابعة")} onPress={sendCode} disabled={busy} />
         </>
       ) : (
         <>
           <Field
             label={tr("New password", "كلمة المرور الجديدة")}
-            placeholder={tr("12+ characters", "12 حرفاً على الأقل")}
+            placeholder={tr("8+ characters, a letter and a digit", "8 أحرف على الأقل، حرف ورقم")}
             secureTextEntry
             textContentType="newPassword"
             autoComplete="new-password"
@@ -61,30 +114,10 @@ export function ForgotView() {
             value={confirmPassword}
             onChangeText={setConfirmPassword}
           />
-          <Notice>{tr("Use 12+ characters with uppercase and lowercase letters, a number, and a symbol.", "استخدم 12 حرفاً على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.")}</Notice>
-          <Button
-            title={tr("Save new password", "حفظ كلمة المرور")}
-            onPress={() => {
-              if (!validateResetPassword({ newPassword, confirmPassword }).ok) {
-                showNotice(tr("Use the required password format and make both fields match.", "استخدم تنسيق كلمة المرور المطلوب وتأكد من تطابق الحقلين."));
-                return;
-              }
-              setResetStage(0);
-              setNewPassword("");
-              setConfirmPassword("");
-              const notice = demoOnly("Password reset previewed; no account was changed");
-              if (resetReturn) {
-                // Opened from Security: stay signed in and go back there, with the history restored.
-                setResetReturn(null);
-                restoreStack(resetReturn, notice);
-              } else {
-                replaceWith("login", notice);
-              }
-            }}
-          />
+          <Notice>{tr("Use 8 to 64 characters with at least one letter and one digit.", "استخدم من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل.")}</Notice>
+          <Button title={tr("Save new password", "حفظ كلمة المرور")} onPress={save} disabled={busy} />
         </>
       )}
-      <Notice>{tr("Password recovery is not connected to an authentication provider.", "استعادة كلمة المرور غير مرتبطة بمزوّد مصادقة.")}</Notice>
     </View>
   );
 }

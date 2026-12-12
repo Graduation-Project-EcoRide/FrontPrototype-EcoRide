@@ -20,9 +20,9 @@ import { SignupView } from "./SignupView";
 export function AuthScreen() {
   const { tr, rtl } = useLocale();
   const { screen, back, notice } = useNavigation();
-  const { resetStage } = useAppState();
+  const { resetStage, otpResendSeconds } = useAppState();
   const toggleLanguage = useToggleLanguage();
-  const otpTimer = useOtpTimer(screen === "otp");
+  const otpTimer = useOtpTimer(screen === "otp", otpResendSeconds);
 
   return (
     <ScrollView
@@ -56,12 +56,12 @@ export function AuthScreen() {
           </Txt>
           <Txt size={14} color={palette.muted}>
             {screen === "otp"
-              ? tr("Enter the 5-digit code to continue.", "أدخل الرمز المكوّن من 5 أرقام للمتابعة.")
+              ? tr("Enter the 5-digit code we sent to your phone.", "أدخل الرمز المكوّن من 5 أرقام الذي أرسلناه إلى هاتفك.")
               : screen === "signup"
-                ? tr("Your account details stay on this device in demo mode.", "تبقى بياناتك على هذا الجهاز في الوضع التجريبي.")
+                ? tr("We will send a 5-digit code to your phone to verify it.", "سنرسل رمزاً من 5 أرقام إلى هاتفك للتحقق منه.")
                 : screen === "forgot" && resetStage === 2
-                  ? tr("This preview does not change a real account.", "هذه المعاينة لا تغيّر حساباً حقيقياً.")
-                  : tr("Use the existing authentication service when it is connected.", "استخدم خدمة المصادقة الحالية عند ربطها.")}
+                  ? tr("Choose a new password for your account.", "اختر كلمة مرور جديدة لحسابك.")
+                  : tr("Enter your phone number. If it has an account, we will send it a code.", "أدخل رقم هاتفك. إذا كان له حساب، سنرسل إليه رمزاً.")}
           </Txt>
         </View>
       )}

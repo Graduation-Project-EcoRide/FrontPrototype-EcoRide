@@ -18,7 +18,7 @@ type AppStateContextValue = AppState &
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 /**
- * The parts of the app state that rarely change (the logout dialog, where Change password returns to, and
+ * The parts of the app state that rarely change (the logout dialog and
  * the resets). The shell and navigation read only this, so typing in a field does not re-render them
  * (docs/PERFORMANCE.md). The setters are state setters or stable callbacks: their identity never changes.
  */
@@ -26,8 +26,6 @@ type AppControl = Pick<
   AppStateContextValue,
   | "showLogoutConfirm"
   | "setShowLogoutConfirm"
-  | "resetReturn"
-  | "setResetReturn"
   | "setResetStage"
   | "setNewPassword"
   | "setConfirmPassword"
@@ -50,8 +48,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [confirmPassword, setConfirmPassword] = useState(INITIAL.confirmPassword);
   const [otp, setOtp] = useState(INITIAL.otp);
   const [otpPurpose, setOtpPurpose] = useState(INITIAL.otpPurpose);
+  const [otpResendSeconds, setOtpResendSeconds] = useState(INITIAL.otpResendSeconds);
   const [resetStage, setResetStage] = useState(INITIAL.resetStage);
-  const [resetReturn, setResetReturn] = useState(INITIAL.resetReturn);
   const [pickup, setPickup] = useState(INITIAL.pickup);
   const [dropoff, setDropoff] = useState(INITIAL.dropoff);
   const [searchDone, setSearchDone] = useState(INITIAL.searchDone);
@@ -65,8 +63,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [supportCategory, setSupportCategory] = useState(INITIAL.supportCategory);
   const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
   const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
-  const [twoFactorPreview, setTwoFactorPreview] = useState(INITIAL.twoFactorPreview);
-  const [email, setEmail] = useState(INITIAL.email);
+  const [nameDraft, setNameDraft] = useState(INITIAL.nameDraft);
   const [vehicleMake, setVehicleMake] = useState(INITIAL.vehicleMake);
   const [vehicleYear, setVehicleYear] = useState(INITIAL.vehicleYear);
   const [vehicleType, setVehicleType] = useState(INITIAL.vehicleType);
@@ -90,8 +87,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       confirmPassword: setConfirmPassword,
       otp: setOtp,
       otpPurpose: setOtpPurpose,
+      otpResendSeconds: setOtpResendSeconds,
       resetStage: setResetStage,
-      resetReturn: setResetReturn,
       pickup: setPickup,
       dropoff: setDropoff,
       searchDone: setSearchDone,
@@ -105,8 +102,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportCategory: setSupportCategory,
       supportDescription: setSupportDescription,
       supportEvidence: setSupportEvidence,
-      twoFactorPreview: setTwoFactorPreview,
-      email: setEmail,
+      nameDraft: setNameDraft,
       vehicleMake: setVehicleMake,
       vehicleYear: setVehicleYear,
       vehicleType: setVehicleType,
@@ -135,8 +131,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       confirmPassword, setConfirmPassword,
       otp, setOtp,
       otpPurpose, setOtpPurpose,
+      otpResendSeconds, setOtpResendSeconds,
       resetStage, setResetStage,
-      resetReturn, setResetReturn,
       pickup, setPickup,
       dropoff, setDropoff,
       searchDone, setSearchDone,
@@ -150,8 +146,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportCategory, setSupportCategory,
       supportDescription, setSupportDescription,
       supportEvidence, setSupportEvidence,
-      twoFactorPreview, setTwoFactorPreview,
-      email, setEmail,
+      nameDraft, setNameDraft,
       vehicleMake, setVehicleMake,
       vehicleYear, setVehicleYear,
       vehicleType, setVehicleType,
@@ -172,8 +167,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       confirmPassword,
       otp,
       otpPurpose,
+      otpResendSeconds,
       resetStage,
-      resetReturn,
       pickup,
       dropoff,
       searchDone,
@@ -187,8 +182,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportCategory,
       supportDescription,
       supportEvidence,
-      twoFactorPreview,
-      email,
+      nameDraft,
       vehicleMake,
       vehicleYear,
       vehicleType,
@@ -204,8 +198,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   );
 
   const control = useMemo<AppControl>(
-    () => ({ showLogoutConfirm, setShowLogoutConfirm, resetReturn, setResetReturn, setResetStage, setNewPassword, setConfirmPassword, resetAppState }),
-    [showLogoutConfirm, resetReturn, resetAppState],
+    () => ({ showLogoutConfirm, setShowLogoutConfirm, setResetStage, setNewPassword, setConfirmPassword, resetAppState }),
+    [showLogoutConfirm, resetAppState],
   );
 
   return (

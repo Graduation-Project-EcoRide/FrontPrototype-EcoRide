@@ -11,6 +11,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react-native";
 import fs from "fs";
 import path from "path";
 import { afterAll, describe, expect, it, jest } from "@jest/globals";
+import * as SecureStore from "expo-secure-store";
 import {
   advance,
   arrowBack,
@@ -103,6 +104,12 @@ async function record(action: () => Promise<void>): Promise<Summary> {
 
 // ---- how to reach things (UI only, same steps as the parity test) ------------------------------------------
 const en = makeTr("en");
+// Unmount and forget the stored session, so the next app start opens Login (a login during a run keeps a session).
+const freshDevice = async () => {
+  await cleanup();
+  await SecureStore.deleteItemAsync("ecoride.userToken");
+};
+
 const atHome = async (t: Tr) => {
   await startApp("en");
   await login(t);
@@ -153,7 +160,7 @@ const MOUNTS: Mount[] = [
   { name: "otp", pre: async (t) => { await toSignup(t); await typeInto(t("Full name", "الاسم الكامل"), "Lina Haddad"); await typeInto(t("Phone number", "رقم الهاتف"), "0791112222"); await typeInto(t("Password", "كلمة المرور"), SIGNUP_PASSWORD); }, last: async (t) => press(t("Continue", "متابعة")) },
   { name: "forgot (phone)", pre: async () => startApp("en"), last: async (t) => press(t("Forgot password?", "هل نسيت كلمة المرور؟")) },
   { name: "forgot (new password)", pre: async (t) => { await startApp("en"); await press(t("Forgot password?", "هل نسيت كلمة المرور؟")); await typeInto(t("Phone number", "رقم الهاتف"), "0790000000"); await press(t("Continue", "متابعة")); await typeInto(t("Verification code", "رمز التحقق"), "12345"); }, last: async (t) => press(t("Verify", "تحقق")) },
-  { name: "home", pre: async () => { await startApp("en"); await typeIntoPlaceholder("+962 00 000 0000", "0790000000"); await typeIntoPlaceholder("••••••••", "abc123"); }, last: async (t) => press(t("Login", "تسجيل الدخول")) },
+  { name: "home", pre: async () => { await startApp("en"); await typeIntoPlaceholder("07X XXX XXXX", "0790000000"); await typeIntoPlaceholder("••••••••", "abc123"); }, last: async (t) => press(t("Login", "تسجيل الدخول")) },
   { name: "rides", pre: atHome, last: async (t) => openTab(tabs.rides(t)) },
   { name: "rides (searched)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown"); await typeInto(t("Drop-off location", "الوجهة"), "Airport"); }, last: async (t) => press(t("Search rides", "ابحث عن رحلات")) },
   { name: "ride detail", pre: searched, last: async (t) => press(t("View ride", "عرض الرحلة")) },
@@ -178,7 +185,7 @@ const MOUNTS: Mount[] = [
 type Field = { name: string; domain: string; pre: (t: Tr) => Promise<void>; type: (t: Tr, value: string) => Promise<void>; text?: string };
 const byLabel = (en_: string, ar: string) => async (t: Tr, v: string) => typeInto(t(en_, ar), v);
 const FIELDS: Field[] = [
-  { name: "phone (session)", domain: "session", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("+962 00 000 0000", v) },
+  { name: "phone (session)", domain: "session", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("07X XXX XXXX", v) },
   { name: "fullName", domain: "auth", pre: toSignup, type: byLabel("Full name", "الاسم الكامل") },
   { name: "password", domain: "auth", pre: toSignup, type: byLabel("Password", "كلمة المرور") },
   { name: "otp", domain: "auth", pre: toOtp, type: byLabel("Verification code", "رمز التحقق"), text: "12345" },
@@ -187,7 +194,7 @@ const FIELDS: Field[] = [
   { name: "pickup", domain: "ride", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: byLabel("Pick-up location", "موقع الانطلاق") },
   { name: "dropoff", domain: "ride", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: byLabel("Drop-off location", "الوجهة") },
   { name: "chatDraft", domain: "chat", pre: async (t) => { await atHome(t); await press(t("Message driver", "مراسلة السائق")); }, type: byLabel("Message", "الرسالة") },
-  { name: "email", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: byLabel("Email (optional)", "البريد الإلكتروني (اختياري)") },
+  { name: "nameDraft", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: byLabel("Full name", "الاسم الكامل") },
   { name: "topUpAmount", domain: "wallet/support", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: byLabel("Amount (JOD)", "المبلغ (دينار)") },
   { name: "supportDescription", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press(rows.help(t)); }, type: byLabel("Describe the issue", "صف المشكلة") },
   { name: "vehicleMake", domain: "driver", pre: async (t) => { await atSettings(t); await press(rows.applyToDrive(t)); }, type: byLabel("Vehicle make and model", "الشركة والطراز") },
@@ -213,7 +220,7 @@ describe("Phase 4 measurements", () => {
         runs.push(await record(() => m.last(en)));
         // fresh app for the next run (RNTL cleans up between tests, so unmount explicitly)
         
-        await cleanup();
+        await freshDevice();
       }
       const msRuns = runs.map((r) => r.ms);
       const mid = runs[1];
@@ -239,7 +246,7 @@ describe("Phase 4 measurements", () => {
             lastByName = sum.byName;
           }
         }
-        await cleanup();
+        await freshDevice();
       }
       // pooled over all steady keystrokes of all runs: less noisy than a median of per-keystroke shares
       const allSelf = steady.reduce((a, x) => a + x.selfAll, 0);
@@ -261,16 +268,16 @@ describe("Phase 4 measurements", () => {
     
     await viewRide(en);
     otherResults["back (ride detail -> rides)"] = await record(() => arrowBack(en));
-    await cleanup();
+    await freshDevice();
     await atHome(en);
     otherResults["tab switch (Home -> Rides)"] = await record(() => openTab(tabs.rides(en)));
     otherResults["tab switch (Rides -> Settings)"] = await record(() => openTab(tabs.settings(en)));
     otherResults["language toggle (Settings, en -> ar)"] = await record(() => press(rows.language(en)));
-    await cleanup();
+    await freshDevice();
     await atSettings(en);
     await press(en("Log out", "تسجيل الخروج"));
     otherResults["logout (confirm)"] = await record(() => pressLast(en("Log out", "تسجيل الخروج")));
-    await cleanup();
+    await freshDevice();
     expect(Object.keys(otherResults).length).toBeGreaterThan(3);
   });
 
