@@ -7,15 +7,15 @@
   "chat|en": "dc474db7f4adf6f5",
   "driver-apply|ar": "ef7bad781bf246c2",
   "driver-apply|en": "020c735b9c931d90",
-  "driver-home|ar": "4e8305d850a2d82e",
-  "driver-home|en": "74cf3d4e2f5b2472",
+  "driver-home|ar": "a180584fa6dc1fc6",
+  "driver-home|en": "9658b44f0712e632",
   "forgot-phone|ar": "ec427be0711f73d3",
   "forgot-phone|en": "164eed8accb7c5aa",
   "forgot-reset|ar": "5a7b26a9e22f7328",
   "forgot-reset|en": "2a9380de9b4736eb",
   "history|ar": "e43b1a7063797e8a",
   "history|en": "80c0869050b5bba5",
-  "home|ar": "cfc24cc1a6cc81f4",
+  "home|ar": "be1362bc33a6b5aa",
   "home|en": "1be500260672b3c6",
   "login|ar": "0e1d6323e07f190a",
   "login|en": "d6ee41d76e9d449b",
@@ -47,6 +47,6 @@
   "signup|en": "f523493e9434eb65",
   "support|ar": "96f499bb88f8ab3d",
   "support|en": "546cdb95c3b9294a",
-  "wallet|ar": "a0ad7b40759637a3",
-  "wallet|en": "1d0d479151648e60"
+  "wallet|ar": "71739ad4f60ebc2a",
+  "wallet|en": "2b990a3b99c7afe1"
 }

@@ -3,7 +3,7 @@
 | 1     | Foundation and sign-in             | approved    | 2026-12-12    | smoke 471/471, perf 17/17, live 6/6, typecheck, lint, export | Live cleanup works since the MySQL root password in `.env` was fixed (2026-12-12) |
 # EcoRide: frontend-to-backend integration roadmap
 
-**Status (2026-12-12): Phases 1-3 approved and committed. Phase 4 in progress (see Part F).**
+**Status (2026-12-12): Phases 1-4 approved and committed. Phase 5 in progress (see Part F). One open check: pull to refresh on the Wallet (below).**
 
 - **Written for:** the AI agent that does the integration (one phase at a time), and the project team.
 - **Goal:** replace the demo (sample data, "preview only" actions) with the real backend in `code/backend`, so every screen does what the backend really does and what `documentation/EcoRide x4.docx` (X4) requires.
@@ -153,7 +153,7 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 1     | Foundation and sign-in             | approved    | 2026-12-12    | smoke 471/471, perf 17/17, live 6/6, typecheck, lint, export | Approved with the next-phase instruction. Live-test cleanup needs the MySQL root password (open, see Phase 2 notes) |
 | 2     | Live connection and notifications  | done, waiting for approval | | smoke 503/503 (13 todo), perf 17/17, live 4/4, typecheck, lint, export | Live-test cleanup blocked: MySQL root login refused with the password given in chat and with the one in `.env` (owner) |
 | 3     | Profile and account                | done, waiting for approval | | smoke 550/550 (13 todo), perf 16/16, live 21/21, typecheck, lint, export | Found on the device: Expo's fetch and Image needed two packages not in the plan (see Part D) |
-| 4     | Wallet                             | not started |               |        |                                                       |
+| 4     | Wallet                             | approved    | 2026-12-12    | smoke 626/626 (13 todo), perf 16/16, live 29/29, typecheck, lint, export | Approved with the golden changes (wallet, driver-home, home in Arabic). Open check: pull to refresh |
 | 5     | Driver application                 | not started |               |        |                                                       |
 | 6     | Maps and offering rides            | not started |               |        |                                                       |
 | 7     | Booking: search, request, accept   | not started |               |        |                                                       |
@@ -186,6 +186,15 @@ Next: Phase N+1, waiting for approval
 - **Phase 2 (2026-12-12):** the Socket.io connection (`src/realtime/`), the notification texts generated from the backend (`src/notifications/`), the real Notifications screen, the unread dot and the maintenance banner on the home screens, the Jordan-time greeting (DI-13), rejection reasons shown as text, the Settings row text. Necessary: all of it. Optional, done because trivial: the "New" marker stays while the list is open and everything counts as read when the user leaves it. Optional, proposed: show the time of each notification (needs Phase 4's date formatting).
 - **Phase 3 (2026-12-12):** the account in `src/api/me.ts`, `UserPhoto`, a real Personal information screen (photo, name, phone change, ratings), Password and security (change password, log out everywhere, delete account), the role switch through the backend, and three new screens (`changePassword`, `changePhone`, `deleteAccount`). Necessary: all of it, and two packages the device showed were needed (`expo-file-system`, `expo-image`). Optional, proposed: take the photo with the camera, not only from the library; copy for the e-mail field (none, it is removed).
 - **Review after Phase 3 (2026-12-12, Opus):** fixed a race that could sign the user out right after a password or phone change (the server closes this device's socket and revokes the old token before answering; the socket reconnected with the old token and the refusal ended the session; a stale `back()` then left the screen signed in over an empty session). Now `withTokenRotation` and a "replaced socket stays closed" guard; smoke U2c and a live test reproduce it (U2c fails without the fix). Also: logout no longer shows "Your session ended" when the token was already revoked (A28b); uploads get 60 s instead of 15 s; a stored session refused at startup still says "Your session ended". Necessary: all of it.
+- **Phase 4 (2026-12-12):** the wallet in src/api/wallet.ts and src/wallet/, formatting and reason texts shared (format.ts, reasons.ts), DateTimeField and pickImage, a real Wallet screen (balances, CliQ top-up, withdrawal, ledger) and real balances on both homes. Necessary: all of it. Optional, proposed: show a top-up proof back to the user; a transfer time that defaults to now.
+
+---
+
+**Open checks (built, not yet verified; each is closed in the phase named, and recorded in DEFERRED_ISSUES):**
+
+| What | Why it is open | Verified in |
+| ---- | -------------- | ----------- |
+| Pull to refresh on the Wallet (`PageScroll` `onRefresh`, Phase 4) | The Jest tests cannot pull a scroll view down, and the device check of Phase 4 did not do it. The reload that a money notification triggers is tested. | Phase 5 device check (a swipe down on the open Wallet while a top-up is approved through the API) |
 
 ---
 
@@ -320,31 +329,17 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 
 **Needs.** Phase 2 (Phase 3 for the image picker).
 
-**Steps**
+**Steps (as built)**
 
-1. **`src/api/wallet.ts`:** `GET /wallet`, `GET /wallet/transactions` (paged), `POST /wallet/topups` (multipart), `POST /wallet/withdrawals`. **`src/api/format.ts`** (moved here from Phase 1): money strings (`"12.50"` → `12.50 JOD` / `12.50 دينار`), Jordan-time dates and times.
-2. **Wallet cards** (Wallet, Home, Driver home): `available` in large type, with `balance`, `held` and `withdrawable` as details. A negative balance is shown in the danger colour with "Top up to settle".
-3. **Top-up:**
-   - the amount: 1.00–500.00;
-   - the CliQ reference: letters, digits and `-`, up to 50;
-   - the transfer date and time: a picker, not in the future;
-   - the proof: JPEG or PNG, sent as a `File` from `expo-file-system` (`new File(uri)` appended to the form, as `uploadPhoto` in `src/api/me.ts` does).
+1. **`src/api/wallet.ts`:** `GET /wallet`, `GET /wallet/transactions` (20 rows a page), `POST /wallet/topups` (multipart, the proof as a `File`), `POST /wallet/withdrawals`. **`src/api/format.ts`** (moved here from Phase 1): money as `12.50 JOD` / `12.50 دينار`, a signed ledger amount with a real minus sign, Jordan date and time. **`src/api/reasons.ts`:** the rejection reason codes as text, moved out of the notifications so the ledger shares them. `amountToCents` reads an amount as text (no float arithmetic).
+2. **Wallet card** (Wallet, Home, Driver home): the available balance in large type; on the Wallet also balance, on hold and "you can withdraw". A dash while loading or when the server cannot be reached (never a sample number); a negative balance explains that a top-up settles it, with the drivers owed paid first. Home and Driver home use `useWallet()`.
+3. **Top-up** (own card, drafts kept in the app state, cleared after sending and at logout): the amount (1.00 to 500.00), the CliQ reference (letters, digits and "-", up to 50), the transfer time (`DateTimeField`: the system date dialog, then the time dialog on Android, the compact picker on iOS; future days are not selectable) and the proof screenshot (`pickImage`, JPEG or PNG up to 5 MB, no crop). Result: "Top-up request sent. It is waiting for review." `CLIQ_REFERENCE_USED`, `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE` and `TRANSFER_TIME_IN_FUTURE` each have their own message and keep the form.
+4. **Withdrawal** (opens from "Request withdrawal"): the amount, the full legal name (four names) and the CliQ alias. The 1.00 JOD rule and F52 (the whole balance may be withdrawn) are written on the form and explained when `MIN_BALANCE_MUST_REMAIN` comes back; `AMOUNT_EXCEEDS_WITHDRAWABLE` and `NEGATIVE_BALANCE` too. A driver left under the minimum gets the `BELOW_DRIVER_MINIMUM` warning with the amount of the minimum.
+5. **Activity:** the ledger with a title by type and direction, the signed amount, the Jordan date and the reference; "Waiting for review" and "Rejected" with the reason as text; Load more; "No activity yet". The wallet and the ledger reload when a money notification arrives (`TOPUP_*`, `WITHDRAWAL_*`, `DEBT_RECOVERED`, `FARE_*`, and the cancellation and dispute types that move money) and on pull to refresh (`PageScroll` got `onRefresh`).
 
-   Result: "Waiting for review". `CLIQ_REFERENCE_USED` gets its own message.
+**Screens checked.** Wallet, and the wallet cards of Home and Driver home. Removed the sample balances (12.50, 124.50), the sample transactions and the "Preview" texts; the K9 amount boundaries moved to section W. Deviation from the roadmap: the new fields are drafts in the app state (so a half-filled form survives leaving the screen, like the other forms).
 
-4. **Withdrawal:** the amount, the full legal name (four names) and the CliQ alias. `MIN_BALANCE_MUST_REMAIN` explains the 1.00 JOD rule, and that withdrawing everything is allowed (F52). A driver sees the `BELOW_DRIVER_MINIMUM` warning.
-5. **Activity:** the ledger, paged. Each row has a translated type, its status (with the rejection reason), the signed amount and the date. The screen reloads on `TOPUP_*` and `WITHDRAWAL_*` notifications and on pull-to-refresh.
-
-**Screens checked.** Wallet and the wallet cards. Remove the sample balances, the sample transactions and the "Preview" texts. Align the amount limits (K top-up tests).
-
-**Tests.**
-
-- Live:
-  - a top-up with a PNG → pending → `finance` approves → balance up, and `TOPUP_APPROVED` on the socket;
-  - the same reference again → `CLIQ_REFERENCE_USED`;
-  - a withdrawal leaving 0.50 → refused;
-  - withdrawing the whole balance → accepted.
-- Device: a top-up with a picked image, approved through the admin API; the balance updates live.
+**Tests.** Smoke: section W (76 tests) and rewritten D1 to D3; `mockDatePicker` is the fake of the native date dialogs. Live (`live/wallet.test.ts`, 7 tests): an empty wallet; a top-up pending, then approved by Finance with `TOPUP_APPROVED` on the socket and the balance up; the same reference refused while pending or approved and allowed again after a rejection; a future time and a non-image refused; a withdrawal leaving under 1.00 refused and the whole balance held (F52); the four-name rule; paging. Device (Android emulator): the card's real numbers, the system date and time dialogs, the gallery proof, a real top-up approved through the admin API with the balance updating by itself, the ledger, and the Arabic Wallet with the withdrawal form.
 
 ---
 

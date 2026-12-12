@@ -10,6 +10,7 @@ import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
 import {
   arrowBack,
+  fillTopUp,
   forLangs,
   hasText,
   isAt,
@@ -39,34 +40,29 @@ async function atSettings(lang: Lang, t: Tr) {
 }
 
 describe("D. Wallet, profile, support, security, settings", () => {
-  forLangs("D1", "Request withdrawal shows a notice only", async ({ lang, t }) => {
+  forLangs("D1", "Request withdrawal opens the withdrawal form (section W has the rest of the wallet)", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Charge account", "شحن المحفظة"));
     await press(t("Request withdrawal", "طلب سحب"));
-    expect(hasText(/Withdrawal preview; no funds were moved/)).toBe(true);
+    expect(hasText(t("Request a withdrawal", "طلب سحب"))).toBe(true);
+    expect(hasText(t("Send withdrawal request", "إرسال طلب السحب"))).toBe(true);
   });
 
-  forLangs("D2", "top-up preview without amount/evidence shows the notice", async ({ lang, t }) => {
+  forLangs("D2", "an empty top-up form shows the amount notice and sends nothing", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Charge account", "شحن المحفظة"));
-    await press(t("Preview top-up request", "معاينة طلب الشحن"));
-    expect(
-      hasText(
-        t(
-          "Enter an amount and preview the evidence control first.",
-          "أدخل المبلغ وعاين إرفاق الإثبات أولاً.",
-        ),
-      ),
-    ).toBe(true);
+    await press(t("Send top-up request", "إرسال طلب الشحن"));
+    expect(hasText(t("Enter an amount from 1.00 to 500.00 JOD, with at most 2 decimals.", "أدخل مبلغاً من 1.00 إلى 500.00 دينار، بحد أقصى خانتين عشريتين."))).toBe(true);
+    expect(mockApi.calls("POST /wallet/topups")).toHaveLength(0);
   });
 
-  forLangs("D3", "top-up with amount and evidence shows the preview notice", async ({ lang, t }) => {
+  forLangs("D3", "a complete top-up form is sent and shows the waiting notice", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Charge account", "شحن المحفظة"));
-    await typeInto(t("Amount (JOD)", "المبلغ (دينار)"), "10");
-    await press(t("Add transfer evidence", "إضافة إثبات التحويل"));
-    await press(t("Preview top-up request", "معاينة طلب الشحن"));
-    expect(hasText(/CliQ top-up request preview; nothing was submitted/)).toBe(true);
+    await fillTopUp(t);
+    await press(t("Send top-up request", "إرسال طلب الشحن"));
+    expect(mockApi.calls("POST /wallet/topups")).toHaveLength(1);
+    expect(hasText(t("Top-up request sent. It is waiting for review.", "تم إرسال طلب الشحن وهو بانتظار المراجعة."))).toBe(true);
   });
 
   forLangs("D4", "Settings profile card opens Personal information", async ({ lang, t }) => {

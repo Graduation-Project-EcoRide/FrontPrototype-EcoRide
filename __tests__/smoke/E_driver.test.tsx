@@ -44,9 +44,9 @@ describe("E. Driver flow", () => {
     expect(screen.queryByRole("tab", { name: tabs.rides(t) })).toBeNull();
   });
 
-  forLangs("E2", "Driver home shows reserve, sample ride and create button", async ({ lang, t }) => {
+  forLangs("E2", "Driver home shows the balance, the sample ride and the create button", async ({ lang, t }) => {
     await atDriverHome(lang, t);
-    expect(hasText("124.50 JOD")).toBe(true);
+    expect(hasText(t("12.50 JOD", "12.50 دينار"))).toBe(true);
     expect(hasText(t("Create new ride", "إنشاء رحلة جديدة"))).toBe(true);
     expect(hasText("Northtown Mall")).toBe(true);
   });

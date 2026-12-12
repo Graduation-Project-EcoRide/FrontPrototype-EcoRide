@@ -49,7 +49,13 @@ export const INITIAL_APP_STATE = {
 
   // wallet, support, security, profile
   topUpAmount: "",
-  evidenceAdded: false,
+  // the CliQ top-up form (FR03) and the withdrawal form (UC-21)
+  topUpProofUri: null as string | null,
+  cliqReference: "",
+  transferAt: null as Date | null,
+  withdrawAmount: "",
+  payoutName: "",
+  payoutAlias: "",
   supportCategory: "Ride",
   supportDescription: "",
   supportEvidence: false,

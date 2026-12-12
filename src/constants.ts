@@ -16,5 +16,10 @@ export const MIN_SUPPORT_TEXT_LENGTH = 8;
 
 export const CHAT_MAX_LENGTH = 1000;
 
+// Money limits of the backend (code/backend/src/routes/wallet.routes.js), in cents.
+export const TOPUP_MIN_CENTS = 100;
+export const TOPUP_MAX_CENTS = 50000;
+export const WITHDRAWAL_MAX_CENTS = 999999;
+
 /** Documents the driver application asks for (driving licence and vehicle licence). */
 export const REQUIRED_DOCUMENT_COUNT = 2;

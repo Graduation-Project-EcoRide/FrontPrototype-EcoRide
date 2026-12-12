@@ -30,6 +30,11 @@ function defaults() {
   let registeredName = "Maya Al-Salem";
   const changed: Partial<Parameters<typeof fixtures.user>[0]> = {};
   const me = () => fixtures.user(changed);
+  // the ledger remembers what a test submits, like the backend
+  const ledger = [
+    fixtures.transaction({ id: 2, type: "fare", amount: "-8.50", cliqReference: null, createdAt: "2026-12-11T15:00:00.000Z" }),
+    fixtures.transaction({ id: 1 }),
+  ];
   return {
     "POST /auth/login": () => ({ status: 200, body: { data: fixtures.session() } }),
     "GET /me": () => ({ status: 200, body: { data: me() } }),
@@ -58,6 +63,26 @@ function defaults() {
     "POST /me/deletion/otp": () => ({ status: 202, body: { data: { resendAfterSec: 60 } } }),
     "DELETE /me": () => ({ status: 204 }),
     "POST /auth/logout-all": () => ({ status: 204 }),
+    "GET /wallet": () => ({ status: 200, body: { data: fixtures.wallet() } }),
+    "GET /wallet/transactions": () => ({ status: 200, body: { data: ledger, meta: { page: 1, pageSize: 20, hasMore: false } } }),
+    "POST /wallet/topups": (req: MockRequest) => {
+      const parts = Object.fromEntries((req.body as { _parts: [string, unknown][] })._parts);
+      const row = fixtures.transaction({
+        id: ledger.length + 100,
+        amount: String(parts.amount),
+        status: "pending",
+        cliqReference: String(parts.cliqReference),
+        createdAt: "2026-12-12T07:00:00.000Z",
+      });
+      ledger.unshift(row);
+      return { status: 201, body: { data: row } };
+    },
+    "POST /wallet/withdrawals": (req: MockRequest) => {
+      const body = req.body as { amount: string };
+      const row = fixtures.transaction({ id: ledger.length + 100, type: "withdrawal", amount: "-" + body.amount, status: "pending", cliqReference: null, createdAt: "2026-12-12T07:00:00.000Z" });
+      ledger.unshift(row);
+      return { status: 201, body: { data: { ...row, warning: null } } };
+    },
     "POST /auth/register": (req: MockRequest) => {
       registeredName = String((req.body as { fullName?: string }).fullName ?? registeredName);
       return { status: 202, body: { data: { phone: "+962791112222", otpSent: true, resendAfterSec: 60 } } };

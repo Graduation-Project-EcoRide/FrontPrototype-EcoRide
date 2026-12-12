@@ -2,6 +2,7 @@ import React from "react";
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -241,16 +242,22 @@ export function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** A scrolling page. With `onRefresh`, pulling down reloads it (the spinner shows while `refreshing`). */
 export function PageScroll({
   children,
+  onRefresh,
+  refreshing = false,
 }: {
   children: React.ReactNode;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.pageScroll}
+      {...(onRefresh ? { refreshControl: <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> } : {})}
     >
       {children}
     </ScrollView>

@@ -22,6 +22,8 @@ import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSession } from "../../state/SessionContext";
 import { useNavigation } from "../../state/NavigationContext";
+import { formatMoney } from "../../api/format";
+import { useWallet } from "../../wallet/useWallet";
 import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
 import { UnreadDot } from "../../notifications/UnreadDot";
 import { getInitials, greetingPeriod } from "../../utils";
@@ -38,6 +40,7 @@ export function HomeScreen() {
   const { go, previewAction, tabTo } = useNavigation();
   const { userName } = useSession();
   const greeting = useGreeting();
+  const { wallet } = useWallet();
   return (
     <PageScroll>
       <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
@@ -67,7 +70,7 @@ export function HomeScreen() {
               {tr("AVAILABLE BALANCE", "الرصيد المتاح")}
             </Txt>
             <Txt size={27} weight="800" color={palette.white}>
-              12.50 JOD
+              {wallet ? formatMoney(wallet.available, tr) : "—"}
             </Txt>
           </View>
           <View style={styles.walletIcon}>

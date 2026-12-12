@@ -2,6 +2,7 @@
  * Shared setup for every smoke and perf test (package.json "jest" -> setupFilesAfterEnv):
  *  - the backend is the `mockApi` route table (docs/INTEGRATION_ROADMAP.md, Part D), reset before each test;
  *  - the live connection is the fake `socket.io-client` of __tests__/mockSocket.ts, reset before each test;
+ *  - the date picker is the fake of __tests__/mockDatePicker.ts;
  *  - the photo library and the files the app sends are the fakes of __tests__/mockImagePicker.ts and mockFile.ts, and `FormData` records what is appended (as React Native's does);
  *  - expo-secure-store is an in-memory store, emptied before each test (no stored session unless a test adds one);
  *  - the clock is fixed at 10:00 in Jordan (only `Date`; timers keep running), so the greeting is "Good morning";
@@ -9,6 +10,7 @@
  */
 import { afterEach, beforeEach, expect, jest } from "@jest/globals";
 import { mockApi } from "./mockApi";
+import { mockDatePicker } from "./mockDatePicker";
 import { mockImagePicker } from "./mockImagePicker";
 import { mockSockets } from "./mockSocket";
 
@@ -27,6 +29,8 @@ jest.mock("expo-secure-store", () => ({
 jest.mock("socket.io-client", () => require("./mockSocket").socketIoClientMock);
 
 jest.mock("expo-image-picker", () => require("./mockImagePicker").imagePickerMock);
+
+jest.mock("@react-native-community/datetimepicker", () => require("./mockDatePicker").datePickerMock);
 
 jest.mock("expo-file-system", () => require("./mockFile").fileSystemMock);
 
@@ -52,6 +56,7 @@ beforeEach(() => {
   mockApi.reset();
   mockSockets.reset();
   mockImagePicker.reset();
+  mockDatePicker.reset();
   mockSecureStore.clear();
   (globalThis as { fetch: unknown }).fetch = mockApi.fetch;
   jest.useFakeTimers({ now: new Date("2026-12-12T07:00:00Z"), doNotFake: [...KEEP_REAL] });

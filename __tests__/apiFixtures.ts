@@ -7,6 +7,8 @@ import type { components } from "../src/api/generated/schema";
 
 type User = components["schemas"]["User"];
 type AuthSession = components["schemas"]["AuthSessionResponse"]["data"];
+type WalletSummary = components["schemas"]["WalletSummary"];
+type WalletTransaction = components["schemas"]["WalletTransaction"];
 
 /** An approved driver profile (the user can switch to driver mode). */
 export function approvedDriver(): NonNullable<User["driver"]> {
@@ -32,6 +34,37 @@ export function user(overrides: Partial<User> = {}): User {
     wallet: { balance: "12.50", held: "0.00", available: "12.50" },
     rating: { asDriver: { average: null, count: 0 }, asPassenger: { average: 4.8, count: 12 } },
     createdAt: "2026-09-01T08:00:00.000Z",
+    ...overrides,
+  };
+}
+
+/** The default wallet: 12.50 JOD, nothing held (matches `user()`), an approved driver. */
+export function wallet(overrides: Partial<WalletSummary> = {}): WalletSummary {
+  return {
+    balance: "12.50",
+    held: "0.00",
+    available: "12.50",
+    withdrawable: "11.50",
+    driverMinBalance: "5.00",
+    isApprovedDriver: true,
+    canOfferRides: true,
+    canRequestRides: true,
+    ...overrides,
+  };
+}
+
+/** One ledger row. */
+export function transaction(overrides: Partial<WalletTransaction> = {}): WalletTransaction {
+  return {
+    id: 1,
+    type: "topup",
+    amount: "20.00",
+    status: "completed",
+    rideId: null,
+    bookingId: null,
+    cliqReference: "CQ-100001",
+    note: null,
+    createdAt: "2026-12-11T12:00:00.000Z",
     ...overrides,
   };
 }

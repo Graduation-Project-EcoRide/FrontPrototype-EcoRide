@@ -80,9 +80,9 @@ Test each with **both** the on-screen arrow and the Android Back button.
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| D1 | Wallet: "Request withdrawal" | Notice, no change | | | |
-| D2 | Wallet: top-up preview with no amount or evidence | Notice asks for both | | | |
-| D3 | Wallet: amount `10`, tap evidence box, then preview | Notice "CliQ top-up request preview" | | | |
+| D1 | Wallet: "Request withdrawal" | The withdrawal form opens (amount, full legal name, CliQ alias); see section W | | | |
+| D2 | Wallet: "Send top-up request" with an empty form | Notice about the amount (1.00 to 500.00 JOD); nothing is sent | | | |
+| D3 | Wallet: fill the top-up form (amount, reference, date and time, screenshot) and send | "Top-up request sent. It is waiting for review"; the request is in the activity list as waiting for review | | | |
 | D4 | Settings → profile card | Personal information screen | | | |
 | D5 | Profile: type a new name (do not Save), go Back, reopen | **The typed name is kept**, and nothing was sent | | | |
 | D6 | Profile: type a new name, Save, go Back | "Profile updated"; Settings shows the new name (kept by the server) | | | |
@@ -229,3 +229,14 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | V4 | Change phone number: a new number and the password, then the code sent to the NEW number | The number changes; the session continues; other devices are logged out | | | |
 | V5 | Delete account: password, then the code | The account is removed and Login opens; blocked with a message while there are live bookings or rides, a negative balance or money in the wallet (with a link to the Wallet) | | | |
 | V6 | Password & security: Change password with a wrong current password | "The password is wrong"; nothing changes | | | |
+
+## W. Wallet (integration Phase 4; automated in Jest, and checked on a device)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| W1 | Open the Wallet | Available, balance, on hold and "you can withdraw" are the server's numbers (a dash while loading or when the server cannot be reached); Home and Driver home show the same available balance | | | |
+| W2 | Fill the top-up form (amount, CliQ reference, date and time from the system dialogs, a screenshot from the gallery) and send | "Waiting for review"; the form empties; the row is in the activity list with its reference | | | |
+| W3 | Have Finance approve it (`POST /admin/finance/topups/{id}/approve`) while the Wallet is open | The balance and the row update by themselves; the bell gets a dot | | | |
+| W4 | Send with a missing or wrong amount (0.99, 500.01, abc), reference with a space, a time in the future, no screenshot | A message for the first problem; nothing is sent; future days are not selectable in the date dialog | | | |
+| W5 | Request a withdrawal that would leave under 1.00 JOD, then the whole available balance | The first is explained (the 1.00 JOD rule, and that emptying the wallet is allowed); the second is held and appears as a waiting withdrawal | | | |
+| W6 | Look at the ledger | Titles by type, signed amounts, "Waiting for review" and "Rejected" with the reason as text; Load more when there are more than 20 rows | | | |

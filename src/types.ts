@@ -55,13 +55,6 @@ export type Booking = {
   co2: string;
 };
 
-/** One line in the wallet's recent activity. `amount` is a pre-formatted display string. */
-export type Transaction = {
-  title: string;
-  date: string;
-  amount: string;
-};
-
 export type ChatMessage = {
   by: string;
   text: string;

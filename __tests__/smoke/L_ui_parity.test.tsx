@@ -63,6 +63,9 @@ function normalize(node: unknown): Json {
     if (typeof v === "function") continue;
     if (k === "style" || k === "contentContainerStyle") {
       props[k] = (StyleSheet.flatten(v as never) as unknown as Json) ?? null;
+    } else if (v !== null && typeof v === "object" && "$$typeof" in v) {
+      // A React element passed as a prop (the scroll view's refreshControl) links back to its fiber: circular.
+      props[k] = "[react element]";
     } else {
       props[k] = v as Json;
     }

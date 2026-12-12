@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import * as ImagePicker from "expo-image-picker";
 import { getMe } from "../../api/auth";
 import { errorMessage } from "../../api/errors";
 import { removePhoto, updateName, uploadPhoto } from "../../api/me";
 import { Button, Card, Field, PageScroll, Txt } from "../../components/primitives";
 import { InfoRow } from "../../components/shared";
 import { UserPhoto } from "../../components/UserPhoto";
+import { imageRefusal, pickImage } from "../../components/pickImage";
 import { MAX_NAME_LENGTH } from "../../constants";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
@@ -15,8 +15,6 @@ import { useNavigation } from "../../state/NavigationContext";
 import { useSession } from "../../state/SessionContext";
 import { getInitials } from "../../utils";
 import { validateFullName } from "../../validation";
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 type Rating = { average: number | null; count: number };
 
@@ -46,21 +44,15 @@ export function ProfileScreen() {
       : tr("No ratings yet", "لا توجد تقييمات بعد");
 
   const choosePhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (!asset) return;
-    const mimeType = asset.mimeType ?? "image/jpeg";
-    if (mimeType !== "image/jpeg" && mimeType !== "image/png") {
-      showNotice(tr("This file type is not supported. Use a JPEG or PNG image.", "نوع الملف غير مدعوم. استخدم صورة JPEG أو PNG."));
-      return;
-    }
-    if ((asset.fileSize ?? 0) > MAX_PHOTO_BYTES) {
-      showNotice(tr("The file is too large (5 MB at most).", "حجم الملف كبير جداً (الحد الأقصى 5 ميغابايت)."));
+    const picked = await pickImage({ crop: true });
+    if (!picked) return;
+    if ("refused" in picked) {
+      showNotice(imageRefusal(picked.refused, tr));
       return;
     }
     setBusy(true);
     try {
-      await uploadPhoto(asset.uri);
+      await uploadPhoto(picked.uri);
       bumpPhotoVersion();
       await refreshUser();
       showNotice(tr("Profile photo updated.", "تم تحديث الصورة الشخصية."));

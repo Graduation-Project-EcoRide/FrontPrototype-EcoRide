@@ -1,6 +1,6 @@
 # EcoRide (frontend prototype)
 
-Expo / React Native demo of the EcoRide carpooling app: a passenger flow (search, book, wallet, chat, history) and a driver flow (offer a ride, requests, apply to drive). It is being connected to the EcoRide backend (`code/backend`) phase by phase ([docs/INTEGRATION_ROADMAP.md](docs/INTEGRATION_ROADMAP.md)): sign-in, the live notifications and the account (profile, photo, password, phone) are real; the other screens still show fictional data and previews until their phase.
+Expo / React Native demo of the EcoRide carpooling app: a passenger flow (search, book, wallet, chat, history) and a driver flow (offer a ride, requests, apply to drive). It is being connected to the EcoRide backend (`code/backend`) phase by phase ([docs/INTEGRATION_ROADMAP.md](docs/INTEGRATION_ROADMAP.md)): sign-in, the live notifications and the account (profile, photo, password, phone) and the wallet (balance, ledger, CliQ top-up, withdrawal) are real; the other screens still show fictional data and previews until their phase.
 
 **Platforms: iOS and Android only. Web is not supported** (the spec is a mobile app; the admin dashboard is a separate project). English and Arabic (right to left) are both supported.
 
@@ -20,7 +20,7 @@ npm run android    # or: npm run ios   (needs an emulator or simulator)
 |---|---|
 | `npm run typecheck` | TypeScript, strict (`tsc --noEmit`) |
 | `npm run lint` | ESLint (Expo's rules, plus no `console`) on `App.tsx` and `src`. Must exit 0 |
-| `npm run test:smoke` | The Jest suite: drives the real app through its UI, in English and Arabic, against a mock backend (`__tests__/mockApi.ts`). 554 tests, plus 13 manual items listed as `todo` |
+| `npm run test:smoke` | The Jest suite: drives the real app through its UI, in English and Arabic, against a mock backend (`__tests__/mockApi.ts`). 626 tests, plus 13 manual items listed as `todo` |
 | `npm run test:live` | The app's API layer against the real backend (`live/`): starts the backend's end-to-end stack on `ecoride_test`. Needs MySQL and `code/backend` |
 | `npm run api:sync` | Regenerates `src/api/generated/schema.d.ts` from `code/backend/docs/openapi.yaml` (after a backend API change) |
 | `npm run test:parity` | Only the UI parity test (see below) |

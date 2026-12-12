@@ -35,6 +35,10 @@ const MESSAGES: Partial<Record<ErrorCode, readonly [string, string]>> = {
   ACCOUNT_HAS_ACTIVE_ITEMS: ["You still have active bookings or rides. Finish or cancel them first.", "لديك حجوزات أو رحلات نشطة. أنهِها أو ألغِها أولاً."],
   WALLET_NOT_EMPTY: ["There is money in your wallet. Withdraw it first.", "يوجد رصيد في محفظتك. اسحبه أولاً."],
   NEGATIVE_BALANCE: ["Your wallet balance is negative. Top up to settle it first.", "رصيد محفظتك سالب. اشحن المحفظة لتسويته أولاً."],
+  CLIQ_REFERENCE_USED: ["This CliQ reference was already used for another top-up.", "مرجع كليك هذا مستخدم في طلب شحن آخر."],
+  TRANSFER_TIME_IN_FUTURE: ["The transfer time cannot be in the future.", "لا يمكن أن يكون وقت التحويل في المستقبل."],
+  MIN_BALANCE_MUST_REMAIN: ["At least 1.00 JOD must stay in your wallet. To empty it, withdraw your whole available balance.", "يجب أن يبقى 1.00 دينار على الأقل في محفظتك. لتفريغها اسحب كامل رصيدك المتاح."],
+  AMOUNT_EXCEEDS_WITHDRAWABLE: ["The amount is more than you can withdraw.", "المبلغ أكبر مما يمكنك سحبه."],
   OTP_SEND_FAILED: ["The code could not be sent. Try again.", "تعذّر إرسال الرمز. حاول مجدداً."],
 };
 

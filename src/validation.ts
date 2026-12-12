@@ -22,6 +22,9 @@ import {
   NEW_PASSWORD_MIN_LENGTH,
   OTP_CODE_LENGTH,
   REQUIRED_DOCUMENT_COUNT,
+  TOPUP_MAX_CENTS,
+  TOPUP_MIN_CENTS,
+  WITHDRAWAL_MAX_CENTS,
 } from "./constants";
 
 type Valid = { ok: true };
@@ -130,20 +133,42 @@ export function validateRideOffer(input: { from: string; to: string; seats: stri
 
 // ---- Wallet, support, driver application -----------------------------------
 
-/** A positive number written with digits and an optional decimal point ("10", "10.5", ".5"). It is trimmed first. */
-function isPositiveAmount(text: string): boolean {
-  const value = text.trim();
-  return /^(\d+\.?\d*|\.\d+)$/.test(value) && Number(value) > 0;
+/**
+ * A JOD amount as the backend accepts it ("10", "10.5", "10.50": up to 4 digits and 2 decimals), in whole cents, or
+ * null. It is trimmed first. No float arithmetic: the digits are read as text.
+ */
+export function amountToCents(text: string): number | null {
+  const match = /^(\d{1,4})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
 
 /**
- * The amount must be a positive number and the evidence control must have been previewed. A blank
- * amount or missing evidence reports "missing"; text that is not a positive number reports "amount".
+ * A CliQ top-up (FR03): an amount of 1.00 to 500.00, a CliQ reference (letters, digits and "-", up to 50), the
+ * transfer time (chosen, not in the future) and a proof screenshot. Checked in this order; the backend checks again.
  */
-export function validateTopUp(input: { amount: string; evidenceAdded: boolean }): Result<"missing" | "amount"> {
-  if (!input.amount.trim()) return fail("missing");
-  if (!isPositiveAmount(input.amount)) return fail("amount");
-  return input.evidenceAdded ? OK : fail("missing");
+export function validateTopUp(input: {
+  amount: string;
+  cliqReference: string;
+  transferAt: Date | null;
+  proofUri: string | null;
+  now: Date;
+}): Result<"amount" | "reference" | "time" | "proof"> {
+  const cents = amountToCents(input.amount);
+  if (cents === null || cents < TOPUP_MIN_CENTS || cents > TOPUP_MAX_CENTS) return fail("amount");
+  if (!/^[A-Za-z0-9-]{1,50}$/.test(input.cliqReference.trim())) return fail("reference");
+  if (!input.transferAt || input.transferAt.getTime() > input.now.getTime()) return fail("time");
+  return input.proofUri ? OK : fail("proof");
+}
+
+/** A withdrawal (UC-21): an amount above 0, the full legal name (four names, up to 150 characters) and the CliQ alias (1 to 50). */
+export function validateWithdrawal(input: { amount: string; payoutName: string; payoutAlias: string }): Result<"amount" | "name" | "alias"> {
+  const cents = amountToCents(input.amount);
+  if (cents === null || cents < 1 || cents > WITHDRAWAL_MAX_CENTS) return fail("amount");
+  const name = input.payoutName.trim();
+  if (name.length > 150 || name.split(/\s+/).filter(Boolean).length < 4) return fail("name");
+  const alias = input.payoutAlias.trim();
+  return alias.length >= 1 && alias.length <= 50 ? OK : fail("alias");
 }
 
 export function validateSupportText(description: string): Result<"tooShort"> {

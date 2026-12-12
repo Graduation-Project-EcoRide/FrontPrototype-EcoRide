@@ -15,10 +15,11 @@ import { it, jest } from "@jest/globals";
 import App from "../App";
 import { session } from "./apiFixtures";
 import { mockApi } from "./mockApi";
+import { mockDatePicker } from "./mockDatePicker";
 import { mockImagePicker } from "./mockImagePicker";
 import { mockSockets } from "./mockSocket";
 
-export { mockApi, mockImagePicker, mockSockets };
+export { mockApi, mockDatePicker, mockImagePicker, mockSockets };
 
 export type Lang = "en" | "ar";
 export type Tr = (en: string, ar: string) => string;
@@ -216,6 +217,19 @@ export const rows = {
   help: (t: Tr) => t("Help & support", "المساعدة والدعم"),
   language: (t: Tr) => t("Language", "اللغة"),
 };
+
+/** The top-up form, filled in the way a user does (the date and the screenshot come from the fake pickers). */
+export async function fillTopUp(t: Tr, overrides: { amount?: string; reference?: string; picked?: boolean } = {}) {
+  const { amount = "10", reference = "CQ-123456", picked = true } = overrides;
+  await typeInto(t("Amount (JOD)", "المبلغ (دينار)"), amount);
+  await typeInto(t("CliQ reference number", "رقم مرجع كليك"), reference);
+  if (picked) {
+    mockDatePicker.willPick(new Date("2026-12-12T06:00:00Z"));
+    await pressLabel(t("When you sent the transfer", "وقت إرسال التحويل"));
+    mockImagePicker.willPick({ uri: "file:///proofs/transfer.png", mimeType: "image/png", fileSize: 200_000 });
+    await press(t("Add transfer evidence", "إضافة إثبات التحويل"));
+  }
+}
 
 /** "Is the user currently on screen X?" via text that exists only there. */
 export const isAt = {

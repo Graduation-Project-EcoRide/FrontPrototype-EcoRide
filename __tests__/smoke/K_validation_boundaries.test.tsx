@@ -348,46 +348,7 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- wallet top-up -------------------------------------------------------
-  forLangs("K9", "top-up: needs a positive-number amount AND evidence (DI-21 #1)", async ({ lang, t }) => {
-    await atHome(lang, t);
-    await press(t("Charge account", "شحن المحفظة"));
-    const amount = t("Amount (JOD)", "المبلغ (دينار)");
-    const preview = t("Preview top-up request", "معاينة طلب الشحن");
-    const evidence = t("Add transfer evidence", "إضافة إثبات التحويل");
-    const previewed = /CliQ top-up request preview; nothing was submitted/;
-    await typeInto(amount, "10"); // amount only
-    await press(preview);
-    expect(hasText(M.topUpBad(t))).toBe(true);
-    await typeInto(amount, "   "); // blank amount + evidence
-    await press(evidence);
-    await press(preview);
-    expect(hasText(M.topUpBad(t))).toBe(true);
-    // text that is not a positive number is rejected with its own notice
-    for (const bad of ["abc", "0", "0.00", "-5", "1e3", "1.2.3", "."]) {
-      await typeInto(amount, bad);
-      await press(preview);
-      expect(hasText(M.amountBad(t))).toBe(true);
-      expect(hasText(previewed)).toBe(false);
-    }
-    // positive numbers pass (trimmed; a leading or trailing decimal point is allowed)
-    for (const good of ["10", "10.5", "0.5", ".5", "10.", "  12  "]) {
-      await typeInto(amount, "abc"); // put the invalid notice back so each pass is seen on its own
-      await press(preview);
-      expect(hasText(M.amountBad(t))).toBe(true);
-      await typeInto(amount, good);
-      await press(preview);
-      expect(hasText(previewed)).toBe(true);
-    }
-  });
-
-  forLangs("K9b", "top-up: an invalid amount is reported as invalid even before evidence is added", async ({ lang, t }) => {
-    await atHome(lang, t);
-    await press(t("Charge account", "شحن المحفظة"));
-    await typeInto(t("Amount (JOD)", "المبلغ (دينار)"), "abc");
-    await press(t("Preview top-up request", "معاينة طلب الشحن"));
-    expect(hasText(M.amountBad(t))).toBe(true);
-    expect(hasText(M.topUpBad(t))).toBe(false);
-  });
+  // K9 (the top-up amount boundaries) moved to section W (W5), where the whole form is tested.
 
   // ---- driver: create ride and apply ---------------------------------------
   async function atDriverHome(lang: Lang, t: Tr) {

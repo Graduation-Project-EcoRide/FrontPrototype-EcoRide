@@ -11,6 +11,8 @@ import {
 } from "../../components/primitives";
 import { AppIcon, InfoRow, WalletCard } from "../../components/shared";
 import { shared } from "../../components/sharedStyles";
+import { formatMoney } from "../../api/format";
+import { useWallet } from "../../wallet/useWallet";
 import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
 import { UnreadDot } from "../../notifications/UnreadDot";
 import { palette } from "../../theme";
@@ -22,6 +24,7 @@ export function DriverHomeScreen() {
   const { rtl, tr } = useLocale();
   const { go, tabTo, previewAction } = useNavigation();
   const { ridePublishedLocally } = useAppState();
+  const { wallet } = useWallet();
   return (
     <PageScroll>
       <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
@@ -36,9 +39,9 @@ export function DriverHomeScreen() {
       </View>
       <MaintenanceBanner />
       <WalletCard tone="teal">
-        <Txt size={12} weight="600" color={palette.onTeal}>{tr("WALLET RESERVE · SAMPLE", "احتياطي المحفظة · تجريبي")}</Txt>
+        <Txt size={12} weight="600" color={palette.onTeal}>{tr("AVAILABLE BALANCE", "الرصيد المتاح")}</Txt>
         <InfoRow>
-          <Txt size={29} weight="800" color={palette.white}>124.50 JOD</Txt>
+          <Txt size={29} weight="800" color={palette.white}>{wallet ? formatMoney(wallet.available, tr) : "—"}</Txt>
           <AppIcon name="wallet-outline" color={palette.onTeal} size={24} />
         </InfoRow>
         <Button

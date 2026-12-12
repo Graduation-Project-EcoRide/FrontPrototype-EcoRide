@@ -35,7 +35,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-25 | `AppStateProvider` holds many unrelated states; split it by domain: **closed, not justified** by the Phase 4 measurements (the shell re-rendering on keystrokes was fixed with two small contexts) | Done (Phase 4) | n/a |
 | DI-26 | `login()` used the Sign-up full-name draft as the display name: **resolved**, Login never sets the name (sign-up completion does, UC-ER-01) | Done (Phase 3, group A) | n/a |
 | DI-27 | Driver application is smaller than the spec: 2 documents and no expiry dates, no plate, colour or seat capacity (FR01, UC-ER-15) | Backend integration | Medium |
-| DI-28 | Top-up has no CliQ reference number or transfer time (FR03) | Backend integration | Medium |
+| DI-28 | Top-up has no CliQ reference number or transfer time (FR03): **resolved**, the form asks for the amount, the reference, the transfer time and the proof | Done (integration Phase 4) | n/a |
 | DI-29 | Login opens the last-used mode (UC-ER-02): **resolved**, the backend remembers it (`user.lastMode`) for login and for the session restored at startup | Done (integration Phase 1) | n/a |
 | DI-30 | `tsconfig.json` kept `"types": ["node"]` only for `process.env`: **resolved**, `"types": []` and `src/env.d.ts` declares only `process.env.EXPO_PUBLIC_API_BASE_URL` | Done (integration Phase 1) | n/a |
 | DI-31 | Two `eslint-disable-next-line` lines (`useOtpTimer`, `AppStateContext`) | Revisit with React Compiler or a timer/state change | Low |
@@ -43,6 +43,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-33 | The backend keeps no list of notifications: the Notifications screen can only show what arrived while the app was open: **resolved by design** (D7), the list is this session's notifications | Done (integration Phase 2) | n/a |
 | DI-34 | Expo Go limits: no FCM push on Android, background location limited (the backend needs it to start a ride) | Integration Phases 9 and 13 (decision D8) | Medium |
 | DI-35 | Security > Change password was a preview (a real reset would end the session): **resolved**, it uses `POST /me/password` (F51) and stays signed in | Done (integration Phase 3) | n/a |
+| DI-36 | Pull to refresh on the Wallet is built (`PageScroll` `onRefresh`) but not verified: no Jest test can pull the scroll view and the Phase 4 device check skipped it | Phase 5 device check | Low |
 
 ---
 
@@ -286,6 +287,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** `src/screens/shared/WalletScreen.tsx`, `validateTopUp` in `src/validation.ts`; project specification (EcoRide_x4.docx).
 - **Target phase:** backend integration (a spec gap, not Phase 3 scope: new fields are a new feature).
 - **Priority:** Medium (priority is Claude's suggestion).
+- **Status: RESOLVED** (integration Phase 4, 2026-12-12): the top-up form has the amount (1.00 to 500.00), the CliQ reference, the transfer time (system date and time dialogs, not in the future) and the proof screenshot, sent as a multipart form; the withdrawal form asks for the full legal name and the CliQ alias.
 
 ## DI-29: Logout resets the role, but the spec says login opens the last-used mode
 
@@ -344,3 +346,11 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Priority:** Medium.
 - **Status: RESOLVED** (integration Phase 3): see DI-01.
 
+
+
+## DI-36: pull to refresh on the Wallet is not verified
+
+- **Description:** `PageScroll` has an `onRefresh` (a `RefreshControl`) and the Wallet uses it to reload the balances and the ledger. Jest cannot pull a scroll view down, and the Phase 4 device check skipped it. The reload caused by a money notification is tested.
+- **Plan:** verify it in the Phase 5 device check: open the Wallet, have Finance approve a top-up through the API with the socket not delivering (or simply change the balance), swipe down, and see the numbers update. Close this item or open a fix.
+- **Target phase:** integration Phase 5 (device check).
+- **Priority:** Low.

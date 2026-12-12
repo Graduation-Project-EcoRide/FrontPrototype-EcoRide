@@ -59,7 +59,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [chatMessages, setChatMessages] = useState(INITIAL.chatMessages);
   const [messageCount, setMessageCount] = useState(INITIAL.messageCount);
   const [topUpAmount, setTopUpAmount] = useState(INITIAL.topUpAmount);
-  const [evidenceAdded, setEvidenceAdded] = useState(INITIAL.evidenceAdded);
+  const [topUpProofUri, setTopUpProofUri] = useState(INITIAL.topUpProofUri);
+  const [cliqReference, setCliqReference] = useState(INITIAL.cliqReference);
+  const [transferAt, setTransferAt] = useState(INITIAL.transferAt);
+  const [withdrawAmount, setWithdrawAmount] = useState(INITIAL.withdrawAmount);
+  const [payoutName, setPayoutName] = useState(INITIAL.payoutName);
+  const [payoutAlias, setPayoutAlias] = useState(INITIAL.payoutAlias);
   const [supportCategory, setSupportCategory] = useState(INITIAL.supportCategory);
   const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
   const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
@@ -98,7 +103,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       chatMessages: setChatMessages,
       messageCount: setMessageCount,
       topUpAmount: setTopUpAmount,
-      evidenceAdded: setEvidenceAdded,
+      topUpProofUri: setTopUpProofUri,
+      cliqReference: setCliqReference,
+      transferAt: setTransferAt,
+      withdrawAmount: setWithdrawAmount,
+      payoutName: setPayoutName,
+      payoutAlias: setPayoutAlias,
       supportCategory: setSupportCategory,
       supportDescription: setSupportDescription,
       supportEvidence: setSupportEvidence,
@@ -142,7 +152,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       chatMessages, setChatMessages,
       messageCount, setMessageCount,
       topUpAmount, setTopUpAmount,
-      evidenceAdded, setEvidenceAdded,
+      topUpProofUri, setTopUpProofUri,
+      cliqReference, setCliqReference,
+      transferAt, setTransferAt,
+      withdrawAmount, setWithdrawAmount,
+      payoutName, setPayoutName,
+      payoutAlias, setPayoutAlias,
       supportCategory, setSupportCategory,
       supportDescription, setSupportDescription,
       supportEvidence, setSupportEvidence,
@@ -178,7 +193,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       chatMessages,
       messageCount,
       topUpAmount,
-      evidenceAdded,
+      topUpProofUri,
+      cliqReference,
+      transferAt,
+      withdrawAmount,
+      payoutName,
+      payoutAlias,
       supportCategory,
       supportDescription,
       supportEvidence,

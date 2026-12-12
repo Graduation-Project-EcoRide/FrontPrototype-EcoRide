@@ -9,7 +9,6 @@
  * is defined there; real data arrives only once a backend contract exists):
  *   - sampleRides               ride search results
  *   - sampleBookings            the passenger's booked and pending rides
- *   - sampleTransactions        wallet activity
  *   - sampleHistory             past rides
  *   - sampleRideRequests        passenger requests shown to a driver
  *   - initialChatMessages       conversation seed (also the post-logout reset)
@@ -23,7 +22,6 @@ import type {
   HistoryItem,
   Ride,
   RideRequest,
-  Transaction,
 } from "./types";
 
 export const sampleRides: Ride[] = [
@@ -89,12 +87,6 @@ export const sampleBookings: Booking[] = [
     time: "10:30 AM · Today",
     co2: "1.8 kg CO₂ saved",
   },
-];
-
-export const sampleTransactions: Transaction[] = [
-  { title: "Ride with Sam K.", date: "Today · 10:30 AM", amount: "− 8.50 JOD" },
-  { title: "Wallet top-up", date: "Yesterday · 04:15 PM", amount: "+ 20.00 JOD" },
-  { title: "Ride with Alex M.", date: "Nov 12 · 08:00 AM", amount: "− 6.00 JOD" },
 ];
 
 export const sampleHistory: HistoryItem[] = [

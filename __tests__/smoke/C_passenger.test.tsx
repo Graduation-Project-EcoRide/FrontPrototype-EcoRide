@@ -35,7 +35,7 @@ async function searchRides(t: Tr) {
 describe("C. Passenger flow", () => {
   forLangs("C1", "Home shows balance, two booked rides and the bell", async ({ lang, t }) => {
     await atHome(lang, t);
-    expect(hasText("12.50 JOD")).toBe(true);
+    expect(hasText(t("12.50 JOD", "12.50 دينار"))).toBe(true);
     expect(hasText("Alex M.")).toBe(true);
     expect(hasText("Sam K.")).toBe(true);
     // avatar initials (all name parts)

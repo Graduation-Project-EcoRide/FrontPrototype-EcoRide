@@ -26,7 +26,8 @@
           "photosPermission": "EcoRide needs access to your photos to set your profile picture."
         }
       ],
-      "expo-image"
+      "expo-image",
+      "@react-native-community/datetimepicker"
     ]
   }
 }
