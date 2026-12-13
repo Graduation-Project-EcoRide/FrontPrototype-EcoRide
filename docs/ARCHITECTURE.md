@@ -24,7 +24,7 @@ Four contexts hold everything, each with one job. A screen reads only what it ne
 | `LocaleContext` (`src/i18n/`) | `useLocale()` | `rtl`, `toggleLanguage`, `tr(en, ar)` |
 | `SessionContext` (`src/state/`) | `useSession()`, `useSessionRole()` | `me` (the backend user), the token, `isDriver`, `userName`, `phone`, and `signIn`, `signOut`, `setUser`, `replaceToken`. Only the Settings role switch changes the role: navigating never does |
 | `AppStateContext` (`src/state/`) | `useAppState()`, `useAppControl()` | typed values (the name being edited, the ride form, the chat draft, ...) and their setters |
-| `NavigationContext` (`src/state/`) | `useNavigation()` | `screen`, `history`, `notice`, and the actions `go`, `replaceWith`, `tabTo`, `back`, `showNotice`, `clearNotice`, `previewAction` |
+| `NavigationContext` (`src/state/`) | `useNavigation()` | `screen`, `history`, `notice`, and the actions `go`, `replaceWith`, `tabTo`, `back`, `showNotice`, `clearNotice` |
 
 - **Drafts live above the screens**, so a typed value survives leaving a screen and coming back. Only logout clears them. `resetAppState()` is typed against `src/state/initialState.ts`, so TypeScript fails if a value has no setter.
 - **Typing must not re-render the shell.** `useAppState()` changes on every keystroke. The shell and the navigation provider therefore read only the small contexts `useAppControl()` and `useSessionRole()`, which change rarely. The budget tests in `perf/budget.perf.tsx` fail if that is broken.
@@ -42,7 +42,7 @@ Four contexts hold everything, each with one job. A screen reads only what it ne
 - `src/screens/passenger/`, `driver/`, `shared/` (used by both roles: Settings, Wallet, Map, Chat, ...).
 - `src/components/`: `primitives.tsx` (`Txt`, `Button`, `Field`, `Card`, `Notice`, `PageScroll`, ...), `shared.tsx`, `RideCard`, `BottomTabs`, `MapPreview`, `sharedStyles.ts` (layout styles used by more than one screen).
 - `src/hooks.ts`: `useAndroidBack` (one hardware-Back subscription that always calls the latest handler), `useOtpTimer`, `useToggleLanguage`.
-- `src/validation.ts`: pure validators that return reason codes; the messages stay in the screens. `src/constants.ts`: limits and timers. `src/fixtures.ts`: fictional mock data.
+- `src/validation.ts`: pure validators that return reason codes; the messages stay in the screens. `src/constants.ts`: limits and timers.
 
 ## Bilingual with right-to-left
 
@@ -54,7 +54,7 @@ English and Arabic are both supported. Text goes through `tr(en, ar)`; layout re
 
 **Role colours.** The passenger's UI is light green (green actions, mint highlights such as the selected tab) and the driver's is dark green (teal), as in `design/stitch-mockups`. `ACCENTS` in `theme.ts` holds both families and `useAccent()` (`state/SessionContext.tsx`) returns the current role's. The base components take it by default: `Button`, `Chip`, `Avatar`, `WalletCard`, `SettingRow`, `ChoiceChips`, `Notice`, the section links and the tab bar; `Txt` and `AppIcon` accept `color="accent"`. So a shared screen (Wallet, Settings, Profile, Become a driver, Notifications) follows the role, and a passenger never sees driver teal. Pass `tone` or a colour only when the meaning is fixed (a driver-only screen, a warning, money received).
 
-## The backend (API layer) and what is left of the demo
+## The backend (API layer)
 
 The app is being connected to the backend in `code/backend` phase by phase ([INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md)). Sign-in (Phase 1) and the live connection with notifications (Phase 2) are real; the other screens still show sample data until their phase.
 
@@ -73,7 +73,6 @@ The app is being connected to the backend in `code/backend` phase by phase ([INT
 - **After the trip (Phase 10).** `src/payments.tsx` holds the payment actions of both roles and the rating form; `PendingRatings` sits on both homes; the History screen pages `bookings/mine?status=past` or `rides/mine?status=past`.
 - **Safety and support (Phase 11).** `src/safety/` holds the SOS (`sos.ts` keeps an alert that could not be sent and sends it again on reconnect) and the `SosButton` / `ShareTrip` bar; `src/api/support.ts` the tickets; the `ticket` screen shows one request.
 - **Session.** `SessionContext` keeps `me` (the backend's user) and the token, and signs in and out. `userName`, `phone` and `isDriver` come from `me`. At startup the shell shows a loading view, checks the stored token with `GET /me` and opens the home of `lastMode`.
-- **What is left of the demo.** `src/services/ecoRideApi.ts` (`demoOnly`) serves the screens that are not connected yet; each phase removes them from its screens, and Phase 12 deletes them.
 - **Account** (Phase 3): `src/api/me.ts` (name, photo, mode, password, phone, deletion, log out everywhere). A person's photo is private, so `UserPhoto` loads it with `expo-image` and the `Authorization` header (React Native's own `Image` does not send it in Expo Go); an upload sends a `File` from `expo-file-system`, because Expo's fetch cannot send the old `{ uri, name, type }` object. Passwords and codes typed for Change password, Change phone and Delete account stay in those screens (local state), never in the app state.
 - **Wallet** (Phase 4): `src/api/wallet.ts` (balances, ledger pages, top-up as a multipart form with a `File`, withdrawal), `src/wallet/` (`useWallet` and `useLedger` load when the screen opens and again when a money notification arrives, the list in `moneyEvents.ts`; `transactionText.ts` titles and icons), `src/api/format.ts` (money as `12.50 JOD` / `12.50 دينار`, Jordan date and time; no float arithmetic: `amountToCents` reads the digits as text), `src/api/reasons.ts` (rejection reason codes as text, shared with the notifications), `DateTimeField` (the system date, then time dialog) and `pickImage` (the system photo picker, JPEG or PNG up to 5 MB, shared with the profile photo). The top-up and withdrawal forms are drafts in the app state, so they survive leaving the screen and are cleared at logout.
 - Nothing is logged. Security details: [REFACTORING_HISTORY.md](REFACTORING_HISTORY.md).

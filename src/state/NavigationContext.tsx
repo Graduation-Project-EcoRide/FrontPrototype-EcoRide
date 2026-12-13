@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { isAuthScreen } from "../navigation/routes";
-import { demoOnly } from "../services/ecoRideApi";
 import type { ScreenId, TabTarget } from "../types";
 import { useAppControl } from "./AppStateContext";
 import { INITIAL_NAVIGATION_STATE as INITIAL } from "./initialState";
@@ -24,8 +23,6 @@ type Navigation = {
   /** Open a bottom-tab screen; the history is cleared. */
   tabTo: (next: TabTarget) => void;
   back: () => void;
-  /** Show the "preview only" message for an action that has no backend. */
-  previewAction: (label: string) => void;
   /** Logout: back to the starting screen with no history and no notice. */
   resetNavigation: () => void;
 };
@@ -93,8 +90,6 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     setHistory(history.slice(0, -1));
   };
 
-  const previewAction = (label: string) => setNotice(demoOnly(label));
-
   // The typed map makes TypeScript fail if a key is added to INITIAL_NAVIGATION_STATE without a
   // setter here, so logout cannot silently drift from the starting values.
   const resetNavigation = useCallback(() => {
@@ -120,7 +115,6 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     clearNotice,
     tabTo,
     back,
-    previewAction,
     resetNavigation,
   };
 

@@ -12,6 +12,8 @@
  * S9  web is not supported: no web script, no web dependencies, and the README says so
  * S10 every relative link in README.md, CLAUDE.md and docs/ points to a file that exists
  * S11 the generated API types and notification texts contain every path, error code and notification type of the backend
+ * S12 every backend error code the app can receive has a translation in src/api/errors.ts (integration Phase 12)
+ * S13 no demo text is left in src (integration Phase 12)
  */
 import fs from "fs";
 import path from "path";
@@ -162,6 +164,36 @@ describe("S. repository hygiene", () => {
     for (const m of catalog.matchAll(/^  ([A-Z][A-Z0-9_]+): {/gm)) if (!texts.includes(`  ${m[1]}: {`)) missing.push("notification " + m[1]);
     // Run `npm run api:sync` when this fails.
     expect(missing).toEqual([]);
+  });
+
+  it("S12 every backend error code the app can receive has an English and Arabic text (skipped without code/backend)", () => {
+    const backend = path.resolve(ROOT, "..", "backend");
+    const file = path.join(backend, "src", "lib", "errorCodes.js");
+    if (!fs.existsSync(file)) return;
+    // Thrown only by the admin services (the dashboard, not this app): no translation needed.
+    const ADMIN_ONLY = new Set([
+      "UNKNOWN_SETTING", "TICKET_CLOSED", "MERGE_NOT_ALLOWED", "NOT_DISPUTED", "NOTHING_TO_REVERSE", "INVALID_ACCOUNT_STATE",
+      "BAN_IS_PERMANENT", "RIDE_NOT_CANCELLABLE", "NOT_REVERSIBLE", "ALREADY_REVERSED", "PAYOUT_NOT_ALLOWED", "USERNAME_TAKEN",
+      "CANNOT_DEACTIVATE_SELF", "ALREADY_INACTIVE", "ITEM_CHANGED", "INVALID_RANGE", "BROADCAST_TOO_LATE",
+    ]);
+    const texts = fs.readFileSync(path.join(ROOT, "src", "api", "errors.ts"), "utf8");
+    const translated = new Set([...texts.matchAll(/^ {2}([A-Z][A-Z0-9_]+): \["[^"]+", "[^"]+"\],$/gm)].map((m) => m[1]));
+    const codes = [...fs.readFileSync(file, "utf8").matchAll(/^\s+([A-Z][A-Z0-9_]+):\s*\d{3},/gm)].map((m) => m[1] as string);
+    expect(codes.length).toBeGreaterThan(100);
+    expect(codes.filter((code) => !ADMIN_ONLY.has(code) && !translated.has(code))).toEqual([]);
+    // an admin-only code that the app starts to receive must leave the list
+    expect([...ADMIN_ONLY].filter((code) => translated.has(code) || !codes.includes(code))).toEqual([]);
+  });
+
+  it("S13 no demo text is left in the app (sample, preview only, not connected)", () => {
+    const files: string[] = [];
+    walk(path.join(ROOT, "src"), files);
+    files.push(path.join(ROOT, "App.tsx"));
+    const found = files
+      .filter((f) => !f.includes(`${path.sep}generated${path.sep}`))
+      .filter((f) => /sample|preview only|not connected|demoOnly|previewAction/i.test(fs.readFileSync(f, "utf8")))
+      .map(rel);
+    expect(found).toEqual([]);
   });
 
   it("S8 no console output in src", () => {

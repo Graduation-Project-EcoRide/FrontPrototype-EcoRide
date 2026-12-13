@@ -1,7 +1,7 @@
 /**
  * English and Arabic text for the backend's error codes (code/backend/src/lib/errorCodes.js). The app shows these,
- * never the server's own message. Each integration phase adds the codes its screens can receive; anything not listed
- * falls back to a generic message (docs/INTEGRATION_ROADMAP.md, Part A).
+ * never the server's own message. Every code the app can receive is listed (test S12); the codes only the admin dashboard
+ * receives are not. Anything else falls back to a generic message (docs/INTEGRATION_ROADMAP.md, Part A).
  */
 import { ApiError, type ErrorCode } from "./client";
 
@@ -97,6 +97,17 @@ const MESSAGES: Partial<Record<ErrorCode, readonly [string, string]>> = {
   PASSENGER_NOT_CONFIRMED: ["The passenger has not confirmed paying yet. Report it after they do.", "لم يؤكد الراكب الدفع بعد. أبلغ بعد أن يؤكد."],
   RATING_NOT_ALLOWED: ["This trip cannot be rated (not paid yet, or already rated).", "لا يمكن تقييم هذه الرحلة (لم تُدفع بعد أو قُيّمت مسبقاً)."],
   NOT_PAYABLE: ["This booking has nothing to pay.", "لا يوجد ما يُدفع لهذا الحجز."],
+  BAD_JSON: ["The app sent a request the server could not read. Update the app and try again.", "أرسل التطبيق طلباً لم يستطع الخادم قراءته. حدّث التطبيق وحاول مجدداً."],
+  FORBIDDEN: ["You are not allowed to do this.", "لا يُسمح لك بهذا الإجراء."],
+  ACCOUNT_DEACTIVATED: ["This account is no longer active.", "هذا الحساب لم يعد نشطاً."],
+  FILE_MISSING: ["The file was not found. Choose it again.", "لم يُعثر على الملف. اختره مجدداً."],
+  ROUTE_NOT_FOUND: ["This feature is not available on the server. Update the app.", "هذه الميزة غير متاحة على الخادم. حدّث التطبيق."],
+  RIDE_NOT_EDITABLE: ["This ride can no longer be changed.", "لم يعد بالإمكان تعديل هذه الرحلة."],
+  SEATS_BELOW_ACCEPTED: ["The seats cannot be fewer than the passengers already accepted.", "لا يمكن أن تقل المقاعد عن عدد الركاب المقبولين."],
+  SEATS_CAN_ONLY_INCREASE: ["Once a passenger is accepted, the seats can only be increased.", "بعد قبول راكب يمكن زيادة المقاعد فقط."],
+  CONFLICT: ["This changed in the meantime. Refresh and try again.", "تغيّر هذا في الأثناء. حدّث الصفحة وحاول مجدداً."],
+  INVALID_STATE: ["This cannot be done now. Refresh and try again.", "لا يمكن تنفيذ هذا الآن. حدّث الصفحة وحاول مجدداً."],
+  IMMUTABLE: ["This record cannot be changed.", "لا يمكن تعديل هذا السجل."],
   OTP_SEND_FAILED: ["The code could not be sent. Try again.", "تعذّر إرسال الرمز. حاول مجدداً."],
 };
 

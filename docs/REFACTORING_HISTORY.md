@@ -513,11 +513,11 @@ Do not run `npm audit fix --force`. It proposes `expo@52.0.49` (an SDK downgrade
 
 - **Stored:** only the login token, in `expo-secure-store` (encrypted by the operating system; `src/api/tokenStore.ts`). It is deleted at logout and when the backend refuses it. Everything else lives in React state and is gone when the app closes.
 - **Logged:** nothing. There are no `console.*`, `alert()` or `debugger` calls in `src`; the lint rule `no-console` and test S8 keep it that way.
-- **Sent:** only to the EcoRide backend, through `src/api/client.ts` (the one `fetch` call). No analytics, crash reporting, clipboard, share or deep-link use.
+- **Sent:** only to the EcoRide backend, through `src/api/client.ts` (the one `fetch` call) and the Socket.io connection. The map tiles also come from the backend (its tile proxy, B30), so the phone talks to no other server. No analytics, crash reporting or clipboard use. The user can share a trip through the system share sheet (Share trip, integration Phase 11: the driver, the vehicle, the route and the arrival, sent only where the user chooses), and the SOS opens the dialler with 911 (`tel:911`); the app never calls by itself.
 - **Passwords:** held in memory only, masked in every password field, cleared at logout (sign-in and sign-up in `AppStateContext`; the Change password, Change phone and Delete account screens keep theirs in the screen's own state and clear it on success). Typing a password never reaches the app-wide state of those three screens. The password fields declare `textContentType` and `autoComplete` (`password` / `current-password` at login, `newPassword` / `new-password` at sign-up and reset) so the OS password manager can offer or suggest one; test T pins it. A new password follows the backend rule (integration decision D1): 8-64 characters with at least one letter and one digit (sign-up and reset). Login only requires a typed password of at most 72 characters; the server decides. Passwords go only to the backend and are never stored on the device.
 - **Phone number and name:** from the backend user (`SessionContext`, memory only), shown on screen, cleared at logout. Phone numbers must be Jordanian mobiles (the backend rule) and are never logged.
-- **Fixtures:** all mock data is fictional (see the header of `src/fixtures.ts`). The tracked files contain no `.env`, key or token.
-- **Permissions:** none are requested by the app itself. The profile photo is chosen in the system photo picker, which gives the app only the picture the user selects. Location, notifications and the camera come with the phases that need them.
+- **Sample data:** none is left in the app (integration Phase 10 removed the last fixtures; test S13 keeps demo text out). The test fixtures in `__tests__/` are fictional. The tracked files contain no `.env`, key or token.
+- **Permissions:** location while the app is in use (searching near you, the pick-up and drop-off, and the driver's position during a ride, sent only to the ride's room while it is in progress), asked when needed; background location for the driver's trip only in a development build (Expo Go falls back to the foreground). The profile photo, the top-up proof and the documents are chosen in the system pickers, which give the app only what the user selects. Push notifications need a development build (integration Phase 13).
 
 ### 3. The backend connection (`src/api/`)
 
@@ -529,6 +529,31 @@ What the integration does, and what is still open:
 4. **Logging.** Nothing is logged: no token, password, code, phone number or response body (lint `no-console`, test S8).
 5. **Errors.** The app shows its own English and Arabic text for each error code (`src/api/errors.ts`), never the server's message.
 6. **HTTPS (NFR03): open.** Development uses `http://` on the local network (Expo Go). A release build must use an `https://` origin; the deployment roadmap (backend F17) puts HTTPS in front of the server. Refusing `http://` outside development is a task for that roadmap's app build.
+
+## Performance after the integration (integration Phase 12, 2026-12-13)
+
+`npm run perf` on the connected app: the 16 budget and measurement tests pass. Same method and limits as the Phase 4 section above (V8 and the test renderer; render counts exact, durations only as ratios).
+
+- **Gate a (one commit per keystroke):** met by every field.
+- **Gate b (at most 30% of a keystroke's render time outside the typed screen):** met by every field; the worst is the phone number at 11%.
+- **Gate c (a mount within 3x the median, 5.26 ms):** Home (24.9 ms) and Wallet (17.9 ms) are over. Both are now real screens that render several server lists at once (Home: the active bookings, the ratings prompt, the wallet card; Wallet: the summary and the 20-row ledger), and Home is the first screen measured, which runs while the engine is still warming up. Not changed: the budget tests (`perf/budget.perf.tsx`) pass, and a mount happens once per visit. Re-measure on a device (DEVICE_CHECKS, section D).
+- **Gate d (chat at 200 messages within 2x the 2-message cost):** met.
+
+| Field | Commits | Component renders | App component renders | Outside the screen |
+|---|---|---|---|---|
+| phone (session) | 1 | 33 | 13 | 11% |
+| fullName | 1 | 45 | 16 | 6% |
+| otp | 1 | 57 | 18 | 5% |
+| pickup / dropoff | 1 | 15 | 5 | 0% |
+| chatDraft | 1 | 25 | 11 | 9% |
+| nameDraft | 1 | 69 | 31 | 4% |
+| topUpAmount | 1 | 113 | 48 | 2% |
+| supportDescription | 1 | 82 | 24 | 2% |
+| vehicleModel / plateNumber | 1 | 118 | 47 | 2% |
+| rideFrom / rideTo | 1 | 15 | 5 | 0% |
+| seatCount | 1 | 76 | 28 | 3% |
+
+Compared with the Phase 4 baseline, a keystroke renders fewer components in every field that still exists (the place fields 91 to 15: they are now the search fields of `PlaceField`, which own their text). Back, a tab switch and the language toggle each take one commit; a tab switch to Settings and the logout take two (the screen, then its first server answer).
 
 ## Merging with `main`
 

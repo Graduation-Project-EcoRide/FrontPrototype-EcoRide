@@ -165,8 +165,8 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 9     | The trip                           | done        | 2026-12-13    | smoke 812/812 (13 todo), live 55/55, typecheck, lint | Run without stopping on the owner's instruction (2026-12-13). The map tiles go through the backend tile proxy (B30, F53; DI-37 closed). Device: in the Phase 12 pass |
 | 10    | After the trip: pay, rate, history | done        | 2026-12-13    | smoke 836/836 (13 todo), live 59/59, typecheck, lint | Run without stopping (owner, 2026-12-13). Cash: both driver buttons shown (no field says the passenger confirmed) |
 | 11    | Safety and support                 | done        | 2026-12-13    | smoke 854/854 (13 todo), live 62/62, perf 16/16, typecheck, lint | Run without stopping (owner, 2026-12-13). No-show dispute: the server checks the 48-hour window (no `disputeUntil` field) |
-| 12    | Final pass                         | not started |               |        |                                                       |
-| 13    | Push notifications (optional)      | not started |               |        | Can run any time after Phase 2; never blocks Phase 12 |
+| 12    | Final pass                         | done        | 2026-12-13    | smoke 856/856 (13 todo), live 69/69, perf 16/16, typecheck, lint, api:check | Run without stopping (owner, 2026-12-13). The emulator pass is done; the iPhone and physical-Android rows are the owner's (DEVICE_CHECKS, "Integration final pass") |
+| 13    | Push notifications (optional)      | blocked     |               |        | Waits for the owner's `google-services.json` (Part E, row 13) and a development build; never blocks Phase 12 |
 
 **Report after every phase:**
 
@@ -776,6 +776,17 @@ What a second look at Phases 1 to 6 and at common practice for joining a mobile 
    The outside work that remains: B27, deployment and HTTPS, iPhone push, the admin dashboard.
 
 **Tests.** The full definition of done, the journeys file, and both device passes with nothing failing.
+
+**As built (Phase 12).**
+
+- **Demo removed:** `src/services/ecoRideApi.ts` (`demoOnly`) and `previewAction` are gone (`src/fixtures.ts` went in Phase 10). Smoke test S13 fails on "sample", "preview only", "not connected", `demoOnly` or `previewAction` in `src`.
+- **Error codes:** smoke test S12 compares `src/api/errors.ts` with the backend's `errorCodes.js`: every code has English and Arabic text except the 17 that only the admin dashboard receives (listed in the test, which also fails if one of them starts being translated or disappears). 11 texts were added (BAD_JSON, FORBIDDEN, ACCOUNT_DEACTIVATED, FILE_MISSING, ROUTE_NOT_FOUND, RIDE_NOT_EDITABLE, SEATS_BELOW_ACCEPTED, SEATS_CAN_ONLY_INCREASE, CONFLICT, INVALID_STATE, IMMUTABLE).
+- **Journeys:** `live/journeys.test.ts` (7): passenger onboarding with a top-up; driver onboarding and a wallet trip with an SOS on the way, paid and rated; a cash dispute with its ticket; cancellations by both sides; a no-show marked, disputed and reversed by Support; a defaulted fare recovered by the next top-up; account deletion. Every step goes through `src/api`; only the admin decisions and the clock are played by the test; each journey ends with the database's consistency checks.
+- **Contract and CI:** `npm run api:check` (`scripts/api-sync.cjs --check`) fails if the generated files are behind the backend. `.github/workflows/ci.yml` runs typecheck, lint, smoke and perf on every push and pull request (the live tests and the checks against the backend need its checkout and MySQL: local only).
+- **Perf:** the 16 budget and measurement tests pass; the numbers are in REFACTORING_HISTORY ("Performance after the integration"). Home and Wallet mount above gate c (3x the median): explained there, not changed.
+- **Device pass:** DEVICE_CHECKS, "Integration final pass": on the emulator in English and Arabic (the map tiles through the proxy, SOS and the dialler, a support request with an image, its resolution live, the role colours); the trip with a GPS fix, Share trip and pull to refresh are left for a phone, with the iPhone rows (the owner).
+- **Docs:** README (running against the backend, the tile proxy, development builds, HTTPS in production), ARCHITECTURE, REFACTORING_HISTORY (data handling and permissions after the integration), CLAUDE.md, DEFERRED_ISSUES (DI-07, DI-27, DI-32, DI-37 closed; DI-20, DI-34, DI-36 re-targeted).
+- **Outside work that remains:** B27 (WhatsApp OTP, the owner's Meta account), deployment with HTTPS, push (Phase 13: the owner's Firebase file; no iPhone push, D8), the admin dashboard (a separate project), the iPhone and physical-Android device rows.
 
 ---
 

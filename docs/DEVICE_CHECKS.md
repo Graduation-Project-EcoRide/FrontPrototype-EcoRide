@@ -1,6 +1,27 @@
 # Device checks
 
-Everything that must be checked on a phone or an emulator because Jest cannot (layout, keyboards, hardware Back, screen readers, startup and speed). The former device files are joined here: the combined final pass first, then the running list and the Android checklist. The integration phases record their own device checks in [INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md).
+Everything that must be checked on a phone or an emulator because Jest cannot (layout, keyboards, hardware Back, screen readers, startup and speed). The former device files are joined here: the integration final pass first, then the combined final pass of the refactoring, then the running list and the Android checklist. The integration phases record their own device checks in [INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md).
+
+## Integration final pass (integration Phase 12, 2026-12-13)
+
+The device pass of the connected app. **Android emulator (Pixel 8, Expo Go, the agent):** done for the rows below, against the backend on `ecoride_test`. **iPhone (the owner) and a physical Android phone (a teammate):** to do with this table; the rows of "Final device pass (Phase 6)" above that are still empty apply to the connected app unchanged (RTL, keyboards, hardware Back, screen readers, startup, the measurements D1 to D9).
+
+| # | Flow | Emulator EN | Emulator AR | iPhone | Notes |
+|---|---|---|---|---|---|
+| P1 | Start with a stored session: the home of the last mode, read from the server (driver: wallet, ratings prompt, my rides) | pass | | | |
+| P2 | Map tiles through the backend tile proxy (DI-37) | pass | | | OpenStreetMap tiles, the route line, the pins and the credit |
+| P3 | Driver, ride in progress: the Map tab shows Active ride; the GPS asks for location ("all the time" opens Android's settings page, as Android requires) | pass | | | Expo Go: foreground only (DI-34) |
+| P4 | SOS (driver): confirmation, the dialler opens with 911 (not called), "EcoRide Support was alerted.", the SOS is listed as a request | pass | | | SF1, SF3 |
+| P5 | Help and support: a payment request with an image from Downloads: "Request #8 received", listed under My requests, TICKET_RECEIVED in the bell | pass | | | SF6 |
+| P6 | Open the request; Support resolves it (admin API): Resolved and the answer appear without leaving the screen | pass | | | SF7 |
+| P7 | Help and support and My requests in Arabic: mirrored layout, the categories and the statuses translated | | pass | | |
+| P8 | Switch role from Settings, then back: the drafts of the support form are kept; passenger light green, driver teal | pass | pass | | rule 13 |
+| P9 | Language switch and back: the screens follow at once | pass | pass | | |
+| P10 | The whole trip on a device (start, the passenger's live map, arrived, on board, drop-off, pay, rate) | | | | Needs a GPS fix: run on a phone (the emulator gives none in Expo Go); `live/tools/shift-ride.cjs` moves a seed ride into its start window. The same flow passes end to end in `live/journeys.test.ts` |
+| P11 | Share trip (passenger, accepted booking): the share sheet with the driver, vehicle, plate, route and arrival | | | | SF5 is automated; check the sheet on a phone |
+| P12 | Pull to refresh on the Wallet (DI-36) | | | | |
+
+**Found in this pass:** nothing failing. One point for the owner (proposed, not done): the role can be switched while the driver's ride is in progress; the ride continues on the server, but the driver no longer sees the Active ride screen until they switch back. A confirmation before switching during a ride would avoid a mistaken tap.
 
 ## Final device pass (Phase 6)
 
