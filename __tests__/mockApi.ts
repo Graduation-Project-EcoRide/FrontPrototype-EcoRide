@@ -38,6 +38,7 @@ function defaults() {
   const chats: Record<number, ReturnType<typeof fixtures.chatMessage>[]> = {
     32: [fixtures.chatMessage({ id: 1, senderId: 22, mine: false, body: "I’ll be at the north entrance." }), fixtures.chatMessage({ id: 2, senderId: 1, mine: true, body: "Thanks, I’ll look for you there." })],
   };
+  const pastBookings = [fixtures.booking({ id: 21, status: "completed", fare: "0.34", paymentStatus: "paid", expiresAt: null, rating: { given: 5, received: 4 } })];
   const bookingOf = (req: MockRequest) => myBookings.find((candidate) => String(candidate.id) === req.path.split("/")[2]);
   // the ledger remembers what a test submits, like the backend
   const ledger = [
@@ -95,7 +96,11 @@ function defaults() {
       return { status: 200, body: { data: { coordinates: points.map((point) => [point.lng, point.lat]), distanceKm: 8.44 * legs, durationMin: 12 * legs } } };
     },
     // the driver's rides: what POST /rides creates is listed, edited and cancelled like on the server
-    "GET /rides/mine": () => ({ status: 200, body: { data: myRides.filter((ride) => ride.status === "available" || ride.status === "full").map(fixtures.rideSummary), meta: { page: 1, pageSize: 20, hasMore: false } } }),
+    "GET /rides/mine": (req: MockRequest) => {
+      const past = req.query.status === "past";
+      const data = past ? [{ ...fixtures.rideSummary(fixtures.driverRide({ id: 5, status: "completed", departureAt: "2026-12-01T07:30:00.000Z" })), completedBookings: 2, fareTotal: "0.68", actualKm: 8.4 }] : myRides.filter((ride) => ride.status === "available" || ride.status === "full").map(fixtures.rideSummary);
+      return { status: 200, body: { data, meta: { page: 1, pageSize: 20, hasMore: false } } };
+    },
     "POST /rides": (req: MockRequest) => {
       const body = req.body as { start: fixtures.PlaceT; end: fixtures.PlaceT; stops?: fixtures.PlaceT[]; departureAt: string; seats: number };
       const ride = fixtures.driverRide({
@@ -117,7 +122,21 @@ function defaults() {
     },
     "GET /rides/search": () => ({ status: 200, body: { data: { rides: [fixtures.searchItem()], alternativeTimes: [] } } }),
     "GET /users/{id}/profile": () => ({ status: 200, body: { data: fixtures.publicProfile() } }),
-    "GET /bookings/mine": () => ({ status: 200, body: { data: myBookings.filter((item) => ["pending", "accepted", "on_board"].includes(item.status)), meta: { page: 1, pageSize: 50, hasMore: false } } }),
+    // active: the ones still going on; past: the history (one paid trip, rated both ways, unless a test adds more)
+    "GET /bookings/mine": (req: MockRequest) => {
+      const past = req.query.status === "past";
+      const data = past ? pastBookings : myBookings.filter((item) => ["pending", "accepted", "on_board"].includes(item.status) || (item.status === "completed" && item.paymentStatus !== "paid"));
+      return { status: 200, body: { data, meta: { page: 1, pageSize: 20, hasMore: false } } };
+    },
+    "POST /bookings/{id}/pay": (req: MockRequest) => {
+      const found = bookingOf(req);
+      if (found) found.paymentStatus = "paid";
+      return { status: 200, body: { data: { booking: found, fare: found?.fare ?? "0.34" } } };
+    },
+    "POST /bookings/{id}/cash/confirm": () => ({ status: 200, body: { data: { booking: fixtures.booking({ status: "completed" }), paid: false } } }),
+    "POST /bookings/{id}/cash/report-unpaid": () => ({ status: 200, body: { data: { booking: fixtures.booking({ status: "completed", paymentStatus: "disputed" }) } } }),
+    "POST /bookings/{id}/rating": () => ({ status: 201, body: { data: { bookingId: 31, rating: 5 } } }),
+    "GET /ratings/pending": () => ({ status: 200, body: { data: [], meta: { page: 1, pageSize: 20, hasMore: false } } }),
     "POST /bookings": (req: MockRequest) => {
       const body = req.body as { rideId: number; pickup: fixtures.PlaceT; dropoff: fixtures.PlaceT; paymentMethod: "wallet" | "cash" };
       const created = fixtures.booking({ id: 300 + myBookings.length, rideId: body.rideId, pickup: body.pickup, dropoff: body.dropoff, paymentMethod: body.paymentMethod });

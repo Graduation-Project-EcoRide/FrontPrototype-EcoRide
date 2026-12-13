@@ -51,9 +51,14 @@ const numberOf = (value: unknown): number | undefined => (typeof value === "numb
  * news opens the Booking; a driver's request news opens Passenger requests, a cancelled one opens My ride. Screens that do
  * not exist yet are completed in their phase; until then they open the user's home (null).
  */
-export function notificationTarget(type: string, params: NotificationParams = {}): NotificationTarget | null {
+export function notificationTarget(type: string, params: NotificationParams = {}, isDriver = false): NotificationTarget | null {
   const bookingId = numberOf(params.bookingId);
   const rideId = numberOf(params.rideId);
+  // after the trip: a payment or a rating opens the booking (passenger) or My ride (driver)
+  if (/^(TOP_UP_TO_PAY|CASH_DUE|CASH_CONFIRM_REQUEST|FARE_PAID|RATE_TRIP|PAYMENT_DISPUTED|BOOKING_DEFAULTED|FARE_REFUNDED|NO_SHOW_REVERSED|MARKED_NO_SHOW|DROPPED_OFF)/.test(type)) {
+    if (isDriver || type === "CASH_CONFIRM_REQUEST") return rideId ? { screen: "driverRide", rideId } : null;
+    return bookingId ? { screen: "booking", bookingId } : null;
+  }
   if (/^(TOPUP_|WITHDRAWAL_|DEBT_|TOP_UP_)/.test(type)) return { screen: "wallet" };
   if (/^(DRIVER_|RENEWAL_|VEHICLE_CHANGE_|REVERIFY_|DRIVER_ROLE_)/.test(type)) return { screen: "driverApply" };
   if (type === "CHAT_MESSAGE") return bookingId ? { screen: "conversation", bookingId } : { screen: "chat" };

@@ -163,7 +163,7 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 7     | Booking: search, request, accept   | approved    | 2026-12-13    | see Phase 8 | Approved with Phase 8 by the owner (2026-12-13, "commit everything") |
 | 8     | Chat                               | approved    | 2026-12-13    | smoke 788/788 (13 todo), perf 16/16, live 53/53, typecheck, lint, export | Approved and committed (155be6a) |
 | 9     | The trip                           | done        | 2026-12-13    | smoke 812/812 (13 todo), live 55/55, typecheck, lint | Run without stopping on the owner's instruction (2026-12-13). The map tiles go through the backend tile proxy (B30, F53; DI-37 closed). Device: in the Phase 12 pass |
-| 10    | After the trip: pay, rate, history | not started |               |        |                                                       |
+| 10    | After the trip: pay, rate, history | done        | 2026-12-13    | smoke 836/836 (13 todo), live 59/59, typecheck, lint | Run without stopping (owner, 2026-12-13). Cash: both driver buttons shown (no field says the passenger confirmed) |
 | 11    | Safety and support                 | not started |               |        |                                                       |
 | 12    | Final pass                         | not started |               |        |                                                       |
 | 13    | Push notifications (optional)      | not started |               |        | Can run any time after Phase 2; never blocks Phase 12 |
@@ -685,6 +685,17 @@ What a second look at Phases 1 to 6 and at common practice for joining a mobile 
   - history lists everything;
   - `clock.advance` 24 hours plus `runJob('defaultUnpaid')` → `BOOKING_DEFAULTED` shown.
 - Device: rate a trip and open the history.
+
+
+**As built (Phase 10).**
+
+- **New:** `src/api/payments.ts` (pay, cash confirm, report unpaid, rate, pending ratings), `src/payments.tsx` (`RateTrip`, `PassengerPayment`, `DriverPayment`, `PendingRatings`), the history calls `bookingHistory` and `rideHistory` (paged). `src/fixtures.ts` is gone: no sample data is left.
+- **Passenger (Booking):** a completed unpaid wallet fare shows "Payment due" with Pay now (`INSUFFICIENT_BALANCE` links to the wallet); a cash fare shows "I paid in cash". A paid trip not rated yet shows the rating (1 to 5 stars, required; a review of up to 500 characters counted as characters, optional; sent once); a rated one says how it was rated. Home's "active" list also keeps an unpaid completed booking.
+- **Driver (My ride → Passengers):** completed passengers with their fare; a cash fare not paid shows "Confirm cash received" and "Report not paid" with the 3-day review explained. **Deviation:** the roadmap shows the report only after the passenger confirmed, but the booking has no field for that, so both buttons show and the server's `PASSENGER_NOT_CONFIRMED` explains a report that came too early. A paid passenger not rated yet can be rated.
+- **Ratings prompt:** `GET /ratings/pending` on both home screens ("Rate your trips"), reloaded on RATE_TRIP and FARE_PAID.
+- **History (UC-10):** the passenger's ended bookings (outcome with the reason, fare, payment status, both ratings) or the driver's ended rides (status, reason, completed trips and the fare total, distance), 20 a page with "Show more", "No ride history available" when empty; statuses translated (DI-07 for the history).
+- **Notifications:** TOP_UP_TO_PAY, CASH_DUE, FARE_PAID, RATE_TRIP, PAYMENT_DISPUTED, BOOKING_DEFAULTED, FARE_REFUNDED, NO_SHOW_REVERSED, MARKED_NO_SHOW, DROPPED_OFF open the booking (passenger) or My ride (driver); CASH_CONFIRM_REQUEST opens My ride. `notificationTarget` takes the role.
+- **Tests:** smoke section PY (24); live `live/payments.test.ts` (wallet paid at drop-off, both rate once, histories; cash confirmed by both; cash reported, disputed; unpaid cash defaults after 24 hours with `runJob('defaultUnpaid')`).
 
 ---
 

@@ -33,17 +33,6 @@ export type ScreenId =
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
-type HistoryStatus = "Completed" | "Cancelled" | "No-show";
-
-/** One past ride in the history list. `amount` is a pre-formatted display string. */
-export type HistoryItem = {
-  driver: string;
-  route: string;
-  date: string;
-  status: HistoryStatus;
-  amount: string;
-};
-
 /** Screens the bottom tab bar can open. */
 export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
 

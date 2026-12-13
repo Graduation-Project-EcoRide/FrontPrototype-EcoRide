@@ -27,6 +27,7 @@ import { useNavigation } from "../../state/NavigationContext";
 import { formatDateTime, formatMoney } from "../../api/format";
 import { useWallet } from "../../wallet/useWallet";
 import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
+import { PendingRatings } from "../../payments";
 
 export function HomeScreen() {
   const { rtl, tr } = useLocale();
@@ -57,6 +58,7 @@ export function HomeScreen() {
         </View>
       </View>
       <MaintenanceBanner />
+      <PendingRatings />
       <WalletCard>
         <InfoRow>
           <View style={{ flex: 1 }}>

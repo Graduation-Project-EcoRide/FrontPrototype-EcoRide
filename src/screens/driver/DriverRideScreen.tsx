@@ -5,6 +5,7 @@ import { formatDateTime, formatMoney } from "../../api/format";
 import type { Booking } from "../../api/bookings";
 import { listRideBookings, removePassenger, type RemoveReason } from "../../api/requests";
 import { BookingChip, PersonLine } from "../../bookings";
+import { DriverPayment, RateTrip } from "../../payments";
 import { cancelRide, cancellationPreview, editRide, getDriverRide, type DriverCancelReason, type DriverRide } from "../../api/rides";
 import { Button, Card, Chip, Notice, PageScroll, RouteLine, Txt } from "../../components/primitives";
 import { RideMap } from "../../components/RideMap";
@@ -36,7 +37,7 @@ function Passengers({ ride }: { ride: DriverRide }) {
   const [removing, setRemoving] = useState<{ booking: Booking; free: boolean } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const people = (data ?? []).filter((booking) => booking.status === "accepted" || booking.status === "on_board");
+  const people = (data ?? []).filter((booking) => ["accepted", "on_board", "completed"].includes(booking.status));
 
   const remove = async (reason: RemoveReason) => {
     if (!removing) return;
@@ -69,6 +70,11 @@ function Passengers({ ride }: { ride: DriverRide }) {
         <View key={booking.id} style={{ gap: 8 }}>
           <PersonLine person={booking.passenger} trailing={<BookingChip booking={booking} />} />
           <Txt size={12} color={palette.muted}>{booking.pickup.address} → {booking.dropoff.address}</Txt>
+          {booking.status === "completed" && booking.fare ? <Txt size={13} weight="700">{tr("Fare", "الأجرة")}: {formatMoney(booking.fare, tr)}</Txt> : null}
+          <DriverPayment booking={booking} onChanged={() => void reload()} />
+          {booking.status === "completed" && booking.paymentStatus === "paid" && booking.rating.given == null ? (
+            <RateTrip bookingId={booking.id} name={booking.passenger?.fullName ?? "—"} onRated={() => void reload()} />
+          ) : null}
           {booking.chatOpen ? <View style={{ flexDirection: rtl ? "row-reverse" : "row" }}><Button title={tr("Message", "مراسلة")} compact secondary onPress={() => { setChatBookingId(booking.id); go("conversation"); }} /></View> : null}
           {booking.status === "accepted" && ride.status !== "in_progress" ? (
             removing?.booking.id === booking.id ? (

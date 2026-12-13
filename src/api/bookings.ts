@@ -38,6 +38,12 @@ export async function listMyBookings(status: "active" | "past"): Promise<Booking
   return (await apiRequest("get", "/bookings/mine", { query: { status, pageSize: 50 } })).data;
 }
 
+/** One page of the passenger's history (UC-10): the bookings that ended, newest first. */
+export async function bookingHistory(page: number): Promise<{ items: Booking[]; hasMore: boolean }> {
+  const answer = await apiRequest("get", "/bookings/mine", { query: { status: "past", page, pageSize: 20 } });
+  return { items: answer.data, hasMore: answer.meta.hasMore };
+}
+
 export async function getBooking(id: number): Promise<Booking> {
   return (await apiRequest("get", "/bookings/{id}", { params: { id } })).data;
 }

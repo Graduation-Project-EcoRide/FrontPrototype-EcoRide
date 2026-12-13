@@ -172,12 +172,11 @@ describe("C. Passenger flow", () => {
 
   // C16 (the three sample notifications) was replaced by the real notifications: see section U.
 
-  forLangs("C17", "History shows the 3 sample entries", async ({ lang, t }) => {
+  forLangs("C17", "History shows the ended bookings from the server (section PY has the rest)", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("View ride history", "عرض سجل الرحلات"));
     expect(isAt.history(t)).toBe(true);
-    expect(hasText("Central Station → City Library")).toBe(true);
-    expect(hasText("Downtown → Tech Park")).toBe(true);
-    expect(hasText("Eco Library → Central Square")).toBe(true);
+    expect(mockApi.calls("GET /bookings/mine").some((call) => call.query.status === "past")).toBe(true);
+    expect(hasText(t("Completed", "مكتملة"))).toBe(true);
   });
 });

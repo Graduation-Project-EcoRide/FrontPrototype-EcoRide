@@ -4,6 +4,7 @@ import { bookingCancellationPreview, cancelBooking, changePaymentMethod, getBook
 import { errorMessage } from "../../api/errors";
 import { formatDateTime, formatMoney } from "../../api/format";
 import { reasonText } from "../../api/reasons";
+import { PassengerPayment, RateTrip } from "../../payments";
 import { BookingChip, fareRangeText, Line, PersonLine, useTimeLeft } from "../../bookings";
 import { Button, Card, Notice, PageScroll, RouteLine, Txt } from "../../components/primitives";
 import { AppIcon, ChoiceChips } from "../../components/shared";
@@ -140,6 +141,13 @@ export function BookingScreen() {
         )}
       </Card>
       {message ? <Notice>{message}</Notice> : null}
+      <PassengerPayment booking={booking} onChanged={() => void reload()} />
+      {booking.paymentStatus === "paid" && booking.rating.given == null ? (
+        <Card>
+          <RateTrip bookingId={booking.id} name={booking.ride.driver?.fullName ?? "—"} onRated={() => void reload()} />
+        </Card>
+      ) : null}
+      {booking.rating.given != null ? <Txt size={13} color={palette.muted}>{tr(`You rated this trip ${booking.rating.given}★.`, `قيّمت هذه الرحلة ${booking.rating.given}★.`)}</Txt> : null}
       {cancelling ? (
         <Card>
           <Txt size={16} weight="800" color="accent">{tr("Cancel this booking?", "إلغاء هذا الحجز؟")}</Txt>

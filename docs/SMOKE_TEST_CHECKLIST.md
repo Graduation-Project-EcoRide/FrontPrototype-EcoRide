@@ -74,7 +74,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | C14 | Booking: "Back to rides" | Rides tab | | | |
 | C15 | Map tab (passenger) | "Trip map" and "No trip in progress" (the live trip comes in the trip phase) | | | |
 | C16 | (replaced by the real notifications: see section U below) | | | | |
-| C17 | History | 3 sample entries | | | |
+| C17 | History | The ended bookings from the server (section PY) | | | |
 
 ## D. Wallet, profile, support, security, settings
 
@@ -300,3 +300,15 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | TR6 | Passenger: the Map tab during the ride | "Waiting for the driver", then the live position; after 15 s without a fix, "Last updated hh:mm:ss" | | | |
 | TR7 | Lose the connection and get it back | The passenger's map follows again (the ride room is joined again) | | | |
 | TR8 | Tap RIDE_STARTED or DEPARTURE_SOON | The Map tab | | | |
+
+## PY. After the trip (integration Phase 10)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| PY1 | Booking: a wallet fare the wallet could not pay | "Payment due", Pay now; still too low: a link to the wallet | | | |
+| PY2 | Booking: a cash fare | "I paid in cash" confirms it; the driver is asked to confirm | | | |
+| PY3 | A paid trip | Rate it: stars required, review up to 500 characters, sent once; then "You rated this trip" | | | |
+| PY4 | Driver: My ride after the end, a cash fare | Confirm cash received, or Report not paid (explained if the passenger has not confirmed yet) | | | |
+| PY5 | Home with paid trips not rated | "Rate your trips"; rating one removes it | | | |
+| PY6 | History (passenger, driver) | The ended trips with outcome, fare, payment, ratings; "Show more"; "No ride history available" when empty | | | |
+| PY7 | Tap a payment notification | The booking (passenger) or My ride (driver) | | | |

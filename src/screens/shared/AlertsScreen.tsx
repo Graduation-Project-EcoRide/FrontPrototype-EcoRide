@@ -24,7 +24,7 @@ export function AlertsScreen() {
   useEffect(() => markAllRead, [markAllRead]);
 
   const open = (item: AppNotification) => {
-    const target = notificationTarget(item.type, item.params);
+    const target = notificationTarget(item.type, item.params, isDriver);
     if (target === null) tabTo(isDriver ? "driverHome" : "home");
     else {
       if (target.bookingId !== undefined) (target.screen === "conversation" ? setChatBookingId : setSelectedBookingId)(target.bookingId);

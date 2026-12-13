@@ -17,6 +17,7 @@ import { rideStatusLabel, useUpcomingRides } from "../../driver/rides";
 import { DriverStatusBanner } from "../../driver/DriverStatusBanner";
 import { useWallet } from "../../wallet/useWallet";
 import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
+import { PendingRatings } from "../../payments";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useAppState } from "../../state/AppStateContext";
@@ -38,6 +39,7 @@ export function DriverHomeScreen() {
         </View>
       </View>
       <MaintenanceBanner />
+      <PendingRatings />
       <DriverStatusBanner />
       <WalletCard>
         <Txt size={12} weight="600" color={palette.onTeal}>{tr("AVAILABLE BALANCE", "الرصيد المتاح")}</Txt>

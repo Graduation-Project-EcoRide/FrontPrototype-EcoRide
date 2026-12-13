@@ -32,6 +32,12 @@ export async function listUpcomingRides(): Promise<RideSummary[]> {
   return (await apiRequest("get", "/rides/mine", { query: { status: "upcoming", pageSize: 20 } })).data;
 }
 
+/** One page of the driver's history (UC-10): the rides that ended, newest first, with the fares of their completed trips. */
+export async function rideHistory(page: number): Promise<{ items: RideSummary[]; hasMore: boolean }> {
+  const answer = await apiRequest("get", "/rides/mine", { query: { status: "past", page, pageSize: 20 } });
+  return { items: answer.data, hasMore: answer.meta.hasMore };
+}
+
 /** Edit: before any acceptance everything; after it only the seats, upwards. Send only what changed. */
 export async function editRide(id: number, changes: Partial<RideInput>): Promise<DriverRide> {
   const body: Record<string, unknown> = {};
