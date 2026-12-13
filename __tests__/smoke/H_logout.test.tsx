@@ -3,12 +3,14 @@
  */
 import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
+import { place } from "../apiFixtures";
 import {
   arrowBack,
   forLangs,
   hardwareBack,
   hasText,
   isAt,
+  choosePlace,
   login,
   openTab,
   press,
@@ -71,12 +73,10 @@ describe("H. Logout", () => {
 
     // dirty the session: search fields, a chat message, profile name draft
     await openTab(tabs.rides(t));
-    await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown");
+    await choosePlace(t("Pick-up location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", lang).address);
     await openTab(tabs.home(t));
     await press(t("Message driver", "مراسلة السائق"));
     await typeInto(t("Message", "الرسالة"), "to be wiped");
-    await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
-    expect(hasText("to be wiped")).toBe(true);
     await arrowBack(t); // passenger chat has no tab bar
     await openTab(tabs.settings(t));
     await press("Maya Al-Salem");
@@ -89,9 +89,9 @@ describe("H. Logout", () => {
 
     // passenger Home, default data
     expect(isAt.home(t)).toBe(true);
-    expect(hasText("Alex M.")).toBe(true);
+    expect(hasText("Sam Khoury")).toBe(true);
     await press(t("Message driver", "مراسلة السائق"));
-    expect(hasText("to be wiped")).toBe(false);
+    expect(valueOfLabel(t("Message", "الرسالة"))).toBe("");
     expect(hasText("I’ll be at the north entrance.")).toBe(true);
     await arrowBack(t); // passenger chat has no tab bar
     await openTab(tabs.rides(t));

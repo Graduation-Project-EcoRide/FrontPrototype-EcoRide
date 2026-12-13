@@ -1,79 +1,83 @@
-import { StyleSheet, View } from "react-native";
-import { Button, Card, Field, Notice, PageScroll, Txt } from "../../components/primitives";
-import { AppIcon } from "../../components/shared";
-import { palette, radius } from "../../theme";
+import { useState } from "react";
+import { ApiError } from "../../api/client";
+import { errorMessage } from "../../api/errors";
+import { createRide } from "../../api/rides";
+import { Button, Notice, PageScroll, Txt } from "../../components/primitives";
+import { useDriverProfile } from "../../driver/useDriverProfile";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { validateRideOffer } from "../../validation";
+import { INITIAL_APP_STATE } from "../../state/initialState";
+import { palette } from "../../theme";
+import { validateRidePlan } from "../../validation";
+import { useWallet } from "../../wallet/useWallet";
+import { RideForm } from "./RideForm";
 
+/**
+ * Offering a ride (FR14, UC-12, UC-13). The form keeps its draft while the driver moves between screens. Before the form,
+ * a wallet under the driver minimum or a vehicle change waiting for review explains why publishing is not possible; the
+ * backend still decides and each of its refusals is shown in words.
+ */
 export function OfferRideScreen() {
-  const { tr, rtl } = useLocale();
-  const { previewAction, showNotice } = useNavigation();
-  const {
-    rideFrom, setRideFrom, rideTo, setRideTo, departure, setDeparture, seatCount, setSeatCount,
-    setRidePublishedLocally,
-  } = useAppState();
+  const { tr } = useLocale();
+  const { go, replaceWith, showNotice } = useNavigation();
+  const { rideDraft, setRideDraft } = useAppState();
+  const { profile, loaded } = useDriverProfile();
+  const { wallet } = useWallet();
+  const [sending, setSending] = useState(false);
+  const [refusal, setRefusal] = useState<ApiError | null>(null);
+
+  if (!loaded || !profile) {
+    return <PageScroll><Txt size={14} color={palette.muted}>{loaded ? tr("Only approved drivers can offer rides.", "يمكن للسائقين المعتمدين فقط عرض الرحلات.") : tr("Loading…", "جارٍ التحميل…")}</Txt></PageScroll>;
+  }
+
+  const maxSeats = profile.vehicle.seatCapacity - 1;
+  const blocked = profile.pendingVehicle !== null || (wallet !== null && !wallet.canOfferRides);
+
+  const publish = async () => {
+    const check = validateRidePlan({ ...rideDraft, maxSeats, now: Date.now() });
+    if (!check.ok) {
+      showNotice(
+        {
+          start: tr("Choose the start location.", "اختر موقع الانطلاق."),
+          stop: tr("Choose a place for every stop, or remove the empty one.", "اختر مكاناً لكل محطة أو احذف المحطة الفارغة."),
+          end: tr("Choose the destination.", "اختر الوجهة."),
+          departure: tr("Choose the departure date and time.", "اختر تاريخ المغادرة ووقتها."),
+          window: tr("The departure must be between 90 minutes and 7 days from now.", "يجب أن تكون المغادرة بعد 90 دقيقة إلى 7 أيام من الآن."),
+          seats: tr(`Enter the seats for passengers: 1 to ${maxSeats}.`, `أدخل مقاعد الركاب: من 1 إلى ${maxSeats}.`),
+        }[check.reason],
+      );
+      return;
+    }
+    const { start, end, departureAt } = rideDraft;
+    if (!start || !end || !departureAt) return;
+    setSending(true);
+    setRefusal(null);
+    try {
+      await createRide({ start, end, stops: rideDraft.stops.filter((stop) => stop !== null), departureAt, seats: Number(rideDraft.seats) });
+      setRideDraft(INITIAL_APP_STATE.rideDraft);
+      replaceWith("driverHome", tr("Your ride is published.", "تم نشر رحلتك."));
+    } catch (error) {
+      setRefusal(error instanceof ApiError ? error : new ApiError(0, "NETWORK_ERROR", null));
+      setSending(false);
+    }
+  };
+
   return (
     <PageScroll>
-      <Notice>{tr("Route, fare, and seat rules must be confirmed by the API. Publishing is disabled in this preview.", "يجب تأكيد المسار والأجرة والمقاعد من الواجهة الخلفية. النشر غير متاح في هذه المعاينة.")}</Notice>
-      <Card>
-        <Field label={tr("Start location", "موقع الانطلاق")} placeholder={tr("Enter a location", "أدخل موقعاً")} value={rideFrom} onChangeText={setRideFrom} />
-        <Field label={tr("Destination", "الوجهة")} placeholder={tr("Enter a destination", "أدخل الوجهة")} value={rideTo} onChangeText={setRideTo} />
-        <View style={[styles.formRow, rtl && { flexDirection: "row-reverse" }]}>
-          <View style={{ flex: 1 }}>
-            <Field label={tr("Departure", "المغادرة")} placeholder="Today · 2:30 PM" value={departure} onChangeText={setDeparture} />
-          </View>
-          <View style={{ width: 104 }}>
-            <Field label={tr("Seats", "المقاعد")} placeholder="3" value={seatCount} onChangeText={setSeatCount} keyboardType="number-pad" />
-          </View>
-        </View>
-        <Button title={tr("Add a stop (optional)", "إضافة محطة (اختياري)")} secondary tone="teal" onPress={() => previewAction("Optional stop control shown; route service not connected")} />
-      </Card>
-      <Card>
-        <Txt size={16} weight="700" color={palette.teal}>{tr("Route preview", "معاينة المسار")}</Txt>
-        <View style={[styles.routePreview, rtl && { flexDirection: "row-reverse" }]}>
-          <AppIcon name="navigate-outline" color={palette.teal} size={22} />
-          <View style={{ flex: 1 }}>
-            <Txt size={13} weight="700">{rideFrom || tr("Start point", "نقطة الانطلاق")} → {rideTo || tr("Destination", "الوجهة")}</Txt>
-            <Txt size={12} color={palette.muted}>{tr("OSRM/Nominatim are not connected", "خدمات OSRM وNominatim غير متصلة")}</Txt>
-          </View>
-        </View>
-      </Card>
-      <Button
-        tone="teal"
-        title={tr("Preview ride", "معاينة الرحلة")}
-        onPress={() => {
-          const check = validateRideOffer({ from: rideFrom, to: rideTo, seats: seatCount });
-          if (!check.ok) {
-            showNotice(
-              check.reason === "seats"
-                ? tr("Enter the number of seats (1 or more).", "أدخل عدد المقاعد (1 أو أكثر).")
-                : tr("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
-            );
-            return;
-          }
-          setRidePublishedLocally(true);
-          previewAction("Ride preview saved locally; it was not published");
-        }}
-      />
+      {profile.pendingVehicle ? (
+        <Notice>{tr("A vehicle change is waiting for review. You cannot offer new rides until it is decided.", "تغيير المركبة بانتظار المراجعة. لا يمكنك عرض رحلات جديدة حتى يصدر القرار.")}</Notice>
+      ) : null}
+      {wallet && !wallet.canOfferRides ? (
+        <>
+          <Notice>{tr("Your available balance is below the driver minimum, so you cannot offer a ride yet. Top up your wallet first.", "رصيدك المتاح أقل من الحد الأدنى للسائق، لذلك لا يمكنك عرض رحلة بعد. اشحن محفظتك أولاً.")}</Notice>
+          <Button title={tr("Charge account", "شحن المحفظة")} secondary tone="teal" onPress={() => go("wallet")} />
+        </>
+      ) : null}
+      <RideForm draft={rideDraft} onChange={setRideDraft} maxSeats={maxSeats} vehicleType={profile.vehicle.type} />
+      {refusal ? <Notice>{errorMessage(refusal, tr)}</Notice> : null}
+      {refusal?.code === "BALANCE_BELOW_DRIVER_MINIMUM" ? <Button title={tr("Charge account", "شحن المحفظة")} secondary tone="teal" onPress={() => go("wallet")} /> : null}
+      <Button tone="teal" title={sending ? tr("Publishing…", "جارٍ النشر…") : tr("Publish ride", "نشر الرحلة")} disabled={sending || blocked} onPress={() => void publish()} />
     </PageScroll>
   );
 }
-
-const styles = StyleSheet.create({
-  formRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  routePreview: {
-    minHeight: 58,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: palette.tealWash,
-  },
-});

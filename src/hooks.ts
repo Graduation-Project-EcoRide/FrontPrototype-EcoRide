@@ -1,5 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
-import { OTP_EXPIRY_SECONDS } from "../constants";
+/** The app's small shared hooks: the Android Back key, the OTP countdowns, the language switch. */
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BackHandler } from "react-native";
+import { OTP_EXPIRY_SECONDS } from "./constants";
+import { useLocale } from "./i18n/LocaleContext";
+import { useNavigation } from "./state/NavigationContext";
+
+/**
+ * Android hardware Back key. Subscribes once for the life of the component and always calls the
+ * latest `handler`, so the handler may close over the current screen and state and change on every
+ * render. Return true to consume the press; return false to let the OS do its default (leave the app).
+ */
+export function useAndroidBack(handler: () => boolean) {
+  const latest = useRef(handler);
+  // Updated in a layout effect, so the subscription never calls a handler from an older render.
+  useLayoutEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => latest.current());
+    return () => subscription.remove();
+  }, []);
+}
 
 /**
  * The OTP screen's countdowns: seconds until "Resend code" is offered, and seconds until the code expires.
@@ -34,3 +55,16 @@ export function useOtpTimer(active: boolean, resendStart: number) {
 
 /** What `useOtpTimer` returns, for components that receive the timer as a prop. */
 export type OtpTimer = ReturnType<typeof useOtpTimer>;
+
+/**
+ * Switches the app language and clears the notice (its text is in the old language). Used by the
+ * Settings language row and by the language button on the auth screens.
+ */
+export function useToggleLanguage() {
+  const { toggleLanguage } = useLocale();
+  const { clearNotice } = useNavigation();
+  return () => {
+    toggleLanguage();
+    clearNotice();
+  };
+}

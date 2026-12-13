@@ -3,7 +3,7 @@
 | 1     | Foundation and sign-in             | approved    | 2026-12-12    | smoke 471/471, perf 17/17, live 6/6, typecheck, lint, export | Live cleanup works since the MySQL root password in `.env` was fixed (2026-12-12) |
 # EcoRide: frontend-to-backend integration roadmap
 
-**Status (2026-12-12): Phases 1-4 approved and committed. Phase 5 in progress (see Part F). One open check: pull to refresh on the Wallet (below).**
+**Status (2026-12-13): Phases 1-4 approved and committed. Phases 5 and 6 approved (not committed: the owner holds all commits). Phases 7 and 8 done, waiting for approval (see Part F). The map tile source (DI-37) is deferred to Phase 9 by the owner. Review after Phase 6 done (Part I): role colours fixed, docs merged (14 to 6 files), small code files merged.**
 
 - **Written for:** the AI agent that does the integration (one phase at a time), and the project team.
 - **Goal:** replace the demo (sample data, "preview only" actions) with the real backend in `code/backend`, so every screen does what the backend really does and what `documentation/EcoRide x4.docx` (X4) requires.
@@ -49,7 +49,7 @@ Rule from the owner: **follow the established backend decisions; where none exis
 | D6  | Map display                     | `react-native-maps` with OpenStreetMap tiles and the © OpenStreetMap credit; routes and addresses from the backend (OSRM, Nominatim).                                                                                                                                             | Recommendation (X4 names OpenStreetMap; no Google key) |
 | D7  | Notifications screen            | The notifications received in this session, newest first, kept in memory; plus "needs action" items loaded from the backend (pending ratings, unpaid fares, pending requests).                                                                                                    | Recommendation (the backend stores no notifications)   |
 | D8  | Push                            | Android only, through a development build (optional Phase 13). No iPhone push (it needs a paid Apple account); in-app notifications arrive over the socket while the app is open.                                                                                                 | Recommendation (Expo Go cannot receive FCM pushes)     |
-| D9  | Demo device pass                | Commit the Android emulator results already recorded in `docs/FINAL_DEVICE_PASS.md`; the empty rows are run on the real app in Phase 12.                                                                                                                                          | Recommendation (those screens are being replaced)      |
+| D9  | Demo device pass                | Commit the Android emulator results already recorded in `docs/DEVICE_CHECKS.md`; the empty rows are run on the real app in Phase 12.                                                                                                                                          | Recommendation (those screens are being replaced)      |
 | D10 | Test data                       | Live tests and device checks use `ecoride_test` only, never `ecoride`.                                                                                                                                                                                                            | Project rule (CLAUDE.md)                               |
 | D11 | New packages                    | Approved as listed in Part D, each installed in its phase with `npx expo install`.                                                                                                                                                                                                | Recommendation                                         |
 
@@ -57,6 +57,7 @@ Rule from the owner: **follow the established backend decisions; where none exis
 
 ## Part C. Rules for every phase
 
+0. **Stay inside the plan.** Do only the steps of the current phase, or what the owner asked in the current message. Another library, service, provider, package, decision, business rule, refactor, file move or UI change on a screen the phase does not list needs the owner's "yes" first. When a step cannot be done as written, stop that step and ask in the report; never choose a workaround alone. A bug fix needed for a test or for the phase's own feature is allowed and listed. Ideas go to "Proposed, not done". The full rule is at the top of `CLAUDE.md`.
 1. **One phase at a time.** Do every step of the phase without asking for approval in between. Then write the report (Part F), and **stop until the owner approves**.
 2. **Definition of done** (the same for every phase):
    - `npm run typecheck`, `npm run lint` and `npm test` pass, with no test skipped or weakened;
@@ -79,10 +80,13 @@ Rule from the owner: **follow the established backend decisions; where none exis
    Meanwhile, finish any other step of the phase that does not depend on it. Part E lists the points where this is expected.
 
 8. **Secrets and data.** The token lives only in `expo-secure-store`. Never log tokens, codes, passwords or phone numbers. Money is the backend's 2-decimal string, shown as `12.50 JOD` / `12.50 دينار`, with no float arithmetic. Times arrive in UTC and are shown in Jordan time (Asia/Amman). Dates sent to the backend are `YYYY-MM-DD` Jordan dates.
-9. **Docs stay true.** Update whatever the phase changed in `docs/ARCHITECTURE.md`, `docs/NAVIGATION.md`, `docs/DEFERRED_ISSUES.md`, `docs/SMOKE_TEST_CHECKLIST.md`, `CLAUDE.md` and `README.md`. Fill in this file's progress row and change log.
+9. **Docs stay true.** Update whatever the phase changed in `docs/ARCHITECTURE.md`, `docs/DEFERRED_ISSUES.md`, `docs/SMOKE_TEST_CHECKLIST.md`, `CLAUDE.md` and `README.md`. Fill in this file's progress row and change log.
 10. **UI parity golden.** It changes only through `npm run test:parity:update`; the report lists which screens and languages changed, and the owner's approval of the phase approves it.
 11. **X4 changes.** When a phase decides something that differs from or adds to X4's text, add a row to Part H and list it in the report. Never edit the .docx.
-12. **Git.** Work only in the frontend repo (`code/frontend`). Propose one commit per phase, made after approval, with no `Co-Authored-By` line (team rule 14). Push only when asked.
+12. **Git.** Work only in the frontend repo (`code/frontend`). Propose one commit per phase, made after approval, with no `Co-Authored-By` line (team rule 14). Push only when asked. Commit only when the owner authorizes it (since 2026-12-13 the owner holds all commits).
+13. **Role colours.** The passenger's UI is light green, the driver's dark green (teal) (`design/stitch-mockups`). New UI takes the role's colour from the base components or `useAccent()` / `color="accent"`; a fixed `palette.teal` or `tone="teal"` only on a driver-only screen. A passenger never sees driver teal (see ARCHITECTURE, Theme).
+14. **Keep state true after a gap** (Part I-1). A screen that shows server data reloads it when it opens, when a related socket event arrives, after the socket reconnects and when the app comes back to the foreground.
+15. **One action, one request.** A button that sends something is disabled while its request runs, and a refusal leaves the form as it was.
 
 ---
 
@@ -92,7 +96,7 @@ Rule from the owner: **follow the established backend decisions; where none exis
 
 **2. Smoke tests (`npm test`, no server).** They keep driving the real `App` through its UI, as today.
 
-- **`mockApi`** (`__tests__/helpers/mockApi.ts`) replaces `fetch` with a table of canned answers, for example `mockApi.on('POST /auth/login', 200, { data: … })`. Answers are typed from `schema.d.ts`. An unexpected call fails the test.
+- **`mockApi`** (`__tests__/mockApi.ts`) replaces `fetch` with a table of canned answers, for example `mockApi.on('POST /auth/login', 200, { data: … })`. Answers are typed from `schema.d.ts`. An unexpected call fails the test.
 - A small fake socket emitter lets a test push events.
 - **`signIn(t, user?)`** in `__tests__/helpers.tsx` signs in through the real Login screen with mocked answers. Tests that only need to be signed in keep working when the login flow changes: when a phase changes how screens are reached, it updates the helper once.
 - Each phase rewrites the smoke sections of the screens it integrates and leaves the others alone.
@@ -125,8 +129,8 @@ The iPhone is checked once, in Phase 12 (the owner, notified then).
 | `expo-file-system`                       | 3     | **Added in Phase 3, approved.** Uploading a file: Expo's fetch cannot send React Native's old `{ uri, name, type }` file object, it needs a `File` (also used for the CliQ proof, driver documents and support evidence). |
 | `expo-image`                             | 3     | **Added in Phase 3, approved.** Shows private photos: it sends the `Authorization` header, which React Native's `Image` did not send in Expo Go (found on the device); it also caches, for the lists of driver photos later. |
 | `@react-native-community/datetimepicker` | 4     | Transfer time, expiry dates, departure, search date.                                |
-| `expo-document-picker`                   | 5     | Driver documents may be PDF.                                                        |
-| `expo-location`, `react-native-maps`     | 6     | Places, current location, GPS, the map.                                             |
+| `expo-document-picker`                   | 5     | **Installed in Phase 5.** Driver documents may be PDF. Used with `copyToCacheDirectory: false` (see Phase 5 as built). |
+| `expo-location`, `react-native-maps`     | 6     | **Installed in Phase 6** (`expo install`). Places, current location, the map; GPS tracking in Phase 9. Both are in Expo Go. |
 | `expo-task-manager`                      | 9     | GPS in the background during a ride (the backend requires the permission to start). |
 | `expo-notifications`, `expo-dev-client`  | 13    | The native FCM token and the development build.                                     |
 
@@ -154,10 +158,10 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 2     | Live connection and notifications  | done, waiting for approval | | smoke 503/503 (13 todo), perf 17/17, live 4/4, typecheck, lint, export | Live-test cleanup blocked: MySQL root login refused with the password given in chat and with the one in `.env` (owner) |
 | 3     | Profile and account                | done, waiting for approval | | smoke 550/550 (13 todo), perf 16/16, live 21/21, typecheck, lint, export | Found on the device: Expo's fetch and Image needed two packages not in the plan (see Part D) |
 | 4     | Wallet                             | approved    | 2026-12-12    | smoke 626/626 (13 todo), perf 16/16, live 29/29, typecheck, lint, export | Approved with the golden changes (wallet, driver-home, home in Arabic). Open check: pull to refresh |
-| 5     | Driver application                 | not started |               |        |                                                       |
-| 6     | Maps and offering rides            | not started |               |        |                                                       |
-| 7     | Booking: search, request, accept   | not started |               |        |                                                       |
-| 8     | Chat                               | not started |               |        |                                                       |
+| 5     | Driver application                 | done, waiting for approval | | smoke 662/662 (13 todo), perf 16/16, live 36/36, typecheck, lint, export | Found on the device: Expo Go cannot read the document picker's cache copy (see Phase 5 as built). Wallet pull to refresh verified |
+| 6     | Maps and offering rides            | approved    | 2026-12-13    | smoke 710/710 (13 todo), perf 16/16, live 42/42, typecheck, lint, export | Approved by the owner moving on to Phases 7-8 (2026-12-13); the map tile source (DI-37) is deferred to Phase 9 by the owner |
+| 7     | Booking: search, request, accept   | done, waiting for approval | | with Phase 8: see its row | Step 0 (resync, `useServerData`) adopted from the review (Part I). Device: search, request, live acceptance verified on the emulator |
+| 8     | Chat                               | done, waiting for approval | | smoke 788/788 (13 todo), perf 16/16, live 53/53, typecheck, lint, export | Phases 7 and 8 were run together on the owner's instruction (2026-12-13). Device: send and live receive verified |
 | 9     | The trip                           | not started |               |        |                                                       |
 | 10    | After the trip: pay, rate, history | not started |               |        |                                                       |
 | 11    | Safety and support                 | not started |               |        |                                                       |
@@ -176,6 +180,8 @@ UI parity golden: screens and languages changed (or "unchanged")
 Checks: typecheck / lint / smoke X passed, Y todo / export / live X passed / device: Android emulator EN+AR
 Deferred issues: opened / closed
 X4 changes: new Part H rows (or "none")
+Outside the plan: "none", or each change not in the phase's steps (file, what, why), for the owner to accept or refuse
+Proposed, not done: ideas and improvements noticed (not built)
 Proposed commit: <message>
 Next: Phase N+1, waiting for approval
 ```
@@ -186,6 +192,10 @@ Next: Phase N+1, waiting for approval
 - **Phase 2 (2026-12-12):** the Socket.io connection (`src/realtime/`), the notification texts generated from the backend (`src/notifications/`), the real Notifications screen, the unread dot and the maintenance banner on the home screens, the Jordan-time greeting (DI-13), rejection reasons shown as text, the Settings row text. Necessary: all of it. Optional, done because trivial: the "New" marker stays while the list is open and everything counts as read when the user leaves it. Optional, proposed: show the time of each notification (needs Phase 4's date formatting).
 - **Phase 3 (2026-12-12):** the account in `src/api/me.ts`, `UserPhoto`, a real Personal information screen (photo, name, phone change, ratings), Password and security (change password, log out everywhere, delete account), the role switch through the backend, and three new screens (`changePassword`, `changePhone`, `deleteAccount`). Necessary: all of it, and two packages the device showed were needed (`expo-file-system`, `expo-image`). Optional, proposed: take the photo with the camera, not only from the library; copy for the e-mail field (none, it is removed).
 - **Review after Phase 3 (2026-12-12, Opus):** fixed a race that could sign the user out right after a password or phone change (the server closes this device's socket and revokes the old token before answering; the socket reconnected with the old token and the refusal ended the session; a stale `back()` then left the screen signed in over an empty session). Now `withTokenRotation` and a "replaced socket stays closed" guard; smoke U2c and a live test reproduce it (U2c fails without the fix). Also: logout no longer shows "Your session ended" when the token was already revoked (A28b); uploads get 60 s instead of 15 s; a stored session refused at startup still says "Your session ended". Necessary: all of it.
+- **Phase 5 (2026-12-12):** the driver application, status, renewal and vehicle change (`src/api/driver.ts`, `src/driver/`, three forms), the public settings (`src/api/settings.ts`), the Settings row and the Driver home banner follow the status, the document picker (`expo-document-picker`). Closes DI-27 and the Vehicle year part of DI-32. Necessary: all of it. Optional, not done: opening a submitted document back to the user; showing the time left before re-verification.
+- **Review after Phase 6 (2026-12-13, Opus):** audit of Phases 1-6 against their steps (all built; fixed: "Demo preview · no backend connected" on Home, "Driver preview" on Driver home, "Become a driver" as the title of an approved driver profile); role colours fixed across the app (passenger light green, driver teal: `useAccent`, rule 13; golden changed for 22 screens in both languages); the plan reviewed (Part I, rules 14-15, Phase 7 step 0, Phase 12 step 5); files reduced: docs 14 to 6 (REFACTORING_HISTORY, DEVICE_CHECKS, NAVIGATION into ARCHITECTURE), `src/hooks.ts`, `src/places/location.ts`, `src/driver/rides.ts`, `src/components/pickFile.ts`, the event lists into their hooks, `RealtimeConnection` into `useSocket.ts`, `__tests__/mockDevice.tsx`.
+- **Phases 7 and 8 (2026-12-13):** the booking handshake and the chat. Step 0: `useServerData` (reload on open, on socket events, on notifications, after a reconnect and on return to the app) and `onReconnect`; the four earlier data hooks moved onto it with their tests unchanged. Passenger: `src/api/bookings.ts`, a real Find a ride (map search places, a day today to +7, rides with the driver, vehicle, seats and fare range, "No rides found" with `alternativeTimes`), Ride details (public ride, driver profile and reviews, map, wallet or cash, the deposit, the request and its refusals), the real Booking screen (pending with the time left, accepted with the plate, end states with the reason, payment change, cancel with its cost), real Home bookings. Driver: `src/api/requests.ts`, Passenger requests (accept, reject with a reason), My ride passengers (remove with the cost, message). Chat: `src/api/chat.ts`, the Messages list, a new `conversation` screen (history by pages, live `chat:message`, 1-1000 characters counted as the backend counts, "Chat closed"). Notifications of the booking family open the booking, the requests or My ride; `CHAT_MESSAGE` opens the conversation. Necessary: all of it. Optional, not done: pending counts on the Driver home cards, a Messages tab for the passenger.
+- **Phase 6 (2026-12-13):** places and routes (`src/api/geo.ts`, `src/places/`: `PlaceField`, current location, the planned route), the map (`RideMap`, replaces `MapPreview`), the driver's rides (`src/api/rides.ts`, `src/driver/rides.ts`), a real Create ride form with stops, departure and seats checks and the route preview with the estimated fare, Driver home listing the real upcoming rides, a new My ride screen (details, edit, cancel with its cost), the driver Map tab showing the next ride, and Settings → Location services showing the real permission. Necessary: all of it. Optional, not done: pending-request counts on the Driver home cards (the list does not carry them; they are on My ride), a map the user can pan inside a form.
 - **Phase 4 (2026-12-12):** the wallet in src/api/wallet.ts and src/wallet/, formatting and reason texts shared (format.ts, reasons.ts), DateTimeField and pickImage, a real Wallet screen (balances, CliQ top-up, withdrawal, ledger) and real balances on both homes. Necessary: all of it. Optional, proposed: show a top-up proof back to the user; a transfer time that defaults to now.
 
 ---
@@ -194,7 +204,7 @@ Next: Phase N+1, waiting for approval
 
 | What | Why it is open | Verified in |
 | ---- | -------------- | ----------- |
-| Pull to refresh on the Wallet (`PageScroll` `onRefresh`, Phase 4) | The Jest tests cannot pull a scroll view down, and the device check of Phase 4 did not do it. The reload that a money notification triggers is tested. | Phase 5 device check (a swipe down on the open Wallet while a top-up is approved through the API) |
+| *(none)* | Pull to refresh on the Wallet was verified in the Phase 5 device check: a swipe down on the open Wallet sent a new `GET /wallet` (DI-36 closed). | |
 
 ---
 
@@ -225,6 +235,24 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 | H3 | UC-ER-11, NFR04, scope and limitations      | Push notifications on iOS need the Apple Developer Program (paid) and an APNs key. In the delivered project push works on Android only; on iOS the same events arrive as in-app notifications while the app is open (Socket.io). Add this to the limitations. | D8, Phase 13                       |
 | H4 | UC-ER-11                                    | Add: the Notifications screen lists the notifications received in the current session (newest first); no notification history is stored on the server. A maintenance broadcast also shows a banner on the home screen until it is dismissed.                  | D7, Phase 2                        |
 | H5 | UC-ER-07, FR25                              | Add "log out on all devices" to the profile and settings options (the backend has it: F20, `POST /auth/logout-all`); the role switch is offered only to an approved (or suspended) driver.                                                                  | Phase 3                            |
+| H6 | FR01, FR13, UC-ER-15, UC-ER-18               | State the driver application fields: plate (capital letters, digits and "-", up to 15), vehicle model, colour, electric or hybrid, seats 2 to 9 (the driver included), driving licence and vehicle licence each with an expiry date after today, insurance, the terms. Documents are a photo (JPEG or PNG) or a PDF, up to 5 MB. A renewal sends one or both licences; a vehicle change sends the vehicle, its licence and the insurance; only one of renewal and vehicle change can wait at a time, and no new rides can be offered while a vehicle change waits. There is no "vehicle year". | Phase 5                            |
+| H7 | FR14, UC-12, UC-13, UC-22, UC-24, FR18, FR24 | State the ride rules the app and the backend apply: the departure is 90 minutes to 7 days ahead; seats 1 to the vehicle's seats minus the driver; at most 5 stops, in order, each adding at most 15 km to the route; at most 4 active rides; the driver's available balance at least the driver minimum; no overlap with another ride or an accepted booking; not after the re-verification date; no new rides while a vehicle change waits. The fare shown while offering is an estimate (rate × km of the whole route). After a passenger is accepted only the seats can change, and only upwards. Cancelling is free 12 hours or more before departure, otherwise the driver pays 1.00 JOD to each accepted passenger. | Phase 6                            |
+| H8 | FR07-FR10, FR15, UC-03, UC-04, UC-14 | State the booking rules the app shows: a seat request holds the 1.00 JOD deposit from the wallet; at most 3 pending requests per passenger and 8 per ride; a ride found must leave in 60 minutes or more and pass within the match radius (1 km) of both points, in that order; a pending request expires after 12 hours or 30 minutes before departure; the passenger cancels free within 15 minutes of the acceptance (while the ride is 60 minutes or more away) or 9 hours or more before departure, otherwise the deposit goes to the driver; wallet or cash can change until the fare is paid; a driver removes an accepted passenger free within 10 minutes of the acceptance, otherwise pays 1.00 JOD compensation. | Phase 7 |
+| H9 | FR23, FR11 | State the chat rules: it opens when the driver accepts and closes when the passenger boards or the booking ends (the history stays readable); a message is 1 to 1000 characters (an emoji counts as one) and is kept for one month; the push notification shows the sender's own words, not translated. | Phase 8 |
+
+---
+
+## Part I. Review of the plan (2026-12-13, after Phase 6)
+
+What a second look at Phases 1 to 6 and at common practice for joining a mobile frontend to an existing backend changes in the plan. Items already built (typed client generated from OpenAPI, one error-code table, socket events that only trigger a reload, live tests against the real stack, a UI golden) are kept as they are.
+
+1. **Resync after a gap (adopted: Phase 7 step 0, rule 14).** Socket.io reconnects by itself but does not replay missed events, and rooms are not restored (backend `docs/socket-events.md`). Today a screen reloads on open and on its events only, so after a lost connection or a phone that slept, a balance or a ride can stay stale until the user leaves the screen. Reload on reconnect and on foreground.
+2. **One loading pattern (adopted: Phase 7 step 0).** `useWallet`, `useLedger`, `useDriverProfile` and `useUpcomingRides` repeat the same load / reload / event / error code. One small helper removes the repetition and makes rule 14 one change instead of one per screen. A library (TanStack Query) would do the same and more (cache, retries, dedupe); it is not taken now because the app has no shared cache need yet and every new dependency must pass Expo Go and the golden. Re-judge in Phase 12.
+3. **Contract drift (adopted: Phase 12).** S11 already fails when a path or code is missing; Phase 12 adds "`api:sync` leaves no diff", so a change of shape is caught too.
+4. **Map tiles (open decision, DI-37).** Decide before Phase 9, which is the phase that depends most on the map.
+5. **CI (adopted: Phase 12).** Typecheck, lint, smoke and perf need no server and run in a minute or two: run them on every push.
+6. **Repeatable device flows (proposed, optional).** The device checks are done by hand through an emulator that is slow to drive. A few Maestro flows (YAML, run against Expo Go) for sign-in, top-up and offering a ride would make the Phase 12 device pass repeatable. Optional; decided by the owner in Phase 12.
+7. **Role colours (done 2026-12-13, rule 13).** The base components defaulted to driver teal and the tab bar to passenger green, so the passenger UI was mostly teal and shared screens did not follow the role. Fixed with `useAccent()`; see ARCHITECTURE, Theme.
 
 ---
 
@@ -238,7 +266,7 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 
 1. **Baseline.**
    - Fix the failing smoke test S1: 13 files are CRLF in the working copy because this repo's `core.autocrlf` is `true`. Run `git config core.autocrlf false`, then `git checkout -- <those files>` (git shows them as unchanged, so nothing is lost).
-   - Commit `docs/FINAL_DEVICE_PASS.md` as recorded (D9), with a top note that the empty rows move to Phase 12.
+   - Commit `docs/DEVICE_CHECKS.md` as recorded (D9), with a top note that the empty rows move to Phase 12.
    - Mark the local `FrontEnd_Refactoring_Plan.md` (project root) as finished, pointing here.
    - Confirm all 20 smoke suites pass before going on.
 2. **API layer** (`src/api/`):
@@ -373,7 +401,7 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 
    It refreshes on `DRIVER_*`, `RENEWAL_*` and `VEHICLE_CHANGE_*`.
 
-4. **Renewal:** one or both licences, each with its new expiry date. **Vehicle change:** the vehicle fields, the vehicle licence and the insurance; show that no new rides can be offered while it waits. `REVERIFY_REMINDER` opens the renewal form.
+4. **Renewal:** one or both licences, each with its new expiry date. **Vehicle change:** the vehicle fields, the vehicle licence and the insurance; show that no new rides can be offered while it waits. `REVERIFY_REMINDER` opens the driver screen, which shows the status with the "Send renewed documents" button (deviation: one step instead of a direct form, because the screen already offers the renewal and a suspended or waiting state must be seen first).
 
 **Screens checked.** Become a driver, the Settings row, the top of Driver home (section E). Remove the "preview" document controls.
 
@@ -384,6 +412,18 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
   - a rejection with `DOCUMENT_EXPIRED` shows its reason;
   - a renewal and a vehicle change are accepted as pending.
 - Device: apply with a picked PDF; the approval arrives live.
+
+**As built (Phase 5).**
+
+- New: `src/api/driver.ts`, `src/api/settings.ts` (+ `SettingsProvider`), `pickDocument` (`src/components/pickFile.ts`), `src/driver/` (`useDriverProfile`, `DriverStatusSync`, `DriverStatusBanner`, `driverEvents`), `src/screens/driver/driverForms.tsx` and `driverFormParts.tsx`. `DriverApplyScreen` is now status-driven: not applied -> the form; pending; rejected (reasons, Apply again); approved (vehicle, re-verification date, wallet minimum, Send renewed documents, Change vehicle); suspended (Send renewed documents only). While a renewal or a vehicle change waits, no new request can be sent.
+- Settings row follows the status (Apply to drive / Driver application / Driver profile). Driver home shows a banner for a suspension or a waiting vehicle change.
+- Removed: Vehicle year, "preview" document controls, `REQUIRED_DOCUMENT_COUNT`, `documentsPreviewed`. Drafts in the app state: plate, model, colour, seats, the three documents and the two expiry dates; they are cleared after a successful send and by logout. Renewal and vehicle change keep their own state in the screen.
+- Validation (in `src/validation.ts`, same as the backend): plate capitals, digits and `-` up to 15 (typed in lower case is sent in capitals); model 1-60; colour 1-30; seats 2-9 (the driver included); expiry dates strictly after today; photo (JPEG, PNG) or PDF up to 5 MB.
+- **Found on the device:** Expo Go refused `new File(uri).bytes()` on the picker's cache copy ("Missing 'READ' permission"), which showed as "Cannot reach the server". The picker now keeps the original `content://` address (`copyToCacheDirectory: false`), which `new File(uri)` reads. Smoke tests cannot show this; the live test reads real files through a stub of `expo-file-system`.
+- Live tests (`live/driver.test.ts`, 7): settings, no profile, application with PNG, PDF and JPEG, approval with `DRIVER_APPROVED` and the role switch, rejection with reasons and apply again, `DOCUMENT_EXPIRED` and `PLATE_ALREADY_REGISTERED`, renewal then vehicle change one at a time.
+- Device (Android emulator): the form, the system file picker (PDF and image), the date dialog (earlier days greyed), the send, the pending view, the live approval (the screen changed to "Approved driver" with the vehicle and the 5.00 JOD minimum), and the Wallet pull to refresh (DI-36).
+- Not checked on a device: the Arabic form, renewal and vehicle change (Jest only).
+- **Home bell fix (owner request after Phase 5):** Home showed two notification bells, because Phase 3 added the bell to the global header (`AppShell`) and the old bell stayed inside `HomeScreen` and `DriverHomeScreen`. The page bells and the unused `iconButton` style are removed; the header bell (with the unread dot) is the only one. Tests C1 and E1b count exactly one bell. Golden changed for `home` and `driver-home` (en, ar). Checked on the device in English and Arabic (the bell sits top right in English, top left in Arabic).
 
 ---
 
@@ -428,6 +468,18 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
   - a free cancellation.
 - Device (real maps, Docker): suggestions, current location (set with the emulator's location tool), create a ride with one stop, the map draws it.
 
+**As built (Phase 6).**
+
+- New: `src/api/geo.ts`, `src/api/rides.ts`, `src/places/` (`PlaceField`, `location.ts` with the current place and the permission, `usePlannedRoute`), `src/driver/rides.ts` (`useUpcomingRides`, the status texts), `src/components/RideMap.tsx`, `src/screens/driver/RideForm.tsx` (create and edit share it), `DriverRideScreen` (the new `driverRide` stack screen, "My ride"). `MapPreview` and the sample ride are gone; `validateRideOffer` became `validateRidePlan`.
+- **Place field:** 3 characters, 400 ms pause, the answer in the app's language; choosing stores `{ address, lng, lat }`; typing again clears the choice; "Use my location" asks the foreground permission, reads the position and its address. Refusals shown in words: no match, search down, permission refused, no position, outside Jordan.
+- **Create a ride:** start, up to 5 stops (add, remove, in order), destination, departure (date then time dialog, opening on the first allowed day; 90 minutes to 7 days is checked before sending), seats 1 to the vehicle's seats minus the driver, and the route preview: map, distance, minutes and the estimated fare (public rate × km, labelled an estimate). Before the form: a wallet under the driver minimum or a vehicle change waiting explains why publishing is blocked (the wallet button opens the Wallet). Every backend refusal has a text. The draft (`rideDraft` in the app state) survives navigation and is emptied by a publish and by logout.
+- **Driver home:** the real upcoming rides (status, departure, route, seats free); it reloads on `ride:updated` and `booking:updated`. **My ride** shows the details and the counts, the map, Edit and Cancel. Edit: before any acceptance everything; after it only the seats, upwards (the form says why). Cancel: the cost first (free, or late with 1.00 JOD to each accepted passenger), then a reason. A ride cancelled or changed by someone else reloads on `ride:updated` (the backend does not send it for the driver's own edit; the screen updates from the answer).
+- The driver Map tab shows the route of the next ride; the passenger Map tab says "No trip in progress" until the trip phase. Settings → Location services shows Allowed / Blocked / Not asked yet and asks, or opens the phone's settings.
+- **Deviation from the roadmap:** the Driver home list does not show the pending-request count, because `GET /rides/mine` has no counts; My ride shows them. **`RideMap` is not pannable by default** (a map inside a scrolling page swallowed the swipe that scrolls the page; found on the device); `interactive` turns it on for the full-screen map of Phase 9.
+- **Found on the device (Android emulator, English, the real Docker maps):** (1) **map tiles:** tile.openstreetmap.org answers the app with its "access blocked / tile usage policy" image, because the Android map component cannot send an identifying User-Agent; the route line, the pins and the addresses are fine. Open decision DI-37. The tile address is `EXPO_PUBLIC_MAP_TILES_URL` (default: the OSM server of D6). (2) The date dialog opened on the last allowed day; now on the first (fixed and re-checked). (3) A swipe on the map panned the map instead of the page (fixed: the map is not pannable). (4) "Use my location": the real permission dialogs (coarse, then fine) appear and the row changes to Allowed; the emulator has no GPS fix, so the position step ends in the "position is not available" message (the message was checked; the success path is Jest and the live address tests).
+- Device, verified: Settings row and permission, the real Nominatim search in English, both places chosen, the route and the estimated fare (8.9 km · 14 min · 0.36 JOD), start, stop and destination pins, a ride published from the real form and listed on Driver home, My ride of a seed ride with 2 stops and its counts, the Arabic Create form and Driver home (mirrored), the date dialog default. **Not checked on a device:** the Arabic place search, edit, cancel (Jest and live only).
+- Tests: smoke section Y (new, 59), the old E4 to E6, E11 and K10 are replaced by it; live `live/rides.test.ts` (6); a fake map and fake location (`__tests__/mockDevice.tsx`). Golden: `home` and `driver-home` changed in the home-bell fix; in Phase 6 `driver-home`, `offer-ride`, `map-driver`, `map-passenger`, `settings`, `logout-dialog` changed and `driver-home-ride`, `driver-ride`, `offer-ride-filled` were added (all in English and Arabic).
+
 ---
 
 ## Phase 7. Booking: search, request, accept
@@ -438,6 +490,7 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 
 **Steps**
 
+0. **Resync and one loading pattern (Part I-1, I-2), before the booking screens multiply the lists. DONE in Phase 7 (see As built).** A small `useServerData(load, { events })` helper (state, reload, socket events, reload on socket reconnect and on app foreground through `AppState`); `useWallet`, `useLedger`, `useDriverProfile` and `useUpcomingRides` move onto it with their tests unchanged, and the new booking lists use it from the start.
 1. **`src/api/bookings.ts`:** search, request, `bookings/mine`, one booking, cancellation preview, cancel, payment method. **`src/api/requests.ts`:** a ride's requests and bookings, accept, reject, remove preview, remove.
 2. **Find a ride:**
    - pickup, drop-off and the date (today to 7 days ahead);
@@ -481,6 +534,21 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
   - a removal within 10 minutes is free.
 - Device: search and request on the emulator; accept made through the API appears live.
 
+
+**As built (Phase 7).**
+
+- **Step 0:** `useServerData(load, { events, notifications })` in `src/realtime/useSocket.ts`: loads when the screen opens, on the socket events, on notifications of a type pattern, after a reconnect (`onReconnect` in `socket.ts`: the second `connect` of a socket) and when `AppState` becomes active; `reload()` and `setData()` for pull to refresh and answers. `useWallet`, `useLedger`, `useDriverProfile` and `useUpcomingRides` use it; their tests did not change. Smoke Z4 and Z4b test the reconnect and the foreground reload.
+- **New:** `src/api/bookings.ts` (search, request, mine, one, cancellation preview, cancel, payment method, the public ride and profile), `src/api/requests.ts` (a ride's requests and bookings, accept, reject, remove), `src/bookings.tsx` (status chip, fare range, rating line, person row, time left), `RideCard` for a search result. `BookingScreen`, `RideDetailScreen`, `RidesScreen`, `HomeScreen` (bookings) and `RequestsScreen` are real; the sample rides, bookings and requests (`fixtures.ts`), `DemoBadge`, `integrationStatus`, `validateSearch` are gone. The state: `rideSearch`, `searchResult`, `selectedRide`, `selectedBookingId`, `paymentMethod` (`wallet` | `cash`).
+- **Find a ride:** pick-up and drop-off with `PlaceField`, the day with the date dialog (today to 7 days ahead), `GET /rides/search`. Results show the driver, rating, vehicle type, departure, seats left and the fare range of the passenger's own part (`0.10 – 0.20 JOD`). Nothing that day: the later rides on the route (`alternativeTimes`), or "No rides found".
+- **Ride details:** `GET /rides/{id}` and `GET /users/{id}/profile`, the map, up to 3 reviews, the payment choice and the deposit from the public settings. Request to join: each refusal has a text (not available, own ride, too soon, already requested, no match, 3 pending, overlap, balance); a low balance links to the wallet.
+- **Booking:** pending (with the time left), accepted (plate, "Message driver"), on board, completed, and rejected, expired or cancelled with the reason. It follows `booking:updated` and the booking notifications. The payment method changes until the fare is paid. Cancel: `GET /bookings/{id}/cancellation-preview` first (free, or "the deposit goes to the driver"), then confirm.
+- **Home:** the active bookings with their states; "Message driver" only when `chatOpen`; "Open" shows the booking. (The Cancel button of the sample cards is now inside the booking.)
+- **Passenger requests (driver):** the upcoming rides that have pending requests, oldest first: name, photo, rating, pick-up and drop-off, fare, time left. Accept; Reject with a reason code. `RIDE_FULL`, `REQUEST_EXPIRED`, `NOT_PENDING` refresh the list.
+- **My ride → Passengers:** accepted and on-board passengers, Message, and Remove for an accepted one before the start: the cost is shown first (free within 10 minutes of the acceptance, otherwise 1.00 JOD compensation) with a reason code. **The backend has no remove preview, so the cost is worked out from `acceptedAt`; the answer of the server (`late`, `compensation`) decides.** My ride reloads on `BOOKING_REQUEST_RECEIVED` and `booking:updated`.
+- **Notifications:** `notificationTarget(type, params)` returns the screen and the booking or ride (the backend sends the ids as **numbers**, found by the live test). A passenger's BOOKING_*, RIDE_UPDATED, RIDE_CANCELLED, RIDE_EXPIRED, PASSENGER_REMOVED open the booking; BOOKING_REQUEST_RECEIVED opens Passenger requests; a cancellation by the passenger or the system opens My ride. DEPOSIT_RECEIVED has no ride id, so it opens Home.
+- **Deviations / not done:** "Pending requests" are not on the Driver home cards (the list has no counts). The Booking title is "Booking" (it was "Booking preview"). Home's sample "Cancel" became "Open".
+- **Device (Android emulator, the real maps, English):** Home with the real bookings (On board with the chat closed, Booked with Message driver); the Rides search with two real Nominatim places and a day from the dialog (13 to 20 Dec allowed); the result with the fare range; Ride details with reviews and the map; Request to join; the pending booking with "12 h 0 min"; the driver accepted through the API and the open Booking screen turned to "Booked" with the plate and the chat button by itself, and Ride details' seats went from 3 to 2. A real search of 1.2 km off the ride found nothing (the 1 km match radius, correct). **Not checked on a device:** cancel, the payment change, Arabic, the driver's screens (Jest and live only).
+
 ---
 
 ## Phase 8. Chat
@@ -511,6 +579,15 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 
 - Live: the passenger and the driver exchange messages and each receives the other's `chat:message`; a stranger gets 404; after on board → `CHAT_CLOSED`.
 - Device: a message sent through the API appears live.
+
+
+**As built (Phase 8).**
+
+- **New:** `src/api/chat.ts` (`loadChat` reads the history page by page with `after`, 100 at a time; `sendMessage`), `ConversationScreen` (the new `conversation` stack screen), `ChatScreen` is now the Messages list. The state: `chatDrafts` (one draft per booking) and `chatBookingId`; `chatMessages`, `messageCount` and the sample conversation are gone.
+- **The list:** the driver's accepted bookings on the upcoming and in-progress rides; for a passenger (reached from a notification) the active bookings with `chatOpen`. The driver's Messages tab opens it; a row opens the conversation and Back returns to the list.
+- **The conversation:** the other person on top (from `GET /bookings/{id}`), the history, live `chat:message` (shown once; the sender's own echo is not repeated; another booking's message is ignored), reload after a reconnect and on return to the app, the composer with the counter. A message is 1 to 1000 **characters** (an emoji is one; the backend counts the same way); a whitespace message is ignored; `MESSAGE_TOO_LONG` and `CHAT_CLOSED` have texts; once the chat is closed (the passenger boarded, the booking ended) the history stays and the composer is replaced by "Chat closed".
+- **Ways in:** Home's and the Booking's "Message driver", My ride's "Message", the Messages tab (driver) and a `CHAT_MESSAGE` notification.
+- **Device (emulator):** the passenger opened the conversation from the accepted booking, sent a message, and the driver's reply sent through the API appeared live. **Not checked on a device:** Arabic, the driver's Messages list, "Chat closed".
 
 ---
 
@@ -651,15 +728,16 @@ Kept like `documentation/backend-fixes.md` section 5, which points here. **Do no
 4. **Device pass:**
    - on the Android emulator (the agent), in English and Arabic;
    - on the iPhone (the owner, asked now per Part E);
-   - the checklist is `docs/INTEGRATION_DEVICE_PASS.md`: the still-valid rows of `FINAL_DEVICE_PASS.md` (RTL, keyboard, Back, accessibility, startup, measurements) plus one row per real flow.
+   - the checklist is `docs/INTEGRATION_DEVICE_PASS.md`: the still-valid rows of `DEVICE_CHECKS.md` (RTL, keyboard, Back, accessibility, startup, measurements) plus one row per real flow.
 
    Each failure becomes a fix with a test.
 
-5. `npm run perf`: the budgets still pass; record the numbers in `docs/PERFORMANCE.md`.
-6. **Docs:**
+5. **Contract and CI (Part I-3, I-5):** `npm run api:sync` leaves no diff (the generated types equal the backend's `openapi.yaml`); a GitHub Actions workflow runs typecheck, lint, smoke and perf on every push (the live tests stay local: they need MySQL).
+6. `npm run perf`: the budgets still pass; record the numbers in `docs/REFACTORING_HISTORY.md`.
+7. **Docs:**
    - `README.md` (running against the backend);
    - `docs/ARCHITECTURE.md`;
-   - `docs/SECURITY.md` (token storage; HTTPS needed in production);
+   - `docs/REFACTORING_HISTORY.md` (token storage; HTTPS needed in production);
    - `CLAUDE.md` (the "frontend-only demo" text replaced);
    - `docs/DEFERRED_ISSUES.md` (every item closed or re-targeted);
    - this file, marked complete.

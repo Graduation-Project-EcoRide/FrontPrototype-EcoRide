@@ -1,5 +1,5 @@
 /**
- * Section E: Driver flow. Mirrors docs/SMOKE_TEST_CHECKLIST.md E1-E16. E17 is automated only (DI-23).
+ * Section E: Driver flow. Mirrors docs/SMOKE_TEST_CHECKLIST.md E1-E16. E17 is automated only (DI-23). Offering, editing and cancelling rides is section Y.
  */
 import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
@@ -9,6 +9,7 @@ import {
   hasText,
   isAt,
   login,
+  openApplication,
   openTab,
   press,
   pressRole,
@@ -35,6 +36,11 @@ const departLabel = (t: Tr) => t("Departure", "المغادرة");
 const seatsLabel = (t: Tr) => t("Seats", "المقاعد");
 
 describe("E. Driver flow", () => {
+  forLangs("E1b", "Driver home has exactly one notification bell", async ({ lang, t }) => {
+    await atDriverHome(lang, t);
+    expect(screen.queryAllByLabelText(t("Notifications", "الإشعارات"))).toHaveLength(1);
+  });
+
   forLangs("E1", "Switch role opens Driver home with the driver tab bar", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     expect(isAt.driverHome(t)).toBe(true);
@@ -44,11 +50,12 @@ describe("E. Driver flow", () => {
     expect(screen.queryByRole("tab", { name: tabs.rides(t) })).toBeNull();
   });
 
-  forLangs("E2", "Driver home shows the balance, the sample ride and the create button", async ({ lang, t }) => {
+  forLangs("E2", "Driver home shows the balance, the create button and no sample ride", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     expect(hasText(t("12.50 JOD", "12.50 دينار"))).toBe(true);
     expect(hasText(t("Create new ride", "إنشاء رحلة جديدة"))).toBe(true);
-    expect(hasText("Northtown Mall")).toBe(true);
+    expect(hasText(t("You have no upcoming rides. Create one above.", "ليس لديك رحلات قادمة. أنشئ رحلة من الأعلى."))).toBe(true);
+    expect(hasText("Northtown Mall")).toBe(false);
   });
 
   forLangs("E3", "'Create new ride' opens the create-ride screen", async ({ lang, t }) => {
@@ -56,40 +63,6 @@ describe("E. Driver flow", () => {
     await createRide(t);
     expect(isAt.offerRide(t)).toBe(true);
     expect(hasText(t("Create a ride", "إنشاء رحلة"))).toBe(true);
-  });
-
-  forLangs("E4", "preview with empty fields shows the notice", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await createRide(t);
-    await press(t("Preview ride", "معاينة الرحلة"));
-    expect(hasText(t("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."))).toBe(true);
-  });
-
-  forLangs("E5", "typed ride values are kept after leaving and returning", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await createRide(t);
-    await typeInto(startLabel(t), "Downtown");
-    await typeInto(destLabel(t), "Northtown");
-    await typeInto(departLabel(t), "Today · 4:00 PM");
-    await typeInto(seatsLabel(t), "2");
-    await arrowBack(t);
-    expect(isAt.driverHome(t)).toBe(true);
-    await createRide(t);
-    expect(valueOfLabel(startLabel(t))).toBe("Downtown");
-    expect(valueOfLabel(destLabel(t))).toBe("Northtown");
-    expect(valueOfLabel(departLabel(t))).toBe("Today · 4:00 PM");
-    expect(valueOfLabel(seatsLabel(t))).toBe("2");
-  });
-
-  forLangs("E6", "preview with both locations saves locally and updates the chip", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await createRide(t);
-    await typeInto(startLabel(t), "Downtown");
-    await typeInto(destLabel(t), "Northtown");
-    await press(t("Preview ride", "معاينة الرحلة"));
-    expect(hasText(/Ride preview saved locally; it was not published/)).toBe(true);
-    await arrowBack(t);
-    expect(hasText(t("Local preview", "معاينة محلية"))).toBe(true);
   });
 
   forLangs("E7", "'Manage requests' opens requests and the driver's Home tab is highlighted (DI-09)", async ({ lang, t }) => {
@@ -106,15 +79,7 @@ describe("E. Driver flow", () => {
     expect(isAt.driverHome(t)).toBe(true);
   });
 
-  forLangs("E8", "accept and reject show notices only", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await press(t("Manage requests", "إدارة الطلبات"));
-    await press(t("Preview accept", "معاينة القبول"));
-    expect(hasText(/Request acceptance previewed; no seat was reserved/)).toBe(true);
-    await press(t("Reject", "رفض"));
-    expect(hasText(/Request rejection previewed; no status changed/)).toBe(true);
-    expect(isAt.requests(t)).toBe(true);
-  });
+  // E8 (accept and reject) is real now and lives in section Z (Z8).
 
   forLangs("E9", "accepted-ride messages and Messages tab open chat with tabs visible", async ({ lang, t }) => {
     await atDriverHome(lang, t);
@@ -126,73 +91,19 @@ describe("E. Driver flow", () => {
     expect(isAt.chat(t)).toBe(true);
   });
 
-  forLangs("E10", "driver Map shows Active ride and its preview buttons", async ({ lang, t }) => {
+  forLangs("E10", "driver Map shows the next ride, with nothing when there is none", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await openTab(tabs.map(t));
     expect(isAt.mapDriver(t)).toBe(true);
-    await press(t("Preview finish", "معاينة الإنهاء"));
-    expect(hasText(/Finish-ride previewed; trip state not changed/)).toBe(true);
-    await press(t("Preview no-show report", "معاينة بلاغ عدم الحضور"));
-    expect(hasText(/No-show evidence flow is not connected/)).toBe(true);
-  });
-
-  forLangs("E11", "'Message passenger' opens chat", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.map(t));
-    await press(t("Message passenger", "مراسلة الراكب"));
-    expect(isAt.chat(t)).toBe(true);
+    expect(hasText(t("You have no upcoming rides. Create one from Home.", "ليس لديك رحلات قادمة. أنشئ رحلة من الرئيسية."))).toBe(true);
+    expect(hasText(/Finish-ride previewed|Sarah J./)).toBe(false);
   });
 
   forLangs("E12", "'Apply to drive' opens the application form", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
+    await startApp(lang);
+    await openApplication(t);
     expect(isAt.driverApply(t)).toBe(true);
-    expect(hasText(t("Become a driver", "انضم كسائق"))).toBe(true);
-  });
-
-  forLangs("E13", "vehicle make and year are kept after leaving and returning", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
-    const make = t("Vehicle make and model", "الشركة والطراز");
-    const year = t("Vehicle year", "سنة الصنع");
-    await typeInto(make, "Hyundai Ioniq");
-    await typeInto(year, "2024");
-    await arrowBack(t);
-    await press(rows.applyToDrive(t));
-    expect(valueOfLabel(make)).toBe("Hyundai Ioniq");
-    expect(valueOfLabel(year)).toBe("2024");
-  });
-
-  forLangs("E14", "preview application without documents/terms shows the notice", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
-    await press(t("Preview application", "معاينة الطلب"));
-    expect(
-      hasText(
-        t(
-          "Preview both document controls and accept the terms first.",
-          "عاين حقلي الوثائق ووافق على الشروط أولاً.",
-        ),
-      ),
-    ).toBe(true);
-  });
-
-  forLangs("E15", "both documents + terms: counter reaches 2/2 and preview succeeds", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
-    await press(t("Driving licence", "رخصة القيادة"));
-    await press(t("Vehicle licence", "رخصة المركبة"));
-    expect(hasText(t("2/2 document controls previewed", "تمت معاينة 2/2 من الوثائق"))).toBe(true);
-    await pressRole(
-      "checkbox",
-      new RegExp(t("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")),
-    );
-    await press(t("Preview application", "معاينة الطلب"));
-    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
+    expect(hasText(t("Vehicle details", "بيانات المركبة"))).toBe(true);
   });
 
   forLangs("E16", "switching role back opens the passenger Home", async ({ lang, t }) => {
@@ -204,9 +115,8 @@ describe("E. Driver flow", () => {
   });
 
   forLangs("E17", "vehicle-type pills announce the radio role and the selected type (DI-23)", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
+    await startApp(lang);
+    await openApplication(t);
     const electric = t("Electric", "كهربائية");
     const hybrid = t("Hybrid", "هجينة");
     // Electric is the default

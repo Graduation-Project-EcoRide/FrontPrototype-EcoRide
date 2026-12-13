@@ -10,7 +10,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 |---|---|---|---|
 | DI-01 | Change password lands on Login without logout (D11): **resolved**, it stays signed in and returns to Security | Done (Phase 3, group A) | n/a |
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
-| DI-03 | npm audit: 23 findings (1 critical, 21 moderate, 1 low), none shipped: **resolved** (critical, low and 1 moderate fixed in range; 20 moderate dev-tooling findings accepted, see `docs/SECURITY.md`) | Done (Phase 5-2) | n/a |
+| DI-03 | npm audit: 23 findings (1 critical, 21 moderate, 1 low), none shipped: **resolved** (critical, low and 1 moderate fixed in range; 20 moderate dev-tooling findings accepted, see `docs/REFACTORING_HISTORY.md`) | Done (Phase 5-2) | n/a |
 | DI-04 | BackHandler effect re-subscribes every render: **resolved** (`useAndroidBack`, one subscription) | Done (Phase 2F-3) | n/a |
 | DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
 | DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
@@ -39,7 +39,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-29 | Login opens the last-used mode (UC-ER-02): **resolved**, the backend remembers it (`user.lastMode`) for login and for the session restored at startup | Done (integration Phase 1) | n/a |
 | DI-30 | `tsconfig.json` kept `"types": ["node"]` only for `process.env`: **resolved**, `"types": []` and `src/env.d.ts` declares only `process.env.EXPO_PUBLIC_API_BASE_URL` | Done (integration Phase 1) | n/a |
 | DI-31 | Two `eslint-disable-next-line` lines (`useOtpTimer`, `AppStateContext`) | Revisit with React Compiler or a timer/state change | Low |
-| DI-32 | Screen elements nothing supports (not in the backend or X4): e-mail, two-factor switch, Active sessions, Vehicle year, the Safety support category. **Phase 3 removed e-mail, two-factor and Active sessions** (Active sessions became "Log out on all devices"); Vehicle year goes in Phase 5 and the Safety category in Phase 11 | Integration Phases 5, 11 (decision D4) | Medium |
+| DI-32 | Screen elements nothing supports (not in the backend or X4): e-mail, two-factor switch, Active sessions, Vehicle year, the Safety support category. **Phase 3 removed e-mail, two-factor and Active sessions** (Active sessions became "Log out on all devices"); Vehicle year went in Phase 5 (done) and the Safety category goes in Phase 11 | Integration Phases 5, 11 (decision D4) | Medium |
 | DI-33 | The backend keeps no list of notifications: the Notifications screen can only show what arrived while the app was open: **resolved by design** (D7), the list is this session's notifications | Done (integration Phase 2) | n/a |
 | DI-34 | Expo Go limits: no FCM push on Android, background location limited (the backend needs it to start a ride) | Integration Phases 9 and 13 (decision D8) | Medium |
 | DI-35 | Security > Change password was a preview (a real reset would end the session): **resolved**, it uses `POST /me/password` (F51) and stays signed in | Done (integration Phase 3) | n/a |
@@ -68,14 +68,14 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** `npm audit` reported **23 findings: 1 critical, 21 moderate, 1 low** (the first note said 22 moderate).
 - **Evidence:** all are build or test tooling reached through `expo` (CLI, Metro minifier, fingerprint) and `jest` / `jest-expo`. An Android export with a source map bundles 27 `node_modules` packages and none of `cross-spawn`, `minimatch`, `glob`, `terser`, `node-forge` or `jest`, so **nothing is shipped in the app**.
-- **Status: RESOLVED** (Phase 5-2): `cross-spawn` 7.0.6 to 7.1.2 (the critical one), `terser` 5.51.2 to 5.51.4 and `node-forge` 1.4.3 to 1.4.4 were updated inside their declared ranges (`package-lock.json` only; `package.json` and every Expo-pinned version unchanged). **20 moderate findings remain**, all `minimatch` / `glob` / Jest tooling whose fix is a major version the parents do not accept. They are accepted and listed with reasons in [SECURITY.md](SECURITY.md). `npm audit fix --force` (which proposes an Expo downgrade) was not run.
+- **Status: RESOLVED** (Phase 5-2): `cross-spawn` 7.0.6 to 7.1.2 (the critical one), `terser` 5.51.2 to 5.51.4 and `node-forge` 1.4.3 to 1.4.4 were updated inside their declared ranges (`package-lock.json` only; `package.json` and every Expo-pinned version unchanged). **20 moderate findings remain**, all `minimatch` / `glob` / Jest tooling whose fix is a major version the parents do not accept. They are accepted and listed with reasons in [REFACTORING_HISTORY.md](REFACTORING_HISTORY.md). `npm audit fix --force` (which proposes an Expo downgrade) was not run.
 - **Target phase:** Phase 5 (done).
 
 ## DI-04: BackHandler effect re-subscribes on every render
 
 - **Description:** The hardware-Back `useEffect` has no dependency array, so it removes and re-adds the listener on every render (including once per second on the OTP screen). Functionally correct, small cost.
 - **Evidence:** `App.tsx:457`–`:471`.
-- **Status: RESOLVED** (Phase 2F-3): `src/hooks/useAndroidBack.ts` subscribes once and always calls the latest handler; `AppShell` uses it. The new test N1 counts the subscriptions (it failed before with 9 and 10, now 1) and N2 pins a longer Back sequence; B, G and H2 stayed green.
+- **Status: RESOLVED** (Phase 2F-3): `useAndroidBack` (`src/hooks.ts`) subscribes once and always calls the latest handler; `AppShell` uses it. The new test N1 counts the subscriptions (it failed before with 9 and 10, now 1) and N2 pins a longer Back sequence; B, G and H2 stayed green.
 - **Target phase:** Phase 2F (done).
 - **Priority:** Low.
 
@@ -111,7 +111,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** The logout confirmation is an absolutely positioned `View`, so there is no focus trap and assistive technology can still reach content underneath. Android Back already closes it (tested in H2).
 - **Evidence:** `App.tsx:1699`–`:1722` (overlay render), `App.tsx:2350` (`logoutOverlay` style); tests `H1`–`H4`.
-- **Status: RESOLVED** (Phase 3-7, Amr chose option 1 on 2026-12-02: accessibility isolation, no `Modal`): while the dialog is open, the screen behind it gets `accessibilityElementsHidden` (iOS) and `importantForAccessibility="no-hide-descendants"` (Android), and the dialog is `accessibilityViewIsModal`. The props are only added while the dialog is open, so the layout and every other screen are unchanged. New test H7 (it failed before the change). The parity golden changes for `logout-dialog` (en, ar) only. **To check by hand:** VoiceOver on the iPhone (Amr) and TalkBack on Android (the teammate, `docs/ANDROID_CHECKLIST.md` 3.4). Jest can only check the props and what the accessibility queries can see; it cannot run a screen reader.
+- **Status: RESOLVED** (Phase 3-7, Amr chose option 1 on 2026-12-02: accessibility isolation, no `Modal`): while the dialog is open, the screen behind it gets `accessibilityElementsHidden` (iOS) and `importantForAccessibility="no-hide-descendants"` (Android), and the dialog is `accessibilityViewIsModal`. The props are only added while the dialog is open, so the layout and every other screen are unchanged. New test H7 (it failed before the change). The parity golden changes for `logout-dialog` (en, ar) only. **To check by hand:** VoiceOver on the iPhone (Amr) and TalkBack on Android (the teammate, `docs/DEVICE_CHECKS.md` 3.4). Jest can only check the props and what the accessibility queries can see; it cannot run a screen reader.
 - **Target phase:** Phase 3 (done).
 - **Priority:** Medium.
 
@@ -209,7 +209,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Evidence:** Amr's device results (2026-11-30); the Jest suite's `I-evidence-*` tests only record style props.
 - **Target phase:** Phase 6 (the final device pass; it was Phase 3).
 - **Moved to Phase 6 (Amr, 2026-12-02):** all manual device checks (this one, the Phase 3 iPhone re-check, VoiceOver H7 and E17) are done in ONE final pass in Phase 6. The running list is `docs/DEVICE_CHECKS.md`.
-- **Decision (Amr, 2026-12-02):** a teammate runs a short Android checklist on a physical Android phone with Expo Go: sections I and J, hardware Back, the keyboard in the auth screens, and the logout dialog. The checklist is `docs/ANDROID_CHECKLIST.md`.
+- **Decision (Amr, 2026-12-02):** a teammate runs a short Android checklist on a physical Android phone with Expo Go: sections I and J, hardware Back, the keyboard in the auth screens, and the logout dialog. The checklist is `docs/DEVICE_CHECKS.md`.
 - **Priority:** Medium.
 
 ## DI-21: Input-rule gaps pinned by the K characterization tests
@@ -262,7 +262,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 - **Description:** In Phase 2E the app-level state moves out of `AppContent` into one `AppStateProvider` (36 values: navigation excluded, which has its own provider). This is an intermediate step. It keeps every draft alive when a screen unmounts (checklist D5, E5, E13, H5), and it keeps the typed logout reset in one place. But it is one context with unrelated values: any change re-renders every consumer. Planned split: auth (fullName, password, otp, otpPurpose, resetStage, newPassword, confirmPassword), ride (pickup, dropoff, searchDone, selectedRide, paymentMethod), driver (vehicle fields, documents, terms, ride form), wallet/support (topUpAmount, evidence, support fields, twoFactorPreview, email), chat (chatDraft, chatMessages, messageCount). Each provider keeps its own slice of `INITIAL_APP_STATE` and its own logout reset.
 - **Evidence:** `src/state/initialState.ts` (36 keys in 6 groups) and the Phase 2E plan. The draft tests in `__tests__/smoke/M_draft_persistence.test.tsx` guard the behavior while this is split.
-- **Status: CLOSED, not justified** (Phase 4, decided from the measurements in `docs/PERFORMANCE.md`): only one screen is mounted at a time, so a keystroke re-renders no other domain's screen, and a split by domain cannot make the typed screen render less. The one measurable waste was the shell and the navigation provider re-rendering on every keystroke (up to 59% of a keystroke's render time on small screens). Phase 4-2 removed it with two small contexts, `useAppControl` and `useSessionRole`, that change rarely and are the only ones the shell and navigation read; afterwards the share outside the typed screen is 2% to 7%. The provider still holds all the values in one place, which keeps the typed logout reset and the draft behavior (M tests) simple.
+- **Status: CLOSED, not justified** (Phase 4, decided from the measurements in `docs/REFACTORING_HISTORY.md`): only one screen is mounted at a time, so a keystroke re-renders no other domain's screen, and a split by domain cannot make the typed screen render less. The one measurable waste was the shell and the navigation provider re-rendering on every keystroke (up to 59% of a keystroke's render time on small screens). Phase 4-2 removed it with two small contexts, `useAppControl` and `useSessionRole`, that change rarely and are the only ones the shell and navigation read; afterwards the share outside the typed screen is 2% to 7%. The provider still holds all the values in one place, which keeps the typed logout reset and the draft behavior (M tests) simple.
 - **Target phase:** Phase 4 (done).
 - **Priority:** Medium.
 
@@ -279,6 +279,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Description:** The spec requires three documents (driving licence, vehicle licence, car insurance) with licence expiry dates, plus the plate number, colour and seat capacity (FR01, UC-ER-15). The prototype's Driver apply screen has two documents, no expiry dates, and only the vehicle make, year and type. `REQUIRED_DOCUMENT_COUNT` is 2. This is also why seat validation (DI-21 #2) cannot yet use the spec rule of 1 to capacity minus 1 (FR14): there is no capacity field.
 - **Evidence:** `src/constants.ts` (`REQUIRED_DOCUMENT_COUNT`), `src/screens/driver/DriverApplyScreen.tsx`, `validateDriverApplication` in `src/validation.ts`; project specification (EcoRide_x4.docx).
 - **Target phase:** backend integration (a spec gap, not Phase 3 scope: it would add fields and a document, which is a new feature).
+- **Status (Phase 5, 2026-12-12): CLOSED.** The form has the plate, model, colour, type, seats (2-9), three documents (photo or PDF) with the two expiry dates and the terms, sent to the backend; the status, renewal and vehicle change are built. `REQUIRED_DOCUMENT_COUNT` is gone. Seat validation on the Create ride form (DI-21 #2) still waits for Phase 6.
 - **Priority:** Medium (priority is Claude's suggestion).
 
 ## DI-28: Top-up has no CliQ reference number or transfer time
@@ -309,7 +310,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 ## DI-31: two `eslint-disable-next-line` lines
 
 - **Description:** `eslint-config-expo` includes two React-Compiler-style rules from `eslint-plugin-react-hooks` v7. Each fires once, and each line is silenced with a comment that gives the reason:
-  - `src/hooks/useOtpTimer.ts` (`react-hooks/set-state-in-effect`): `restart()` runs inside the effect each time the OTP screen becomes active. Tests P1-P4 pin that the countdowns restart on re-entry, so the code was not changed.
+  - `useOtpTimer` (`src/hooks.ts`) (`react-hooks/set-state-in-effect`): `restart()` runs inside the effect each time the OTP screen becomes active. Tests P1-P4 pin that the countdowns restart on re-entry, so the code was not changed.
   - `src/state/AppStateContext.tsx` (`react-hooks/preserve-manual-memoization`): one `useMemo` over all the app states; the rule cannot follow a value object that wide. The types still check the keys against `initialState.ts`, and the perf budgets (`npm run perf`) catch a broken memo.
 - **Why not fixed now:** both are behavior-neutral lint opinions on code whose behavior is pinned by tests; fixing them means restructuring timer or state code in a phase that promised no behavior change.
 - **Revisit when:** the app adopts the React Compiler (the rules then matter), when `useOtpTimer` or the OTP flow changes (derive the countdown from a start time instead of resetting state in an effect), or when `AppStateContext` is split (DI-25 was closed as not justified; reopen it only if the state grows).
@@ -354,3 +355,11 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Plan:** verify it in the Phase 5 device check: open the Wallet, have Finance approve a top-up through the API with the socket not delivering (or simply change the balance), swipe down, and see the numbers update. Close this item or open a fix.
 - **Target phase:** integration Phase 5 (device check).
 - **Priority:** Low.
+- **Status (Phase 5, 2026-12-12): CLOSED.** Verified on the Android emulator: a swipe down on the open Wallet sent a new `GET /wallet` (the request count went from 2 to 3).
+
+## DI-37: map tiles are blocked by OpenStreetMap on the device
+
+- **Description:** D6 chose OpenStreetMap tiles. On the Android emulator (Phase 6) `tile.openstreetmap.org` answers the app with its "access blocked: tile usage policy" image: its policy needs an identifying User-Agent, and the map component (`react-native-maps` `UrlTile`, Google Maps SDK on Android) sends none and cannot be given one. The route line, the pins, the addresses and the distance are all drawn correctly over a map whose tiles show the block image. CARTO's free tiles now need an API key too.
+- **Options (owner decides):** (1) a tile proxy route in the backend that fetches OSM tiles with a proper User-Agent and a cache (a backend change, and OSM's policy still limits heavy use); (2) tiles served from the Docker maps stack we already run for Jordan (needs a raster tile server, about the same effort as Nominatim and OSRM, no outside dependency, works offline in the demo); (3) a keyed provider with a free tier (MapTiler, Stadia). The app only needs the address: `EXPO_PUBLIC_MAP_TILES_URL`.
+- **Target phase:** the owner deferred the decision to Phase 9 (2026-12-13), the first phase that depends on the map; every map screen is affected, none is broken.
+- **Priority:** Medium (the demo map looks wrong until it is decided).

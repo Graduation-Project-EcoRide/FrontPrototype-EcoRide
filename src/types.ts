@@ -1,4 +1,6 @@
 import type { ComponentProps } from "react";
+import type { SearchItem } from "./api/bookings";
+import type { Place } from "./api/geo";
 import type Ionicons from "@expo/vector-icons/Ionicons";
 
 export type ScreenId =
@@ -24,42 +26,10 @@ export type ScreenId =
   | "driverApply"
   | "driverHome"
   | "offerRide"
+  | "driverRide"
   | "requests"
-  | "chat";
-
-export type Ride = {
-  id: string;
-  driver: string;
-  initials: string;
-  rating: string;
-  trips: number;
-  from: string;
-  to: string;
-  time: string;
-  price: string;
-  seats: string;
-  co2: string;
-};
-
-type BookingStatus = "Pending" | "Booked";
-
-/** A ride the passenger has requested or booked (shown on Home). */
-export type Booking = {
-  driver: string;
-  rating: string;
-  seats: string;
-  status: BookingStatus;
-  from: string;
-  to: string;
-  time: string;
-  co2: string;
-};
-
-export type ChatMessage = {
-  by: string;
-  text: string;
-  mine: boolean;
-};
+  | "chat"
+  | "conversation";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -74,15 +44,6 @@ export type HistoryItem = {
   amount: string;
 };
 
-/** A passenger's pending request, shown to the driver. */
-export type RideRequest = {
-  name: string;
-  initials: string;
-  rating: string;
-  trips: string;
-  route: string;
-};
-
 /** Screens the bottom tab bar can open. */
 export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
 
@@ -92,6 +53,22 @@ export type OtpPurpose = "signup" | "forgot" | "unlock";
 /** 0 = enter the phone number, 2 = choose a new password (the middle step is the OTP screen). */
 export type ResetStage = 0 | 2;
 
+/** A document the user chose for an upload: its file:// address on the phone and its name (shown to the user). */
+export type ChosenDocument = { uri: string; name: string };
+
+/** The ride being offered (FR14): the places chosen on the map search, the departure and the seats. A stop is null until a place is chosen for it. */
+export type RideDraft = {
+  start: Place | null;
+  end: Place | null;
+  stops: (Place | null)[];
+  departureAt: Date | null;
+  seats: string;
+};
+
 export type VehicleType = "Electric" | "Hybrid";
 
-export type PaymentMethod = "Wallet" | "Cash";
+/** What a ride search found (`GET /rides/search`): the rides of the day and, when there are none, later ones on the same route. */
+export type SearchResult = { rides: SearchItem[]; alternativeTimes: SearchItem[]; pickup: Place; dropoff: Place };
+
+/** The places and the day of a ride search (FR07). `date` null means today. */
+export type RideSearchDraft = { pickup: Place | null; dropoff: Place | null; date: Date | null };

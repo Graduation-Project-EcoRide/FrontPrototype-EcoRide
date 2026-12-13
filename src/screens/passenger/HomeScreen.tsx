@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   Button,
   Card,
-  Chip,
+  Notice,
   PageScroll,
   RouteLine,
   SectionTitle,
@@ -10,37 +10,40 @@ import {
 } from "../../components/primitives";
 import {
   AppIcon,
-  Avatar,
-  DemoBadge,
+  useGreeting,
   InfoRow,
-  PersonRow,
   WalletCard,
 } from "../../components/shared";
 import { shared } from "../../components/sharedStyles";
-import { sampleBookings } from "../../fixtures";
+import { listMyBookings } from "../../api/bookings";
+import { errorMessage } from "../../api/errors";
+import { BookingChip, PersonLine } from "../../bookings";
+import { useServerData } from "../../realtime/useSocket";
+import { useAppState } from "../../state/AppStateContext";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSession } from "../../state/SessionContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { formatMoney } from "../../api/format";
+import { formatDateTime, formatMoney } from "../../api/format";
 import { useWallet } from "../../wallet/useWallet";
 import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
-import { UnreadDot } from "../../notifications/UnreadDot";
-import { getInitials, greetingPeriod } from "../../utils";
-
-/** The greeting for the Jordan time of day (UC-ER-02 opens Home; DI-13). */
-function useGreeting() {
-  const { tr } = useLocale();
-  const period = greetingPeriod(new Date());
-  return period === "morning" ? tr("Good morning,", "صباح الخير،") : period === "afternoon" ? tr("Good afternoon,", "مساء الخير،") : tr("Good evening,", "مساء الخير،");
-}
 
 export function HomeScreen() {
   const { rtl, tr } = useLocale();
-  const { go, previewAction, tabTo } = useNavigation();
+  const { go, tabTo } = useNavigation();
+  const { setSelectedBookingId, setChatBookingId } = useAppState();
   const { userName } = useSession();
   const greeting = useGreeting();
   const { wallet } = useWallet();
+  const bookings = useServerData(() => listMyBookings("active"), { events: ["booking:updated"], notifications: /^(BOOKING_|RIDE_|PASSENGER_REMOVED|FARE_|DROPPED_OFF)/ });
+  const openBooking = (id: number) => {
+    setSelectedBookingId(id);
+    go("booking");
+  };
+  const openChat = (id: number) => {
+    setChatBookingId(id);
+    go("conversation");
+  };
   return (
     <PageScroll>
       <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
@@ -48,19 +51,10 @@ export function HomeScreen() {
           <Txt size={13} color={palette.muted}>
             {greeting}
           </Txt>
-          <Txt size={23} weight="800" color={palette.teal}>
+          <Txt size={23} weight="800" color="accent">
             {userName.split(" ")[0]}
           </Txt>
         </View>
-        <Pressable
-          accessibilityLabel={tr("Notifications", "الإشعارات")}
-          accessibilityRole="button"
-          onPress={() => go("alerts")}
-          style={shared.iconButton}
-        >
-          <AppIcon name="notifications-outline" />
-          <UnreadDot />
-        </Pressable>
       </View>
       <MaintenanceBanner />
       <WalletCard>
@@ -84,42 +78,29 @@ export function HomeScreen() {
           icon={<AppIcon name="add-circle-outline" color={palette.green} size={18} />}
         />
       </WalletCard>
-      <DemoBadge />
       <SectionTitle
         title={tr("Booked rides", "الرحلات المحجوزة")}
         action={tr("View all", "عرض الكل")}
         onAction={() => go("history")}
       />
-      {sampleBookings.map((booking) => (
-        <Card key={booking.driver}>
+      {bookings.error && bookings.data === null ? <Notice>{errorMessage(bookings.error, tr)}</Notice> : null}
+      {bookings.data?.length === 0 ? <Txt size={13} color={palette.muted}>{tr("You have no active bookings. Find a ride below.", "ليس لديك حجوزات نشطة. ابحث عن رحلة أدناه.")}</Txt> : null}
+      {(bookings.data ?? []).map((booking) => (
+        <Card key={booking.id}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-            <PersonRow avatar={<Avatar initials={getInitials(booking.driver)} />}>
-              <Txt size={17} weight="700">
-                {booking.driver}
-              </Txt>
-              <Txt size={12} color={palette.muted}>
-                ★ {booking.rating} · {tr(`Seats ${booking.seats}`, `المقاعد ${booking.seats}`)}
-              </Txt>
-            </PersonRow>
-            <Chip label={booking.status === "Pending" ? tr("Pending", "قيد الانتظار") : tr("Booked", "محجوزة")} tone={booking.status === "Pending" ? "amber" : "green"} />
+            <PersonLine person={booking.ride.driver} trailing={<BookingChip booking={booking} />} />
           </View>
-          <Chip label={booking.co2} />
-          <RouteLine from={`${booking.time} · ${booking.from}`} to={booking.to} />
+          <RouteLine from={`${booking.ride.departureAt ? formatDateTime(booking.ride.departureAt, rtl) : ""} · ${booking.pickup.address}`} to={booking.dropoff.address} />
           <View style={[shared.buttonRow, rtl && { flexDirection: "row-reverse" }]}>
             <Button
-              title={booking.status === "Pending" ? tr("Chat after acceptance", "المراسلة بعد القبول") : tr("Message driver", "مراسلة السائق")}
+              title={booking.chatOpen ? tr("Message driver", "مراسلة السائق") : tr("Chat after acceptance", "المراسلة بعد القبول")}
               compact
               secondary
-              disabled={booking.status === "Pending"}
-              onPress={() => booking.status === "Pending" ? undefined : go("chat")}
-              icon={<AppIcon name="chatbubble-outline" color={palette.green} size={16} />}
+              disabled={!booking.chatOpen}
+              onPress={() => openChat(booking.id)}
+              icon={<AppIcon name="chatbubble-outline" color="accent" size={16} />}
             />
-            <Button
-              title={tr("Cancel", "إلغاء")}
-              compact
-              secondary
-              onPress={() => previewAction("Cancellation preview; backend outcome not available")}
-            />
+            <Button title={tr("Open", "فتح")} compact secondary onPress={() => openBooking(booking.id)} />
           </View>
         </Card>
       ))}

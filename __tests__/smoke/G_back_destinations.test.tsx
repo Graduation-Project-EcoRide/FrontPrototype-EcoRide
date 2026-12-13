@@ -16,6 +16,7 @@ import {
   press,
   pressLabel,
   rows,
+  searchRides,
   startApp,
   tabs,
   typeInto,
@@ -39,10 +40,7 @@ const atDriverHome = async (lang: Lang, t: Tr) => {
 };
 const toRideDetail = async (lang: Lang, t: Tr) => {
   await atHome(lang, t);
-  await openTab(tabs.rides(t));
-  await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown");
-  await typeInto(t("Drop-off location", "الوجهة"), "Airport");
-  await press(t("Search rides", "ابحث عن رحلات"));
+  await searchRides(lang, t);
   await press(t("View ride", "عرض الرحلة"));
 };
 
@@ -60,7 +58,7 @@ const cases: Case[] = [
     title: "Booking -> Ride details",
     setup: async (l, t) => {
       await toRideDetail(l, t);
-      await press(t("Preview join request", "معاينة طلب الانضمام"));
+      await press(t("Request to join", "طلب الانضمام"));
     },
     dest: isAt.rideDetail,
   },
@@ -132,7 +130,7 @@ const cases: Case[] = [
     title: "Driver apply -> Settings",
     setup: async (l, t) => {
       await atSettings(l, t);
-      await press(rows.applyToDrive(t));
+      await press(rows.driverProfile(t));
     },
     dest: isAt.settings,
   },

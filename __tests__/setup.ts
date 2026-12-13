@@ -3,6 +3,7 @@
  *  - the backend is the `mockApi` route table (docs/INTEGRATION_ROADMAP.md, Part D), reset before each test;
  *  - the live connection is the fake `socket.io-client` of __tests__/mockSocket.ts, reset before each test;
  *  - the date picker is the fake of __tests__/mockDatePicker.ts;
+ *  - the phone's location and the map are the fakes of __tests__/mockDevice.tsx;
  *  - the photo library and the files the app sends are the fakes of __tests__/mockImagePicker.ts and mockFile.ts, and `FormData` records what is appended (as React Native's does);
  *  - expo-secure-store is an in-memory store, emptied before each test (no stored session unless a test adds one);
  *  - the clock is fixed at 10:00 in Jordan (only `Date`; timers keep running), so the greeting is "Good morning";
@@ -11,7 +12,9 @@
 import { afterEach, beforeEach, expect, jest } from "@jest/globals";
 import { mockApi } from "./mockApi";
 import { mockDatePicker } from "./mockDatePicker";
+import { mockDocumentPicker } from "./mockDocumentPicker";
 import { mockImagePicker } from "./mockImagePicker";
+import { mockLocation, mockMaps } from "./mockDevice";
 import { mockSockets } from "./mockSocket";
 
 const mockSecureStore = new Map<string, string>();
@@ -27,6 +30,12 @@ jest.mock("expo-secure-store", () => ({
 }));
 
 jest.mock("socket.io-client", () => require("./mockSocket").socketIoClientMock);
+
+jest.mock("expo-document-picker", () => require("./mockDocumentPicker").documentPickerMock);
+
+jest.mock("expo-location", () => require("./mockDevice").locationMock);
+
+jest.mock("react-native-maps", () => require("./mockDevice").mapsMock);
 
 jest.mock("expo-image-picker", () => require("./mockImagePicker").imagePickerMock);
 
@@ -56,6 +65,9 @@ beforeEach(() => {
   mockApi.reset();
   mockSockets.reset();
   mockImagePicker.reset();
+  mockDocumentPicker.reset();
+  mockLocation.reset();
+  mockMaps.reset();
   mockDatePicker.reset();
   mockSecureStore.clear();
   (globalThis as { fetch: unknown }).fetch = mockApi.fetch;

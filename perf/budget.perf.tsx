@@ -2,7 +2,7 @@
  * Phase 4 budgets (`npm run perf`, not part of test:smoke). Each block guards one optimization with a
  * deterministic number (an import, a render count), never a timing, so it can fail or pass reliably:
  *
- *  - size: the app imports icons from the Ionicons entry only (docs/PERFORMANCE.md, 4-1)
+ *  - size: the app imports icons from the Ionicons entry only (docs/REFACTORING_HISTORY.md, 4-1)
  *  - keystroke: typing in a field re-renders only the typed screen, not the shell, the router, the tab bar
  *    or the navigation provider (4-2)
  *  - chat: typing in the chat neither re-renders the messages already shown nor makes React walk them (4-4)
@@ -18,6 +18,7 @@ import {
   makeTr,
   openTab,
   press,
+  settle,
   rows,
   startApp,
   tabs,
@@ -111,7 +112,7 @@ describe("chat budget", () => {
     await press(en("Message driver", "مراسلة السائق"));
     // find the input and the send button once and reuse them (a query per message would walk the whole tree)
     const input = screen.getByLabelText(en("Message", "الرسالة"));
-    const sendButton = screen.getByRole("button", { name: en("Send message preview", "معاينة إرسال الرسالة") });
+    const sendButton = screen.getByRole("button", { name: en("Send message", "إرسال الرسالة") });
     let count = 2; // the two seeded messages
 
     // renders: components that re-rendered; visited: fibers React walked (reconcile work, even where nothing re-rendered)
@@ -131,6 +132,7 @@ describe("chat budget", () => {
       while (count < target) {
         await fireEvent.changeText(input, `m${count}`);
         await fireEvent.press(sendButton);
+        await settle(); // the message is sent over the (mock) network and shown from the answer
         count += 1;
       }
       at[target] = await perKeystroke();

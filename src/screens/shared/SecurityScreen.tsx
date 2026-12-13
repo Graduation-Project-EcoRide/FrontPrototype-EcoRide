@@ -52,7 +52,7 @@ export function SecurityScreen() {
       </Card>
       {confirmingAll ? (
         <Card>
-          <Txt size={15} weight="800" color={palette.teal}>{tr("Log out on all devices?", "تسجيل الخروج على جميع الأجهزة؟")}</Txt>
+          <Txt size={15} weight="800" color="accent">{tr("Log out on all devices?", "تسجيل الخروج على جميع الأجهزة؟")}</Txt>
           <Txt size={13} color={palette.muted}>
             {tr("Every device signed in to this account, including this one, will need to log in again.", "ستحتاج كل الأجهزة المسجّلة في هذا الحساب، ومنها هذا الجهاز، إلى تسجيل الدخول من جديد.")}
           </Txt>

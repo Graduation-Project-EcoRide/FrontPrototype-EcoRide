@@ -1,6 +1,8 @@
+import { DriverStatusSync } from "./src/driver/DriverStatusSync";
 import { LocaleProvider } from "./src/i18n/LocaleContext";
 import { NotificationsProvider } from "./src/notifications/NotificationsContext";
-import { RealtimeConnection } from "./src/realtime/RealtimeConnection";
+import { SettingsProvider } from "./src/settings/SettingsContext";
+import { RealtimeConnection } from "./src/realtime/useSocket";
 import { SessionProvider } from "./src/state/SessionContext";
 import { AppStateProvider } from "./src/state/AppStateContext";
 import { NavigationProvider } from "./src/state/NavigationContext";
@@ -11,13 +13,16 @@ export default function App() {
     <LocaleProvider>
       <SessionProvider>
         <RealtimeConnection />
-        <NotificationsProvider>
-          <AppStateProvider>
-            <NavigationProvider>
-              <AppShell />
-            </NavigationProvider>
-          </AppStateProvider>
-        </NotificationsProvider>
+        <DriverStatusSync />
+        <SettingsProvider>
+          <NotificationsProvider>
+            <AppStateProvider>
+              <NavigationProvider>
+                <AppShell />
+              </NavigationProvider>
+            </AppStateProvider>
+          </NotificationsProvider>
+        </SettingsProvider>
       </SessionProvider>
     </LocaleProvider>
   );

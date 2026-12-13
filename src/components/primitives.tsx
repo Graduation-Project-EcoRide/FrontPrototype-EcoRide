@@ -14,7 +14,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useLocale } from "../i18n/LocaleContext";
-import { palette, radius } from "../theme";
+import { useAccent } from "../state/SessionContext";
+import { palette, radius, type Tone } from "../theme";
 
 export function Txt({
   children,
@@ -26,18 +27,20 @@ export function Txt({
 }: {
   children: React.ReactNode;
   size?: number;
+  /** A colour, or "accent": the current role's colour (green for the passenger, teal for the driver). */
   color?: string;
   weight?: "400" | "500" | "600" | "700" | "800";
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
 }) {
   const { rtl } = useLocale();
+  const accent = useAccent();
   return (
     <Text
       numberOfLines={numberOfLines}
       style={[
         {
-          color,
+          color: color === "accent" ? accent.main : color,
           fontSize: size,
           fontWeight: weight,
           lineHeight: Math.round(size * 1.42),
@@ -63,7 +66,7 @@ export function Button({
   loading = false,
   icon,
   compact = false,
-  tone = "green",
+  tone: toneProp,
 }: {
   title: string;
   onPress: () => void;
@@ -72,8 +75,11 @@ export function Button({
   loading?: boolean;
   icon?: React.ReactNode;
   compact?: boolean;
-  tone?: "green" | "teal";
+  /** Without it the button takes the current role's colour. */
+  tone?: Tone;
 }) {
+  const roleTone = useAccent().tone;
+  const tone = toneProp ?? roleTone;
   return (
     <Pressable
       accessibilityRole="button"
@@ -159,11 +165,14 @@ export function Card({
 
 export function Chip({
   label,
-  tone = "green",
+  tone: toneProp,
 }: {
   label: string;
-  tone?: "green" | "teal" | "amber" | "gray";
+  /** Without it the chip takes the current role's colour. */
+  tone?: Tone | "amber" | "gray";
 }) {
+  const roleTone = useAccent().tone;
+  const tone = toneProp ?? roleTone;
   const toneStyle = {
     green: { backgroundColor: palette.greenSoft, color: palette.green },
     teal: { backgroundColor: palette.tealSoft, color: palette.teal },
@@ -196,7 +205,7 @@ export function SectionTitle({
       </Txt>
       {action && onAction ? (
         <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
-          <Txt size={13} weight="700" color={palette.teal}>
+          <Txt size={13} weight="700" color="accent">
             {action}
           </Txt>
         </Pressable>
@@ -233,9 +242,11 @@ export function RouteLine({
 }
 
 export function Notice({ children }: { children: React.ReactNode }) {
+  const accent = useAccent();
+  const driver = accent.tone === "teal";
   return (
-    <View style={styles.notice}>
-      <Txt size={12} color={palette.greenDeep} weight="500">
+    <View style={[styles.notice, driver && { backgroundColor: accent.wash, borderColor: accent.soft }]}>
+      <Txt size={12} color={driver ? accent.main : palette.greenDeep} weight="500">
         {children}
       </Txt>
     </View>

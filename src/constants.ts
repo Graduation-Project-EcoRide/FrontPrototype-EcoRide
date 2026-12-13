@@ -21,5 +21,9 @@ export const TOPUP_MIN_CENTS = 100;
 export const TOPUP_MAX_CENTS = 50000;
 export const WITHDRAWAL_MAX_CENTS = 999999;
 
-/** Documents the driver application asks for (driving licence and vehicle licence). */
-export const REQUIRED_DOCUMENT_COUNT = 2;
+
+/** A ride may leave 90 minutes to 7 days from now (backend: departure window, FR14). */
+export const RIDE_MIN_LEAD_MS = 90 * 60 * 1000;
+export const RIDE_MAX_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
+/** The most stops a ride may have (backend MAX_STOPS). */
+export const MAX_RIDE_STOPS = 5;

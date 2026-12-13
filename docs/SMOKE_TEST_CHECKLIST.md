@@ -58,21 +58,21 @@ Test each with **both** the on-screen arrow and the Android Back button.
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| C1 | Home | Greeting, balance card 12.50 JOD, two booked rides (Alex M. Pending, Sam K. Booked), bell icon with dot | | | |
-| C2 | Home: Pending ride, "Chat after acceptance" | Disabled | | | |
-| C3 | Home: Booked ride, "Message driver" | Opens Messages | | | |
-| C4 | Home: Cancel on a ride | Notice "Cancellation preview…" | | | |
+| C1 | Home | Greeting, balance, the active bookings with their real states (Pending, Booked, On board), one bell icon | | | |
+| C2 | Home: a pending booking; an accepted one | "Chat after acceptance" does nothing; "Message driver" opens the conversation | | | |
+| C3 | Home with no booking | "You have no active bookings" | | | |
+| C4 | Home: Open on a booking | The Booking screen; Back returns to Home | | | |
 | C5 | Home: "Charge account" / "View all" / "View ride history" | Wallet / History / History | | | |
 | C6 | Home: "Find a ride" | Rides tab | | | |
-| C7 | Rides: Search with one field empty | Notice: add both locations | | | |
-| C8 | Rides: Search with both filled | Notice "Showing sample rides"; 3 ride cards appear | | | |
-| C9 | Open a ride | Ride details: driver, route, seats, fare | | | |
+| C7 | Rides: Search with one place empty | Notice: choose both locations; nothing is asked of the server | | | |
+| C8 | Rides: Search with both places and a day | The matching rides: driver, rating, vehicle, departure, seats left, fare range | | | |
+| C9 | Open a ride | Ride details: driver profile and reviews, vehicle, route, the map, seats, fare | | | |
 | C10 | Ride details: switch Wallet / Cash | Selection highlights | | | |
-| C11 | Ride details: "Preview join request" | Booking screen **with the notice "Join request preview; no booking was submitted"** | | | |
-| C12 | Booking: payment line | Shows the chosen method | | | |
+| C11 | Ride details: "Request to join" | The pending Booking screen with the time left | | | |
+| C12 | Booking: payment | The chosen method is selected | | | |
 | C13 | Booking: "Open wallet", then Back | Wallet, then Booking | | | |
 | C14 | Booking: "Back to rides" | Rides tab | | | |
-| C15 | Map tab (passenger) | "Trip map", illustrative canvas, tracking status Unavailable | | | |
+| C15 | Map tab (passenger) | "Trip map" and "No trip in progress" (the live trip comes in the trip phase) | | | |
 | C16 | (replaced by the real notifications: see section U below) | | | | |
 | C17 | History | 3 sample entries | | | |
 
@@ -92,7 +92,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | D10 | Security: "Log out on all devices", Cancel, then again and confirm | A confirmation first; confirming ends every session and opens Login with the notice | | | |
 | D11 | Security: Change password: current, new, confirm, Save | The server changes it; **stays signed in** with the new token; back on **Security** with "Password changed"; role, name and chat survive | | | |
 | D12 | Settings → Language row | Language flips; screen stays on Settings | | | |
-| D13 | Settings → Location services | Notice | | | |
+| D13 | Settings → Location services | Not asked yet → a press asks (system dialogs); then Allowed; a refusal shows Blocked and a press opens the phone's settings | | | |
 | D14 | Settings rows: Wallet, History, Notifications, Password & security, Help | Each opens the right screen | | | |
 
 ## E. Driver flow
@@ -100,30 +100,28 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
 | E1 | Settings → "Switch role" | Driver home; tab bar becomes Home / Messages / Map / Settings (teal header colors) | | | |
-| E2 | Driver home | Wallet reserve 124.50 JOD, sample ride, create-ride button | | | |
+| E2 | Driver home | Available balance, create-ride button, the real upcoming rides (or "no upcoming rides") | | | |
 | E3 | "Create new ride" | Create a ride screen | | | |
-| E4 | Create ride: preview with empty fields | Notice: add start and destination | | | |
-| E5 | Create ride: fill start, destination, departure, seats; open Back and return | **Departure and other typed values are kept** | | | |
-| E6 | Create ride: preview with both filled | Notice "Ride preview saved locally"; driver home chip changes to "Local preview" | | | |
-| E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (changed in Phase 3-6, was: no tab highlighted) | | | |
-| E8 | Requests: Preview accept / Reject | Notices only | | | |
+| E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (DI-09) | | | |
 | E9 | Driver home: "Open accepted-ride messages" / Messages tab | Chat; tab bar visible | | | |
-| E10 | Driver Map tab | "Active ride" canvas, sample passenger, three buttons with notices | | | |
-| E11 | Map: "Message passenger" | Chat | | | |
-| E12 | Settings → "Apply to drive" | Application form | | | |
-| E13 | Apply: type make and year, leave and return | **Values are kept** | | | |
-| E14 | Apply: preview with no docs or terms | Notice asks for both | | | |
-| E15 | Apply: tap both document boxes, accept terms, preview | Counter reaches 2/2; notice "not submitted" | | | |
+| E10 | Driver Map tab | "Next ride": the route of the next upcoming ride on the map, or a notice when there is none | | | |
+| E12 | Settings → "Apply to drive" (a user who never applied) | Application form (section X has the rest) | | | |
 | E16 | Switch role back to passenger | Passenger home | | | |
 
-## F. Chat
+## F. Chat (integration Phase 8; automated in Jest, and checked on a device)
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| F1 | Open chat | Two seeded messages; the apostrophe style is the curly `’` | | | |
-| F2 | Send an empty message | Nothing happens | | | |
-| F3 | Send "hello" | Bubble appears on the "mine" side; counter shows `0/1000 · 1 local messages`; notice "Message added" | | | |
-| F4 | Paste more than 1000 characters | Input stops at **1000**; counter never exceeds 1000/1000 | | | |
+| F1 | Home: "Message driver" on an accepted booking | The conversation: the other person on top, the history, mine on one side and theirs on the other | | | |
+| F2 | Send an empty or spaces-only message | Nothing is sent | | | |
+| F3 | Send "hello" | It is sent trimmed, appears on my side, the draft is cleared | | | |
+| F4 | Type or paste more than 1000 characters | The input stops at **1000 characters** (an emoji counts as one); the counter shows it | | | |
+| F5 | The server refuses (too long, chat closed) | A message in words; a closed chat shows "Chat closed" | | | |
+| F6 | The other person writes (through the API) | The message appears at once, once | | | |
+| F7 | After the passenger boarded, or the booking ended | The history stays; "Chat closed" replaces the composer | | | |
+| F8 | A chat of more than 100 messages | All are shown (read page by page) | | | |
+| F9 | Driver: Messages tab | The accepted passengers; a row opens the conversation, Back returns to the list; with none it says so | | | |
+| F10 | Lose the connection, then get it back | The missed messages are read again; the draft stays | | | |
 
 ## G. Notifications, tabs and screen transitions
 
@@ -240,3 +238,52 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | W4 | Send with a missing or wrong amount (0.99, 500.01, abc), reference with a space, a time in the future, no screenshot | A message for the first problem; nothing is sent; future days are not selectable in the date dialog | | | |
 | W5 | Request a withdrawal that would leave under 1.00 JOD, then the whole available balance | The first is explained (the 1.00 JOD rule, and that emptying the wallet is allowed); the second is held and appears as a waiting withdrawal | | | |
 | W6 | Look at the ledger | Titles by type, signed amounts, "Waiting for review" and "Rejected" with the reason as text; Load more when there are more than 20 rows | | | |
+
+## X. Driver application (integration Phase 5; automated in Jest, and checked on a device)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| X1 | Settings with a user who never applied, a pending, a rejected, an approved and a suspended driver | The row says Apply to drive, Driver application, Apply to drive (rejected), Driver profile, Driver profile (suspended), each with its own detail text | | | |
+| X2 | Send the application with a field missing or wrong, in order: plate, model, colour, seats (2 to 9), driving licence, its date (after today), vehicle licence, its date, insurance, terms | A message for the first problem; nothing is sent | | | |
+| X3 | Fill everything (a PDF and photos from the system file picker, dates from the system dialog) and send | "Application sent"; the screen says it is being reviewed and lists the documents; the typed values are gone | | | |
+| X4 | Pick a GIF, then a file over 5 MB | A message for each; the file is not added | | | |
+| X5 | Have Verification approve it (`POST /admin/verification/items/{id}/approve`) while the screen is open | The screen changes by itself to the approved driver view with the vehicle, the re-verification date and the wallet minimum | | | |
+| X6 | Reject it | The reasons are shown as text; "Apply again" opens an empty form | | | |
+| X7 | Approved driver: Send renewed documents, one licence only | Sent; while it waits, no new renewal or vehicle change can be sent | | | |
+| X8 | Approved driver: Change vehicle | Sent; the notice says no new rides can be offered until it is decided; the same notice is at the top of Driver home | | | |
+| X9 | Suspended driver | Driver home shows the suspension notice and a button to send renewed documents; Change vehicle is not offered | | | |
+
+## Y. Places, the map and offering rides (integration Phase 6; automated in Jest, and checked on a device)
+
+(E4, E5, E6 and E11 were replaced by this section; K10 by Y6.)
+
+| #  | Steps | Expected | EN | AR | Notes |
+|----|-------|----------|----|----|-------|
+| Y1 | Driver home, then Open on a ride | The real upcoming rides (status, departure, route, seats free); My ride shows the map with the route and the pins | | | |
+| Y2 | Create a ride: type 2, then 3 characters in Start location | Nothing under 3; after the pause suggestions in the app's language; choosing one fills the field; typing again clears it | | | |
+| Y3 | Use my location | The permission dialogs, then the address (the emulator has no GPS: "position not available") | | | |
+| Y4 | Choose a start and a destination | The route on the map with distance, minutes and the estimated fare; a failed route is explained | | | |
+| Y5 | Add stops (up to 5), remove one | The stops stay in order; the route passes through them | | | |
+| Y6 | Publish with something missing or wrong, in order | Start, empty stop, destination, departure, departure window (30 minutes, 8 days), seats (0, 4, text): a notice each, nothing sent | | | |
+| Y7 | Publish a complete ride | "Your ride is published", listed on Driver home, the form empty next time | | | |
+| Y8 | Provoke the server's refusals (overlap, 4 active rides, low balance, detour) | Each in words; a low balance has a button to the wallet; the draft stays | | | |
+| Y9 | A wallet under the driver minimum, or a vehicle change waiting | A notice before the form; publishing does nothing | | | |
+| Y10 | My ride: Edit | Before any acceptance all fields; after one only the seats, upwards; "Nothing was changed" when nothing changed | | | |
+| Y11 | My ride: Cancel ride | The cost first (free, or late with the compensation), a reason is required, then Driver home with a notice | | | |
+| Y12 | Change a ride from another device or the admin API | The open ride and the list reload by themselves | | | |
+| Y13 | Driver Map tab | The route of the next ride | | | |
+| Y14 | Departure field | The date dialog opens on the first allowed day, earlier days greyed | | | |
+
+## Z. The booking handshake (integration Phase 7; automated in Jest, and checked on a device)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| Z1 | Rides: two places and a day (today to 7 days ahead), Search | The rides of that day; with none, the later ones on the route, or "No rides found" | | | |
+| Z2 | Ride details, then "Request to join" | The request is sent with the two places and the way to pay; each refusal is explained; a low balance links to the wallet | | | |
+| Z3 | The Booking screen | Pending with the time left; accepted with the plate and "Message driver"; rejected, expired or cancelled with the reason | | | |
+| Z4 | The driver answers (API) while the Booking is open | It changes by itself; also after the connection comes back and on returning to the app | | | |
+| Z5 | Booking: Wallet / Cash; Cancel booking | The method changes until paid; Cancel shows its cost first (free, or the deposit goes to the driver), then confirms | | | |
+| Z6 | Home | The bookings follow `booking:updated` and the notifications | | | |
+| Z7 | Tap a booking notification | It opens that booking; a request notification opens Passenger requests | | | |
+| Z8 | Driver: Passenger requests | Name, photo, rating, pick-up and drop-off, time left; Accept; Reject asks a reason; a full ride or an expired request is explained and the list refreshes | | | |
+| Z9 | Driver: My ride → Passengers | Accepted passengers; Remove shows free (within 10 minutes) or the compensation, asks a reason; Message opens the chat | | | |

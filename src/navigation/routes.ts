@@ -19,7 +19,7 @@ type Route = {
 
 /**
  * One entry for every screen. `Record<ScreenId, Route>` makes TypeScript fail when a screen is added
- * to `ScreenId` without an entry here. The full transition table is in docs/NAVIGATION.md.
+ * to `ScreenId` without an entry here. The full transition table is in docs/ARCHITECTURE.md.
  */
 export const routes: Record<ScreenId, Route> = {
   login: { kind: "auth" },
@@ -35,7 +35,7 @@ export const routes: Record<ScreenId, Route> = {
   // tab is shown as selected (DI-09).
   requests: { kind: "tab", title: ["Passenger requests", "طلبات الركاب"], highlightTab: "driverHome" },
   rideDetail: { kind: "stack", title: ["Ride details", "تفاصيل الرحلة"] },
-  booking: { kind: "stack", title: ["Booking preview", "معاينة الحجز"] },
+  booking: { kind: "stack", title: ["Booking", "الحجز"] },
   wallet: { kind: "stack", title: ["Wallet", "المحفظة"] },
   alerts: { kind: "stack", title: ["Notifications", "الإشعارات"] },
   profile: { kind: "stack", title: ["Personal information", "المعلومات الشخصية"] },
@@ -47,7 +47,10 @@ export const routes: Record<ScreenId, Route> = {
   history: { kind: "stack", title: ["Ride history", "سجل الرحلات"] },
   driverApply: { kind: "stack", title: ["Become a driver", "انضم كسائق"] },
   offerRide: { kind: "stack", title: ["Create a ride", "إنشاء رحلة"] },
+  driverRide: { kind: "stack", title: ["My ride", "رحلتي"] },
   chat: { kind: "stack", title: ["Messages", "الرسائل"], tabBar: "driver" },
+  // one conversation, opened from the list, from Home or Booking (passenger) or from My ride (driver)
+  conversation: { kind: "stack", title: ["Messages", "الرسائل"] },
 };
 
 export const isAuthScreen = (screen: ScreenId): boolean => routes[screen].kind === "auth";

@@ -25,17 +25,6 @@ export const shared = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: palette.white,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: palette.line,
-    position: "relative",
-  },
   buttonRow: {
     flexDirection: "row",
     gap: 9,

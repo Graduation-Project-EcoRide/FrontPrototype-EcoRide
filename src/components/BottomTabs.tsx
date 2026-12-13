@@ -1,6 +1,6 @@
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useLocale } from "../i18n/LocaleContext";
-import { palette, radius } from "../theme";
+import { ACCENTS, palette, radius } from "../theme";
 import type { IconName, ScreenId, TabTarget } from "../types";
 import { Txt } from "./primitives";
 import { AppIcon } from "./shared";
@@ -35,6 +35,8 @@ export function BottomTabs({
         { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
       ];
 
+  // the active tab: mint with green for the passenger, teal with white for the driver (design/stitch-mockups)
+  const accent = ACCENTS[driver ? "teal" : "green"];
   return (
     <View style={[styles.tabBar, rtl && { flexDirection: "row-reverse" }]}>
       {tabs.map((tab) => {
@@ -47,17 +49,17 @@ export function BottomTabs({
             accessibilityState={{ selected: active }}
             accessibilityLabel={tr(tab.label, tab.labelAr)}
             onPress={() => onSelect(tab.id)}
-            style={[styles.tabItem, active && styles.tabItemActive]}
+            style={[styles.tabItem, active && { backgroundColor: accent.tab }]}
           >
             <AppIcon
               name={selectedIcon}
               size={20}
-              color={active ? palette.white : palette.muted}
+              color={active ? accent.onTab : palette.muted}
             />
             <Txt
               size={10}
               weight={active ? "700" : "500"}
-              color={active ? palette.white : palette.muted}
+              color={active ? accent.onTab : palette.muted}
             >
               {tr(tab.label, tab.labelAr)}
             </Txt>
@@ -91,8 +93,5 @@ const styles = StyleSheet.create({
     gap: 2,
     borderRadius: radius.pill,
     paddingHorizontal: 9,
-  },
-  tabItemActive: {
-    backgroundColor: palette.green,
   },
 });

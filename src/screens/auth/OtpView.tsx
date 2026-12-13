@@ -10,7 +10,7 @@ import { useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 import { normalizeJordanMobile, validateOtp } from "../../validation";
-import type { OtpTimer } from "../../hooks/useOtpTimer";
+import type { OtpTimer } from "../../hooks";
 import { authStyles } from "./authStyles";
 import { isResendTooSoon, retryAfter } from "./authShared";
 

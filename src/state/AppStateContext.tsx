@@ -20,7 +20,7 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 /**
  * The parts of the app state that rarely change (the logout dialog and
  * the resets). The shell and navigation read only this, so typing in a field does not re-render them
- * (docs/PERFORMANCE.md). The setters are state setters or stable callbacks: their identity never changes.
+ * (docs/REFACTORING_HISTORY.md). The setters are state setters or stable callbacks: their identity never changes.
  */
 type AppControl = Pick<
   AppStateContextValue,
@@ -50,14 +50,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [otpPurpose, setOtpPurpose] = useState(INITIAL.otpPurpose);
   const [otpResendSeconds, setOtpResendSeconds] = useState(INITIAL.otpResendSeconds);
   const [resetStage, setResetStage] = useState(INITIAL.resetStage);
-  const [pickup, setPickup] = useState(INITIAL.pickup);
-  const [dropoff, setDropoff] = useState(INITIAL.dropoff);
-  const [searchDone, setSearchDone] = useState(INITIAL.searchDone);
+  const [rideSearch, setRideSearch] = useState(INITIAL.rideSearch);
+  const [searchResult, setSearchResult] = useState(INITIAL.searchResult);
+  const [selectedBookingId, setSelectedBookingId] = useState(INITIAL.selectedBookingId);
   const [selectedRide, setSelectedRide] = useState(INITIAL.selectedRide);
   const [paymentMethod, setPaymentMethod] = useState(INITIAL.paymentMethod);
-  const [chatDraft, setChatDraft] = useState(INITIAL.chatDraft);
-  const [chatMessages, setChatMessages] = useState(INITIAL.chatMessages);
-  const [messageCount, setMessageCount] = useState(INITIAL.messageCount);
+  const [chatDrafts, setChatDrafts] = useState(INITIAL.chatDrafts);
+  const [chatBookingId, setChatBookingId] = useState(INITIAL.chatBookingId);
   const [topUpAmount, setTopUpAmount] = useState(INITIAL.topUpAmount);
   const [topUpProofUri, setTopUpProofUri] = useState(INITIAL.topUpProofUri);
   const [cliqReference, setCliqReference] = useState(INITIAL.cliqReference);
@@ -69,16 +68,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
   const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
   const [nameDraft, setNameDraft] = useState(INITIAL.nameDraft);
-  const [vehicleMake, setVehicleMake] = useState(INITIAL.vehicleMake);
-  const [vehicleYear, setVehicleYear] = useState(INITIAL.vehicleYear);
+  const [plateNumber, setPlateNumber] = useState(INITIAL.plateNumber);
+  const [vehicleModel, setVehicleModel] = useState(INITIAL.vehicleModel);
+  const [vehicleColor, setVehicleColor] = useState(INITIAL.vehicleColor);
+  const [vehicleSeats, setVehicleSeats] = useState(INITIAL.vehicleSeats);
+  const [drivingLicenceDoc, setDrivingLicenceDoc] = useState(INITIAL.drivingLicenceDoc);
+  const [drivingLicenceExpiry, setDrivingLicenceExpiry] = useState(INITIAL.drivingLicenceExpiry);
+  const [vehicleLicenceDoc, setVehicleLicenceDoc] = useState(INITIAL.vehicleLicenceDoc);
+  const [vehicleLicenceExpiry, setVehicleLicenceExpiry] = useState(INITIAL.vehicleLicenceExpiry);
+  const [insuranceDoc, setInsuranceDoc] = useState(INITIAL.insuranceDoc);
   const [vehicleType, setVehicleType] = useState(INITIAL.vehicleType);
   const [termsAccepted, setTermsAccepted] = useState(INITIAL.termsAccepted);
-  const [documentsPreviewed, setDocumentsPreviewed] = useState(INITIAL.documentsPreviewed);
-  const [departure, setDeparture] = useState(INITIAL.departure);
-  const [rideFrom, setRideFrom] = useState(INITIAL.rideFrom);
-  const [rideTo, setRideTo] = useState(INITIAL.rideTo);
-  const [seatCount, setSeatCount] = useState(INITIAL.seatCount);
-  const [ridePublishedLocally, setRidePublishedLocally] = useState(INITIAL.ridePublishedLocally);
+  const [rideDraft, setRideDraft] = useState(INITIAL.rideDraft);
+  const [driverRideId, setDriverRideId] = useState(INITIAL.driverRideId);
 
   // Logout. The setters are stable, so this callback is created once. Every value is paired with
   // its setter in a typed map: TypeScript fails if a key is added to INITIAL_APP_STATE without a
@@ -94,14 +96,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       otpPurpose: setOtpPurpose,
       otpResendSeconds: setOtpResendSeconds,
       resetStage: setResetStage,
-      pickup: setPickup,
-      dropoff: setDropoff,
-      searchDone: setSearchDone,
+      rideSearch: setRideSearch,
+      searchResult: setSearchResult,
+      selectedBookingId: setSelectedBookingId,
       selectedRide: setSelectedRide,
       paymentMethod: setPaymentMethod,
-      chatDraft: setChatDraft,
-      chatMessages: setChatMessages,
-      messageCount: setMessageCount,
+      chatDrafts: setChatDrafts,
+      chatBookingId: setChatBookingId,
       topUpAmount: setTopUpAmount,
       topUpProofUri: setTopUpProofUri,
       cliqReference: setCliqReference,
@@ -113,16 +114,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportDescription: setSupportDescription,
       supportEvidence: setSupportEvidence,
       nameDraft: setNameDraft,
-      vehicleMake: setVehicleMake,
-      vehicleYear: setVehicleYear,
+      plateNumber: setPlateNumber,
+      vehicleModel: setVehicleModel,
+      vehicleColor: setVehicleColor,
+      vehicleSeats: setVehicleSeats,
+      drivingLicenceDoc: setDrivingLicenceDoc,
+      drivingLicenceExpiry: setDrivingLicenceExpiry,
+      vehicleLicenceDoc: setVehicleLicenceDoc,
+      vehicleLicenceExpiry: setVehicleLicenceExpiry,
+      insuranceDoc: setInsuranceDoc,
       vehicleType: setVehicleType,
       termsAccepted: setTermsAccepted,
-      documentsPreviewed: setDocumentsPreviewed,
-      departure: setDeparture,
-      rideFrom: setRideFrom,
-      rideTo: setRideTo,
-      seatCount: setSeatCount,
-      ridePublishedLocally: setRidePublishedLocally,
+      rideDraft: setRideDraft,
+      driverRideId: setDriverRideId,
     };
     (Object.keys(INITIAL) as (keyof AppState)[]).forEach((key) => {
       (setters[key] as (value: unknown) => void)(INITIAL[key]);
@@ -143,14 +147,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       otpPurpose, setOtpPurpose,
       otpResendSeconds, setOtpResendSeconds,
       resetStage, setResetStage,
-      pickup, setPickup,
-      dropoff, setDropoff,
-      searchDone, setSearchDone,
+      rideSearch, setRideSearch,
+      searchResult, setSearchResult,
+      selectedBookingId, setSelectedBookingId,
       selectedRide, setSelectedRide,
       paymentMethod, setPaymentMethod,
-      chatDraft, setChatDraft,
-      chatMessages, setChatMessages,
-      messageCount, setMessageCount,
+      chatDrafts, setChatDrafts,
+      chatBookingId, setChatBookingId,
       topUpAmount, setTopUpAmount,
       topUpProofUri, setTopUpProofUri,
       cliqReference, setCliqReference,
@@ -162,16 +165,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportDescription, setSupportDescription,
       supportEvidence, setSupportEvidence,
       nameDraft, setNameDraft,
-      vehicleMake, setVehicleMake,
-      vehicleYear, setVehicleYear,
+      plateNumber, setPlateNumber,
+      vehicleModel, setVehicleModel,
+      vehicleColor, setVehicleColor,
+      vehicleSeats, setVehicleSeats,
+      drivingLicenceDoc, setDrivingLicenceDoc,
+      drivingLicenceExpiry, setDrivingLicenceExpiry,
+      vehicleLicenceDoc, setVehicleLicenceDoc,
+      vehicleLicenceExpiry, setVehicleLicenceExpiry,
+      insuranceDoc, setInsuranceDoc,
       vehicleType, setVehicleType,
       termsAccepted, setTermsAccepted,
-      documentsPreviewed, setDocumentsPreviewed,
-      departure, setDeparture,
-      rideFrom, setRideFrom,
-      rideTo, setRideTo,
-      seatCount, setSeatCount,
-      ridePublishedLocally, setRidePublishedLocally,
+      rideDraft, setRideDraft,
+      driverRideId, setDriverRideId,
       resetAppState,
     }),
     [
@@ -184,14 +190,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       otpPurpose,
       otpResendSeconds,
       resetStage,
-      pickup,
-      dropoff,
-      searchDone,
+      rideSearch,
+      searchResult,
+      selectedBookingId,
       selectedRide,
       paymentMethod,
-      chatDraft,
-      chatMessages,
-      messageCount,
+      chatDrafts,
+      chatBookingId,
       topUpAmount,
       topUpProofUri,
       cliqReference,
@@ -203,16 +208,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportDescription,
       supportEvidence,
       nameDraft,
-      vehicleMake,
-      vehicleYear,
+      plateNumber,
+      vehicleModel,
+      vehicleColor,
+      vehicleSeats,
+      drivingLicenceDoc,
+      drivingLicenceExpiry,
+      vehicleLicenceDoc,
+      vehicleLicenceExpiry,
+      insuranceDoc,
       vehicleType,
       termsAccepted,
-      documentsPreviewed,
-      departure,
-      rideFrom,
-      rideTo,
-      seatCount,
-      ridePublishedLocally,
+      rideDraft,
+      driverRideId,
       resetAppState,
     ],
   );

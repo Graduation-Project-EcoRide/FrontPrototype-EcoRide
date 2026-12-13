@@ -3,10 +3,11 @@
  * Mirrors docs/SMOKE_TEST_CHECKLIST.md D1-D14.
  *
  * D11 pins "Change password" in Security (D3, F51): the user stays signed in with the new token, Save
- * returns to Security with the notice, and role, name and chat survive. Before integration Phase 3 it was a preview.
+ * returns to Security with the notice, and role and name survive (the chat draft is in section M). Before integration Phase 3 it was a preview.
  * More cases (Back, history, the Forgot flow from Login) are in section Q.
  */
-import { describe, expect } from "@jest/globals";
+import { describe, expect, jest } from "@jest/globals";
+import { Linking } from "react-native";
 import { screen } from "@testing-library/react-native";
 import {
   arrowBack,
@@ -17,6 +18,7 @@ import {
   login,
   makeTr as makeT,
   mockApi,
+  mockLocation,
   openTab,
   press,
   pressRole,
@@ -28,6 +30,7 @@ import {
   type Lang,
   type Tr,
 } from "../helpers";
+
 
 async function atHome(lang: Lang, t: Tr) {
   await startApp(lang);
@@ -138,21 +141,16 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(hasText(t("You were logged out on all devices.", "تم تسجيل خروجك على جميع الأجهزة."))).toBe(true);
   });
 
-  forLangs("D11", "Change password from Security keeps the session (new token); role, name and chat survive", async ({ lang, t }) => {
+  forLangs("D11", "Change password from Security keeps the session (new token); role and name survive", async ({ lang, t }) => {
     await atSettings(lang, t);
 
-    // Build up session state: save a new name, switch to driver, send a chat message.
+    // Build up session state: save a new name and switch to driver.
     await press("Maya Al-Salem");
     await typeInto(t("Full name", "الاسم الكامل"), "Nora Test");
     await press(t("Save", "حفظ"));
     await arrowBack(t);
     await press(rows.switchRole(t));
     expect(isAt.driverHome(t)).toBe(true); // role is now driver
-
-    await openTab(tabs.messages(t));
-    await typeInto(t("Message", "الرسالة"), "persist me");
-    await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
-    expect(hasText("persist me")).toBe(true);
 
     await openTab(tabs.settings(t));
     await press(rows.security(t));
@@ -174,8 +172,6 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(isAt.settings(t)).toBe(true);
     expect(hasText("Nora Test")).toBe(true); // NAME survives
     expect(screen.getByRole("tab", { name: tabs.messages(t) })).toBeTruthy(); // ROLE survives: driver tab bar
-    await openTab(tabs.messages(t));
-    expect(hasText("persist me")).toBe(true); // CHAT history survives
   });
 
   forLangs("D12", "Language row flips the language and stays on Settings", async ({ lang, t }) => {
@@ -186,10 +182,25 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(isAt.settings(makeT(lang === "en" ? "ar" : "en"))).toBe(true);
   });
 
-  forLangs("D13", "Location services shows a notice", async ({ lang, t }) => {
+  forLangs("D13", "Location services shows the real permission and asks or opens the phone settings", async ({ lang, t }) => {
+    const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+    openSettings.mockClear();
     await atSettings(lang, t);
+    // never asked: the row says so and a press asks
+    expect(hasText(t("Not asked yet · tap to allow", "لم يُطلب بعد · اضغط للسماح"))).toBe(true);
     await press(rows.location(t));
-    expect(hasText(/Location permission has not been requested in this preview/)).toBe(true);
+    expect(mockLocation.asked()).toBe(1);
+    expect(hasText(t("Allowed · tap to change in the phone settings", "مسموح · اضغط للتغيير من إعدادات الهاتف"))).toBe(true);
+    // allowed: a press opens the phone's own settings
+    await press(rows.location(t));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(mockLocation.asked()).toBe(1);
+  });
+
+  forLangs("D13b", "a refused permission is shown as blocked", async ({ lang, t }) => {
+    mockLocation.set({ permission: "denied" });
+    await atSettings(lang, t);
+    expect(hasText(t("Blocked · tap to open the phone settings", "محظور · اضغط لفتح إعدادات الهاتف"))).toBe(true);
   });
 
   forLangs("D14", "Settings rows open the right screens", async ({ lang, t }) => {

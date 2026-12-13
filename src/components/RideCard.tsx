@@ -1,50 +1,29 @@
 import { StyleSheet, View } from "react-native";
+import type { SearchItem } from "../api/bookings";
+import { formatDateTime } from "../api/format";
+import { fareRangeText, PersonLine } from "../bookings";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette } from "../theme";
-import type { Ride } from "../types";
 import { Button, Card, Chip, RouteLine, Txt } from "./primitives";
-import { Avatar, PersonRow } from "./shared";
 import { shared } from "./sharedStyles";
 
-export function RideCard({
-  ride,
-  onOpen,
-}: {
-  ride: Ride;
-  onOpen: () => void;
-}) {
+/** One ride found by the search (FR07): the driver, the vehicle type, when it leaves, the seats left and the fare for the passenger's own part. */
+export function RideCard({ item, onOpen }: { item: SearchItem; onOpen: () => void }) {
   const { rtl, tr } = useLocale();
   return (
     <Card>
       <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
-        <PersonRow avatar={<Avatar initials={ride.initials} />}>
-          <Txt size={15} weight="700">
-            {ride.driver}
-          </Txt>
-          <Txt size={12} color={palette.muted}>
-            ★ {ride.rating} · {ride.trips} {tr("rides", "رحلة")}
-          </Txt>
-        </PersonRow>
-        <Chip label={ride.co2} />
+        <PersonLine person={item.driver} />
+        <Chip label={item.vehicle.type === "electric" ? tr("Electric", "كهربائية") : tr("Hybrid", "هجينة")} />
       </View>
-      <Txt size={12} weight="600" color={palette.muted}>
-        {ride.time}
-      </Txt>
-      <RouteLine from={ride.from} to={ride.to} />
+      <Txt size={12} weight="600" color={palette.muted}>{formatDateTime(item.departureAt, rtl)}</Txt>
+      <RouteLine from={item.startAddress} to={item.endAddress} />
       <View style={[styles.rideBottom, rtl && { flexDirection: "row-reverse" }]}>
         <View>
-          <Txt size={23} weight="800" color={palette.green}>
-            {ride.price} JOD
-          </Txt>
-          <Txt size={11} color={palette.muted}>
-            {tr(`Seats ${ride.seats}`, `المقاعد ${ride.seats}`)}
-          </Txt>
+          <Txt size={23} weight="800" color="accent">{fareRangeText(item.fareRange, tr)}</Txt>
+          <Txt size={11} color={palette.muted}>{tr(`Seats left ${item.seatsAvailable}`, `المقاعد المتبقية ${item.seatsAvailable}`)}</Txt>
         </View>
-        <Button
-          title={tr("View ride", "عرض الرحلة")}
-          compact
-          onPress={onOpen}
-        />
+        <Button title={tr("View ride", "عرض الرحلة")} compact onPress={onOpen} />
       </View>
     </Card>
   );

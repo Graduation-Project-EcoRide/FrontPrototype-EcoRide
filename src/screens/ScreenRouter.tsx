@@ -15,8 +15,10 @@ import { SupportScreen } from "./shared/SupportScreen";
 import { MapScreen } from "./shared/MapScreen";
 import { DriverApplyScreen } from "./driver/DriverApplyScreen";
 import { DriverHomeScreen } from "./driver/DriverHomeScreen";
+import { DriverRideScreen } from "./driver/DriverRideScreen";
 import { OfferRideScreen } from "./driver/OfferRideScreen";
 import { RequestsScreen } from "./driver/RequestsScreen";
+import { ConversationScreen } from "./shared/ConversationScreen";
 import { ChatScreen } from "./shared/ChatScreen";
 import { AuthScreen } from "./auth/AuthScreen";
 import { useNavigation } from "../state/NavigationContext";
@@ -66,10 +68,14 @@ export function ScreenRouter() {
       return <DriverHomeScreen />;
     case "offerRide":
       return <OfferRideScreen />;
+    case "driverRide":
+      return <DriverRideScreen />;
     case "requests":
       return <RequestsScreen />;
     case "chat":
       return <ChatScreen />;
+    case "conversation":
+      return <ConversationScreen />;
     default:
       return <HomeScreen />;
   }

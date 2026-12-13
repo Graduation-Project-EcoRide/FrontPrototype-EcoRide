@@ -5,7 +5,7 @@ import { errorMessage } from "../../api/errors";
 import { confirmPhoneChange, requestPhoneChange } from "../../api/me";
 import { Button, Card, Field, Notice, PageScroll, Txt } from "../../components/primitives";
 import { OTP_CODE_LENGTH, OTP_RESEND_SECONDS } from "../../constants";
-import { useOtpTimer } from "../../hooks/useOtpTimer";
+import { useOtpTimer } from "../../hooks";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useNavigation } from "../../state/NavigationContext";
 import { useSession } from "../../state/SessionContext";
@@ -111,7 +111,7 @@ export function ChangePhoneScreen() {
             </Txt>
           ) : (
             <Pressable accessibilityRole="button" onPress={sendCode} disabled={busy} style={{ alignItems: "center", minHeight: 40, justifyContent: "center" }}>
-              <Txt size={14} weight="700" color={palette.green}>{tr("Resend code", "إعادة إرسال الرمز")}</Txt>
+              <Txt size={14} weight="700" color="accent">{tr("Resend code", "إعادة إرسال الرمز")}</Txt>
             </Pressable>
           )}
         </Card>

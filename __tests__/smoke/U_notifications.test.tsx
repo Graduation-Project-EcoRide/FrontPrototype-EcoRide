@@ -216,9 +216,9 @@ describe("U. Live connection and notifications", () => {
 
   forLangs("U6c", "a notification whose screen is built in a later phase opens Home", async ({ lang, t }) => {
     await signedIn(lang, t);
-    await pushNotification("BOOKING_ACCEPTED", { bookingId: 4, rideId: 2 });
+    await pushNotification("RIDE_STARTED", { bookingId: 4, rideId: 2 });
     await openAlerts(t);
-    await press(t("Your request was accepted. Chat with your driver now.", "تم قبول طلبك. يمكنك الآن مراسلة السائق."));
+    await press(t("Your driver has started the ride. Track them live.", "بدأ السائق الرحلة. تابع موقعه مباشرة."));
     expect(isAt.home(t)).toBe(true);
     expect(isAt.alerts(t)).toBe(false);
   });

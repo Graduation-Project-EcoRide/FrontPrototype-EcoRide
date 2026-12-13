@@ -6,7 +6,8 @@ import { Card, PageScroll, SectionTitle, Txt } from "../../components/primitives
 import { AppIcon, PersonRow, SettingRow } from "../../components/shared";
 import { UserPhoto } from "../../components/UserPhoto";
 import { palette, radius } from "../../theme";
-import { useToggleLanguage } from "../../hooks/useToggleLanguage";
+import { useToggleLanguage } from "../../hooks";
+import { useLocationPermission } from "../../places/location";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSession } from "../../state/SessionContext";
 import { useAppState } from "../../state/AppStateContext";
@@ -15,13 +16,27 @@ import { getInitials } from "../../utils";
 
 export function SettingsScreen() {
   const { tr, rtl } = useLocale();
-  const { go, previewAction, replaceWith, showNotice } = useNavigation();
+  const { go, replaceWith, showNotice } = useNavigation();
+  const location = useLocationPermission();
   const { me, userName, phone, isDriver, setIsDriver, setUser, photoVersion } = useSession();
   const { setShowLogoutConfirm } = useAppState();
   const toggleLanguage = useToggleLanguage();
 
   // The role switch exists for an approved (or suspended) driver; the backend keeps the mode (UC-ER-02) and refuses the rest.
   const canSwitchRole = me?.driver?.status === "approved" || me?.driver?.status === "suspended";
+
+  // The row follows the driver's status (FR01): apply, wait, apply again, or open the driver profile.
+  const driverStatus = me?.driver?.status;
+  const driverRow =
+    driverStatus === "pending"
+      ? { title: tr("Driver application", "طلب السائق"), detail: tr("Waiting for review", "بانتظار المراجعة") }
+      : driverStatus === "approved"
+        ? { title: tr("Driver profile", "ملف السائق"), detail: tr("Approved driver", "سائق معتمد") }
+        : driverStatus === "suspended"
+          ? { title: tr("Driver profile", "ملف السائق"), detail: tr("Suspended: send renewed documents", "موقوف: أرسل الوثائق المجددة") }
+          : driverStatus === "rejected"
+            ? { title: tr("Apply to drive", "التقديم كسائق"), detail: tr("Rejected: you can apply again", "مرفوض: يمكنك التقديم مجدداً") }
+            : { title: tr("Apply to drive", "التقديم كسائق"), detail: tr("Vehicle and document details", "بيانات المركبة والوثائق") };
 
   const toggleDriver = async () => {
     try {
@@ -38,7 +53,7 @@ export function SettingsScreen() {
   return (
     <PageScroll>
       <View>
-        <Txt size={24} weight="800" color={palette.teal}>{tr("Settings", "الإعدادات")}</Txt>
+        <Txt size={24} weight="800" color="accent">{tr("Settings", "الإعدادات")}</Txt>
         <Txt size={14} color={palette.muted}>{tr("Account, language, and role", "الحساب واللغة والدور")}</Txt>
       </View>
       <Card onPress={() => go("profile")}>
@@ -62,12 +77,7 @@ export function SettingsScreen() {
           onPress={toggleDriver}
         />
       ) : null}
-      <SettingRow
-        icon="car-sport-outline"
-        title={tr("Apply to drive", "التقديم كسائق")}
-        detail={tr("Vehicle and document details", "بيانات المركبة والوثائق")}
-        onPress={() => go("driverApply")}
-      />
+      <SettingRow icon="car-sport-outline" title={driverRow.title} detail={driverRow.detail} onPress={() => go("driverApply")} />
       <SettingRow
         icon="wallet-outline"
         title={tr("Wallet", "المحفظة")}
@@ -89,8 +99,14 @@ export function SettingsScreen() {
       <SettingRow
         icon="location-outline"
         title={tr("Location services", "خدمات الموقع")}
-        detail={tr("Permission requested only when needed", "يُطلب الإذن عند الحاجة فقط")}
-        onPress={() => previewAction("Location permission has not been requested in this preview")}
+        detail={
+          location.state === "granted"
+            ? tr("Allowed · tap to change in the phone settings", "مسموح · اضغط للتغيير من إعدادات الهاتف")
+            : location.state === "denied"
+              ? tr("Blocked · tap to open the phone settings", "محظور · اضغط لفتح إعدادات الهاتف")
+              : tr("Not asked yet · tap to allow", "لم يُطلب بعد · اضغط للسماح")
+        }
+        onPress={() => void location.act()}
       />
       <SettingRow
         icon="lock-closed-outline"

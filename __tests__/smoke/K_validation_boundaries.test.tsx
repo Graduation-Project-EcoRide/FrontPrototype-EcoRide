@@ -9,8 +9,10 @@
  */
 import { afterEach, beforeEach, describe, expect, jest } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
+import { place } from "../apiFixtures";
 import {
   advance,
+  choosePlace,
   forLangs,
   hasText,
   isAt,
@@ -48,15 +50,11 @@ const M = {
       "Use 8 to 64 characters with at least one letter and one digit, and make both fields match.",
       "استخدم من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل، وتأكد من تطابق الحقلين.",
     ),
-  searchBad: (t: Tr) => t("Add both pickup and drop-off locations first.", "أضف موقع الانطلاق والوجهة أولاً."),
+  searchBad: (t: Tr) => t("Choose both pick-up and drop-off locations first.", "اختر موقعي الانطلاق والوجهة أولاً."),
   supportBad: (t: Tr) => t("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."),
   topUpBad: (t: Tr) =>
     t("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
   amountBad: (t: Tr) => t("Enter a valid amount.", "أدخل مبلغاً صحيحاً."),
-  seatsBad: (t: Tr) => t("Enter the number of seats (1 or more).", "أدخل عدد المقاعد (1 أو أكثر)."),
-  rideBad: (t: Tr) => t("Add a start and destination first.", "أدخل نقطة الانطلاق والوجهة أولاً."),
-  applyBad: (t: Tr) =>
-    t("Preview both document controls and accept the terms first.", "عاين حقلي الوثائق ووافق على الشروط أولاً."),
 };
 
 const code = (t: Tr, v: string) => typeInto(t("Verification code", "رمز التحقق"), v);
@@ -309,42 +307,42 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- chat ----------------------------------------------------------------
-  forLangs("K7a", "chat: whitespace-only message is silently ignored (no bubble, no notice)", async ({ lang, t }) => {
+  forLangs("K7a", "chat: a whitespace-only message is silently ignored (nothing is sent, no notice)", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Message driver", "مراسلة السائق"));
     await typeInto(t("Message", "الرسالة"), "     ");
-    await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
-    expect(hasText(/Message added to this local preview/)).toBe(false);
-    expect(hasText(t("5/1000 · 0 local messages", "5/1000 · 0 رسائل محلية"))).toBe(true);
+    await pressRole("button", t("Send message", "إرسال الرسالة"));
+    expect(mockApi.calls("POST /bookings/32/messages")).toHaveLength(0);
+    expect(hasText(/limited to 1,000|لا تتجاوز 1000/)).toBe(false);
   });
 
   forLangs("K7b", "chat: a message of exactly 1000 characters is sent; surrounding spaces are trimmed", async ({ lang, t }) => {
     await atHome(lang, t);
     await press(t("Message driver", "مراسلة السائق"));
     await typeInto(t("Message", "الرسالة"), "  hi  ");
-    await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
-    expect(hasText("hi")).toBe(true);
+    await pressRole("button", t("Send message", "إرسال الرسالة"));
+    expect(mockApi.calls("POST /bookings/32/messages")[0]?.body).toEqual({ body: "hi" });
     await typeInto(t("Message", "الرسالة"), "y".repeat(1000));
-    await pressRole("button", t("Send message preview", "معاينة إرسال الرسالة"));
+    await pressRole("button", t("Send message", "إرسال الرسالة"));
     expect(hasText("y".repeat(1000))).toBe(true);
-    expect(hasText(t("0/1000 · 2 local messages", "0/1000 · 2 رسائل محلية"))).toBe(true);
+    expect(mockApi.calls("POST /bookings/32/messages")).toHaveLength(2);
   });
 
   // ---- ride search ---------------------------------------------------------
-  forLangs("K8", "search: whitespace-only or a single empty field is rejected", async ({ lang, t }) => {
+  forLangs("K8", "search: a single empty place is rejected, and nothing is asked of the server", async ({ lang, t }) => {
     await atHome(lang, t);
     await openTab(tabs.rides(t));
     const from = t("Pick-up location", "موقع الانطلاق");
     const to = t("Drop-off location", "الوجهة");
+    await choosePlace(from, t("Abd", "العب"), place("Abdali", lang).address);
+    await press(t("Search rides", "ابحث عن رحلات"));
+    expect(hasText(M.searchBad(t))).toBe(true);
+    // typing again in a place clears the choice, so it counts as empty
+    await choosePlace(to, t("Univ", "الجامع"), place("University", lang).address);
     await typeInto(from, "   ");
-    await typeInto(to, "Airport");
     await press(t("Search rides", "ابحث عن رحلات"));
     expect(hasText(M.searchBad(t))).toBe(true);
-    expect(hasText("Alex Johnson")).toBe(false);
-    await typeInto(from, "Downtown");
-    await typeInto(to, "   ");
-    await press(t("Search rides", "ابحث عن رحلات"));
-    expect(hasText(M.searchBad(t))).toBe(true);
+    expect(mockApi.calls("GET /rides/search")).toHaveLength(0);
   });
 
   // ---- wallet top-up -------------------------------------------------------
@@ -357,90 +355,6 @@ describe("K. Validation boundaries (characterization)", () => {
     await press(rows.switchRole(t));
   }
 
-  forLangs("K10", "create ride: blank start or destination rejected; seats must be a whole number, 1 or more (DI-21 #2)", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await press(t("Create new ride", "إنشاء رحلة جديدة"));
-    const start = t("Start location", "موقع الانطلاق");
-    const dest = t("Destination", "الوجهة");
-    const seats = t("Seats", "المقاعد");
-    const preview = t("Preview ride", "معاينة الرحلة");
-    const saved = /Ride preview saved locally; it was not published/;
-    await typeInto(start, "   ");
-    await typeInto(dest, "Northtown");
-    await press(preview);
-    expect(hasText(M.rideBad(t))).toBe(true);
-    await typeInto(start, "Downtown");
-    await typeInto(dest, "   ");
-    await press(preview);
-    expect(hasText(M.rideBad(t))).toBe(true);
-    // the start and destination are checked first, so invalid seats do not hide that notice
-    await typeInto(seats, "abc");
-    await press(preview);
-    expect(hasText(M.rideBad(t))).toBe(true);
-    expect(hasText(M.seatsBad(t))).toBe(false);
-    await typeInto(dest, "Northtown");
-    // seats that are not a whole number of 1 or more are rejected with their own notice
-    for (const bad of ["abc", "0", "00", "-1", "2.5", "", "   ", "1e1"]) {
-      await typeInto(seats, bad);
-      await press(preview);
-      expect(hasText(M.seatsBad(t))).toBe(true);
-      expect(hasText(saved)).toBe(false);
-    }
-    // whole numbers of 1 or more pass (trimmed; no maximum for now)
-    for (const good of ["1", "3", "03", "10", "  4  ", "250"]) {
-      await typeInto(seats, "abc"); // put the invalid notice back so each pass is seen on its own
-      await press(preview);
-      expect(hasText(M.seatsBad(t))).toBe(true);
-      await typeInto(seats, good);
-      await press(preview);
-      expect(hasText(saved)).toBe(true);
-    }
-  });
+  // K10 (the create-ride seats) moved to section Y: the form now checks the places, the departure window and the vehicle's seats.
 
-  forLangs("K11", "driver apply: needs 2 document taps AND the terms; a repeated tap counts", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
-    const preview = t("Preview application", "معاينة الطلب");
-    const terms = new RegExp(t("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية."));
-    await press(t("Driving licence", "رخصة القيادة")); // 1 document
-    await pressRole("checkbox", terms);
-    await press(preview);
-    expect(hasText(M.applyBad(t))).toBe(true);
-    await pressRole("checkbox", terms); // un-accept; 2 documents but no terms
-    await press(t("Vehicle licence", "رخصة المركبة"));
-    expect(hasText(t("2/2 document controls previewed", "تمت معاينة 2/2 من الوثائق"))).toBe(true);
-    await press(preview);
-    expect(hasText(M.applyBad(t))).toBe(true);
-    await pressRole("checkbox", terms);
-    await press(preview);
-    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
-  });
-
-  forLangs("K12", "driver apply: the SAME document tapped twice counts once; both documents are needed (DI-21 #3)", async ({ lang, t }) => {
-    await atDriverHome(lang, t);
-    await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
-    const counter = (n: number) => t(`${n}/2 document controls previewed`, `تمت معاينة ${n}/2 من الوثائق`);
-    await press(t("Driving licence", "رخصة القيادة"));
-    await press(t("Driving licence", "رخصة القيادة"));
-    expect(hasText(counter(1))).toBe(true);
-    expect(hasText(counter(2))).toBe(false);
-    // with the terms accepted, one document is still not enough
-    await pressRole(
-      "checkbox",
-      new RegExp(t("I agree to the driver and background-check terms.", "أوافق على شروط السائق والتحقق من الخلفية.")),
-    );
-    await press(t("Preview application", "معاينة الطلب"));
-    expect(hasText(M.applyBad(t))).toBe(true);
-    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(false);
-    // the second, different document completes the set; tapping either again changes nothing
-    await press(t("Vehicle licence", "رخصة المركبة"));
-    expect(hasText(counter(2))).toBe(true);
-    await press(t("Driving licence", "رخصة القيادة"));
-    await press(t("Vehicle licence", "رخصة المركبة"));
-    expect(hasText(counter(2))).toBe(true);
-    await press(t("Preview application", "معاينة الطلب"));
-    expect(hasText(/Driver application previewed; it was not submitted/)).toBe(true);
-  });
 });

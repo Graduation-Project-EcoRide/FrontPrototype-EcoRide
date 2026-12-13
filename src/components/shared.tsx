@@ -2,20 +2,31 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocale } from "../i18n/LocaleContext";
-import { palette, radius } from "../theme";
+import { useAccent } from "../state/SessionContext";
+import { palette, radius, type Tone } from "../theme";
 import { Card, Txt } from "./primitives";
+import { greetingPeriod } from "../utils";
 import { shared } from "./sharedStyles";
+
+/** The greeting for the Jordan time of day, for the top of both home screens (UC-ER-02 opens Home; DI-13). */
+export function useGreeting() {
+  const { tr } = useLocale();
+  const period = greetingPeriod(new Date());
+  return period === "morning" ? tr("Good morning,", "صباح الخير،") : period === "afternoon" ? tr("Good afternoon,", "مساء الخير،") : tr("Good evening,", "مساء الخير،");
+}
 
 export function AppIcon({
   name,
-  color = palette.teal,
+  color = "accent",
   size = 20,
 }: {
   name: React.ComponentProps<typeof Ionicons>["name"];
+  /** A colour, or "accent" (the default): the current role's colour. */
   color?: string;
   size?: number;
 }) {
-  return <Ionicons name={name} color={color} size={size} />;
+  const accent = useAccent();
+  return <Ionicons name={name} color={color === "accent" ? accent.main : color} size={size} />;
 }
 
 export function BrandMark({ dark = false }: { dark?: boolean }) {
@@ -34,12 +45,14 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
 export function Avatar({
   initials,
   size = 42,
-  tone = "green",
+  tone: toneProp,
 }: {
   initials: string;
   size?: number;
-  tone?: "green" | "teal";
+  tone?: Tone;
 }) {
+  const roleTone = useAccent().tone;
+  const tone = toneProp ?? roleTone;
   return (
     <View
       style={[
@@ -50,18 +63,6 @@ export function Avatar({
     >
       <Txt size={size * 0.3} weight="800" color={tone === "teal" ? palette.teal : palette.green}>
         {initials}
-      </Txt>
-    </View>
-  );
-}
-
-export function DemoBadge() {
-  const { rtl, tr } = useLocale();
-  return (
-    <View style={[styles.demoBadge, rtl && { flexDirection: "row-reverse" }]}>
-      <View style={styles.demoDot} />
-      <Txt size={11} weight="700" color={palette.greenText}>
-        {tr("Demo preview · no backend connected", "نسخة تجريبية · لا يوجد اتصال بالخادم")}
       </Txt>
     </View>
   );
@@ -79,9 +80,10 @@ export function SettingRow({
   onPress: () => void;
 }) {
   const { rtl } = useLocale();
+  const accent = useAccent();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.settingRow, rtl && { flexDirection: "row-reverse" }]}>
-      <View style={shared.settingIcon}><AppIcon name={icon} color={palette.teal} /></View>
+      <View style={[shared.settingIcon, { backgroundColor: accent.soft }]}><AppIcon name={icon} /></View>
       <View style={{ flex: 1 }}>
         <Txt size={14} weight="700">{title}</Txt>
         <Txt size={12} color={palette.muted}>{detail}</Txt>
@@ -153,6 +155,7 @@ export function ChoiceChips<T extends string>({
   variant?: "pill" | "chip";
 }) {
   const { rtl } = useLocale();
+  const accent = useAccent();
   const pill = variant === "pill";
   return (
     <View style={[pill ? styles.choiceRow : styles.categoryWrap, rtl && { flexDirection: "row-reverse" }]}>
@@ -165,11 +168,11 @@ export function ChoiceChips<T extends string>({
             accessibilityState={{ selected }}
             onPress={() => onSelect(option.value)}
             style={[
-              pill ? styles.choice : styles.categoryChip,
-              selected && (pill ? styles.choiceActive : styles.categoryChipActive),
+              pill ? [styles.choice, { borderColor: accent.main }] : styles.categoryChip,
+              selected && { backgroundColor: accent.main, borderColor: accent.main },
             ]}
           >
-            <Txt size={pill ? 13 : 12} weight="700" color={selected ? palette.white : palette.teal}>
+            <Txt size={pill ? 13 : 12} weight="700" color={selected ? palette.white : accent.main}>
               {option.label}
             </Txt>
           </Pressable>
@@ -179,9 +182,10 @@ export function ChoiceChips<T extends string>({
   );
 }
 
-/** The coloured balance card shell (green, or teal for the driver). Contents are children. */
-export function WalletCard({ tone = "green", children }: { tone?: "green" | "teal"; children: React.ReactNode }) {
-  return <Card style={tone === "teal" ? [styles.walletCard, { backgroundColor: palette.teal }] : styles.walletCard}>{children}</Card>;
+/** The coloured balance card shell, in the current role's colour (green, or teal for the driver). Contents are children. */
+export function WalletCard({ children }: { children: React.ReactNode }) {
+  const accent = useAccent();
+  return <Card style={[styles.walletCard, { backgroundColor: accent.main, borderColor: accent.main }]}>{children}</Card>;
 }
 
 const styles = StyleSheet.create({
@@ -199,13 +203,9 @@ const styles = StyleSheet.create({
     minHeight: 46,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: palette.teal,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.white,
-  },
-  choiceActive: {
-    backgroundColor: palette.teal,
   },
   categoryWrap: {
     flexDirection: "row",
@@ -221,10 +221,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.white,
-  },
-  categoryChipActive: {
-    backgroundColor: palette.teal,
-    borderColor: palette.teal,
   },
   uploadBox: {
     minHeight: 66,
@@ -267,22 +263,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.greenSoft,
     alignItems: "center",
     justifyContent: "center",
-  },
-  demoBadge: {
-    flexDirection: "row",
-    gap: 7,
-    alignItems: "center",
-    alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    backgroundColor: palette.whiteGlass65,
-  },
-  demoDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: palette.greenMid,
   },
   settingRow: {
     minHeight: 70,

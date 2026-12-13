@@ -12,13 +12,19 @@ import fs from "fs";
 import path from "path";
 import { afterAll, describe, expect, it, jest } from "@jest/globals";
 import * as SecureStore from "expo-secure-store";
+import { apiError, place } from "../__tests__/apiFixtures";
 import {
   advance,
   arrowBack,
   login,
   makeTr,
+  mockApi,
   openTab,
   press,
+  choosePlace,
+  searchRides,
+  settle,
+  wait,
   pressLabel,
   pressLast,
   pressRole,
@@ -118,16 +124,19 @@ const atSettings = async (t: Tr) => {
   await atHome(t);
   await openTab(tabs.settings(t));
 };
+// the application form: the server says this user never applied
+const atApplication = async (t: Tr) => {
+  await atSettings(t);
+  mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER"));
+  await press(rows.driverProfile(t));
+};
 const atDriver = async (t: Tr) => {
   await atSettings(t);
   await press(rows.switchRole(t));
 };
 const searched = async (t: Tr) => {
   await atHome(t);
-  await openTab(tabs.rides(t));
-  await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown");
-  await typeInto(t("Drop-off location", "الوجهة"), "Airport");
-  await press(t("Search rides", "ابحث عن رحلات"));
+  await searchRides("en", t);
 };
 const viewRide = async (t: Tr) => {
   await searched(t);
@@ -162,9 +171,9 @@ const MOUNTS: Mount[] = [
   { name: "forgot (new password)", pre: async (t) => { await startApp("en"); await press(t("Forgot password?", "هل نسيت كلمة المرور؟")); await typeInto(t("Phone number", "رقم الهاتف"), "0790000000"); await press(t("Continue", "متابعة")); await typeInto(t("Verification code", "رمز التحقق"), "12345"); }, last: async (t) => press(t("Verify", "تحقق")) },
   { name: "home", pre: async () => { await startApp("en"); await typeIntoPlaceholder("07X XXX XXXX", "0790000000"); await typeIntoPlaceholder("••••••••", "abc123"); }, last: async (t) => press(t("Login", "تسجيل الدخول")) },
   { name: "rides", pre: atHome, last: async (t) => openTab(tabs.rides(t)) },
-  { name: "rides (searched)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown"); await typeInto(t("Drop-off location", "الوجهة"), "Airport"); }, last: async (t) => press(t("Search rides", "ابحث عن رحلات")) },
+  { name: "rides (searched)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); await choosePlace(t("Pick-up location", "موقع الانطلاق"), "Abd", place("Abdali").address); await choosePlace(t("Drop-off location", "الوجهة"), "Univ", place("University").address); }, last: async (t) => press(t("Search rides", "ابحث عن رحلات")) },
   { name: "ride detail", pre: searched, last: async (t) => press(t("View ride", "عرض الرحلة")) },
-  { name: "booking", pre: viewRide, last: async (t) => press(t("Preview join request", "معاينة طلب الانضمام")) },
+  { name: "booking", pre: viewRide, last: async (t) => press(t("Request to join", "طلب الانضمام")) },
   { name: "map (passenger)", pre: atHome, last: async (t) => openTab(tabs.map(t)) },
   { name: "wallet", pre: atHome, last: async (t) => press(t("Charge account", "شحن المحفظة")) },
   { name: "alerts", pre: atHome, last: async (t) => pressLabel(t("Notifications", "الإشعارات")) },
@@ -173,7 +182,7 @@ const MOUNTS: Mount[] = [
   { name: "security", pre: atSettings, last: async (t) => press(rows.security(t)) },
   { name: "support", pre: atSettings, last: async (t) => press(rows.help(t)) },
   { name: "history", pre: atHome, last: async (t) => press(t("View ride history", "عرض سجل الرحلات")) },
-  { name: "driver apply", pre: atSettings, last: async (t) => press(rows.applyToDrive(t)) },
+  { name: "driver apply", pre: atSettings, last: async (t) => press(rows.driverProfile(t)) },
   { name: "driver home", pre: atSettings, last: async (t) => press(rows.switchRole(t)) },
   { name: "offer ride", pre: atDriver, last: async (t) => press(t("Create new ride", "إنشاء رحلة جديدة")) },
   { name: "requests", pre: atDriver, last: async (t) => press(t("Manage requests", "إدارة الطلبات")) },
@@ -184,6 +193,14 @@ const MOUNTS: Mount[] = [
 
 type Field = { name: string; domain: string; pre: (t: Tr) => Promise<void>; type: (t: Tr, value: string) => Promise<void>; text?: string };
 const byLabel = (en_: string, ar: string) => async (t: Tr, v: string) => typeInto(t(en_, ar), v);
+// the create-ride form shows once the driver profile (the vehicle's seats) has loaded
+async function atOfferRide(t: Tr) {
+  mockApi.reset(); // an earlier field (the application) changed the answers for the driver profile and /me
+  await atDriver(t);
+  await press(t("Create new ride", "إنشاء رحلة جديدة"));
+  await wait(20);
+}
+
 const FIELDS: Field[] = [
   { name: "phone (session)", domain: "session", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("07X XXX XXXX", v) },
   { name: "fullName", domain: "auth", pre: toSignup, type: byLabel("Full name", "الاسم الكامل") },
@@ -197,12 +214,11 @@ const FIELDS: Field[] = [
   { name: "nameDraft", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: byLabel("Full name", "الاسم الكامل") },
   { name: "topUpAmount", domain: "wallet/support", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: byLabel("Amount (JOD)", "المبلغ (دينار)") },
   { name: "supportDescription", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press(rows.help(t)); }, type: byLabel("Describe the issue", "صف المشكلة") },
-  { name: "vehicleMake", domain: "driver", pre: async (t) => { await atSettings(t); await press(rows.applyToDrive(t)); }, type: byLabel("Vehicle make and model", "الشركة والطراز") },
-  { name: "vehicleYear", domain: "driver", pre: async (t) => { await atSettings(t); await press(rows.applyToDrive(t)); }, type: byLabel("Vehicle year", "سنة الصنع") },
-  { name: "rideFrom", domain: "driver", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: byLabel("Start location", "موقع الانطلاق") },
-  { name: "rideTo", domain: "driver", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: byLabel("Destination", "الوجهة") },
-  { name: "departure", domain: "driver", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: byLabel("Departure", "المغادرة") },
-  { name: "seatCount", domain: "driver", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: byLabel("Seats", "المقاعد") },
+  { name: "vehicleModel", domain: "driver", pre: atApplication, type: byLabel("Vehicle make and model", "الشركة والطراز") },
+  { name: "plateNumber", domain: "driver", pre: atApplication, type: byLabel("Plate number", "رقم اللوحة") },
+  { name: "rideFrom", domain: "driver", pre: atOfferRide, type: byLabel("Start location", "موقع الانطلاق") },
+  { name: "rideTo", domain: "driver", pre: atOfferRide, type: byLabel("Destination", "الوجهة") },
+  { name: "seatCount", domain: "driver", pre: atOfferRide, type: byLabel("Seats", "المقاعد") },
 ];
 
 // ---- results ------------------------------------------------------------------------------------------------
@@ -309,7 +325,7 @@ describe("Phase 4 measurements", () => {
     // find the input and the send button once and reuse them: a query per message would measure the testing
     // library (which walks the whole tree on every query), not the app
     const input = screen.getByLabelText(en("Message", "الرسالة"));
-    const sendButton = screen.getByRole("button", { name: en("Send message preview", "معاينة إرسال الرسالة") });
+    const sendButton = screen.getByRole("button", { name: en("Send message", "إرسال الرسالة") });
     let count = 2; // the two seeded messages
     const out: Record<string, { appRendersPerKeystroke: number; msMedian: number; commitsPerKeystroke: number }> = {};
     const sizes = (process.env.PERF_CHAT || "2,50,200,500").split(",").map(Number);
@@ -317,6 +333,7 @@ describe("Phase 4 measurements", () => {
       while (count < target) {
         await fireEvent.changeText(input, `m${count}`);
         await fireEvent.press(sendButton);
+        await settle(); // the message is sent over the (mock) network and shown from the answer
         count += 1;
       }
       const per: Summary[] = [];

@@ -1,7 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Notice, Txt } from "../components/primitives";
 import { useLocale } from "../i18n/LocaleContext";
-import { palette } from "../theme";
 import { notificationText } from "./describe";
 import { useNotifications } from "./NotificationsContext";
 
@@ -14,7 +13,7 @@ export function MaintenanceBanner() {
     <View style={{ gap: 6 }}>
       <Notice>{notificationText(maintenance, tr)}</Notice>
       <Pressable accessibilityRole="button" onPress={dismissMaintenance} style={{ alignSelf: "flex-end", paddingHorizontal: 6, paddingVertical: 4 }}>
-        <Txt size={12} weight="700" color={palette.teal}>{tr("Dismiss", "إخفاء")}</Txt>
+        <Txt size={12} weight="700" color="accent">{tr("Dismiss", "إخفاء")}</Txt>
       </Pressable>
     </View>
   );

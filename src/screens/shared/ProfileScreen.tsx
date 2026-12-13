@@ -6,7 +6,7 @@ import { removePhoto, updateName, uploadPhoto } from "../../api/me";
 import { Button, Card, Field, PageScroll, Txt } from "../../components/primitives";
 import { InfoRow } from "../../components/shared";
 import { UserPhoto } from "../../components/UserPhoto";
-import { imageRefusal, pickImage } from "../../components/pickImage";
+import { imageRefusal, pickImage } from "../../components/pickFile";
 import { MAX_NAME_LENGTH } from "../../constants";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
@@ -101,7 +101,7 @@ export function ProfileScreen() {
           </View>
           <View style={styles.photoActions}>
             <Pressable accessibilityRole="button" disabled={busy} onPress={choosePhoto}>
-              <Txt size={13} weight="700" color={palette.green}>{me?.photoUrl ? tr("Change", "تغيير") : tr("Add", "إضافة")}</Txt>
+              <Txt size={13} weight="700" color="accent">{me?.photoUrl ? tr("Change", "تغيير") : tr("Add", "إضافة")}</Txt>
             </Pressable>
             {me?.photoUrl ? (
               <Pressable accessibilityRole="button" disabled={busy} onPress={deletePhoto}>
@@ -124,7 +124,7 @@ export function ProfileScreen() {
         <Button title={tr("Change phone number", "تغيير رقم الهاتف")} secondary onPress={() => go("changePhone")} />
       </Card>
       <Card>
-        <Txt size={16} weight="700" color={palette.teal}>{tr("Ratings", "التقييمات")}</Txt>
+        <Txt size={16} weight="700" color="accent">{tr("Ratings", "التقييمات")}</Txt>
         <LabelValue label={tr("As a passenger", "كراكب")} value={ratingText(me?.rating.asPassenger)} />
         {me?.driver ? <LabelValue label={tr("As a driver", "كسائق")} value={ratingText(me.rating.asDriver)} /> : null}
       </Card>

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { getMe, type AuthSession, type User } from "../api/auth";
 import { ApiError, setAuthToken } from "../api/client";
 import { clearToken, loadToken, saveToken } from "../api/tokenStore";
+import { ACCENTS } from "../theme";
 
 /** Starting values of the session; logout goes back to exactly these. */
 const INITIAL_SESSION = {
@@ -30,6 +31,8 @@ type Session = {
   bumpPhotoVersion: () => void;
   /** Replace the user's data after the backend answered with it (a name change, a mode switch). Keeps the token and the role shown. */
   setUser: (user: User) => void;
+  /** Reload the signed-in user from the server (after the driver status changed, or an application was sent). */
+  refreshMe: () => Promise<void>;
   /** The backend gave a new token for this session (a password change): keep using it. */
   replaceToken: (token: string) => Promise<void>;
   /** Start a session from a login or registration answer: keeps the token and opens the user's last mode. */
@@ -47,7 +50,7 @@ const SessionContext = createContext<Session | null>(null);
 
 /**
  * The part of the session that almost never changes: the role, sign-out, restore and the reset. The shell and
- * navigation read only this, so typing a name or a phone number does not re-render them (docs/PERFORMANCE.md).
+ * navigation read only this, so typing a name or a phone number does not re-render them (docs/REFACTORING_HISTORY.md).
  */
 type SessionRole = Pick<Session, "isDriver" | "setIsDriver" | "signOut" | "restoreSession">;
 const SessionRoleContext = createContext<SessionRole | null>(null);
@@ -94,6 +97,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setPhone(user.phone);
   }, []);
 
+  const refreshMe = useCallback(async () => setUser(await getMe()), [setUser]);
+
   const replaceToken = useCallback(async (newToken: string) => {
     setAuthToken(newToken);
     setToken(newToken);
@@ -120,8 +125,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [apply]);
 
   const value = useMemo(
-    () => ({ me, token, isDriver, setIsDriver, userName, setUserName, phone, setPhone, photoVersion, bumpPhotoVersion, setUser, replaceToken, signIn, signOut, restoreSession }),
-    [me, token, isDriver, userName, phone, photoVersion, bumpPhotoVersion, setUser, replaceToken, signIn, signOut, restoreSession],
+    () => ({ me, token, isDriver, setIsDriver, userName, setUserName, phone, setPhone, photoVersion, bumpPhotoVersion, setUser, refreshMe, replaceToken, signIn, signOut, restoreSession }),
+    [me, token, isDriver, userName, phone, photoVersion, bumpPhotoVersion, setUser, refreshMe, replaceToken, signIn, signOut, restoreSession],
   );
   // The setters and callbacks never change identity: only the role itself does.
   const role = useMemo<SessionRole>(
@@ -133,6 +138,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
     </SessionRoleContext.Provider>
   );
+}
+
+/**
+ * The colours of the current role (theme.ts ACCENTS): green for the passenger (and before sign-in), teal for the driver.
+ * Works outside the provider too (green), so a base component never fails for lack of a session.
+ */
+export function useAccent() {
+  return ACCENTS[useContext(SessionRoleContext)?.isDriver ? "teal" : "green"];
 }
 
 /** For the shell and navigation: re-renders only when the role changes. Screens use useSession(). */

@@ -12,6 +12,14 @@ const REASONS: Record<string, readonly [en: string, ar: string]> = {
   DOCUMENT_EXPIRED: ["A document has expired", "إحدى الوثائق منتهية الصلاحية"],
   DETAILS_MISMATCH: ["The details do not match the documents", "البيانات لا تطابق الوثائق"],
   NOT_ELECTRIC_OR_HYBRID: ["The vehicle is not electric or hybrid", "المركبة ليست كهربائية أو هجينة"],
+  PICKUP_TOO_FAR: ["Your pick-up is too far from the route", "موقع انطلاقك بعيد عن المسار"],
+  ROUTE_MISMATCH: ["The route does not match", "المسار لا يطابق"],
+  SCHEDULE_CHANGE: ["A change of plans", "تغيّر في الخطة"],
+  RIDE_FULL: ["The ride filled up", "امتلأت الرحلة"],
+  OVERLAP_ACCEPTED: ["You were accepted on another ride at the same time", "تم قبولك في رحلة أخرى في الوقت نفسه"],
+  VEHICLE_PROBLEM: ["A vehicle problem", "مشكلة في المركبة"],
+  EMERGENCY: ["An emergency", "حالة طارئة"],
+  PASSENGER_UNREACHABLE: ["The passenger could not be reached", "تعذّر الوصول إلى الراكب"],
   INSURANCE_INVALID: ["The insurance is not valid", "التأمين غير صالح"],
 };
 

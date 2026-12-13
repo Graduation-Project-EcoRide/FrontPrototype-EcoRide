@@ -12,7 +12,7 @@ export function UserPhoto({
   photoUrl,
   initials,
   size = 42,
-  tone = "green",
+  tone,
   version = 0,
 }: {
   photoUrl: string | null | undefined;
@@ -23,7 +23,7 @@ export function UserPhoto({
 }) {
   const uri = photoUrl ? `${serverOrigin()}${photoUrl}?v=${version}` : null;
   const [failedUri, setFailedUri] = useState<string | null>(null);
-  if (!uri || failedUri === uri) return <Avatar initials={initials} size={size} tone={tone} />;
+  if (!uri || failedUri === uri) return <Avatar initials={initials} size={size} {...(tone ? { tone } : {})} />;
   return (
     <Image
       source={{ uri, headers: authorizationHeader() }}

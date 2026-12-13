@@ -1,7 +1,7 @@
 /**
  * Section L: UI parity (automated only).
  *
- * Renders 25 screens in English and in Arabic, normalizes the rendered element
+ * Renders 38 screens in English and in Arabic, normalizes the rendered element
  * tree (every host element, its text, its accessibility props and its FLATTENED
  * styles) and compares a hash of it with the golden file next to this test
  * (L_ui_parity.golden.json). Refactors that must not change the UI (the Phase 2C
@@ -25,12 +25,17 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { StyleSheet } from "react-native";
 import { screen } from "@testing-library/react-native";
+import { apiError, booking, driverRide, place, request, rideSummary } from "../apiFixtures";
 import {
+  choosePlace,
   login,
   makeTr,
+  mockApi,
+  mockDatePicker,
   openTab,
   press,
   pressLabel,
+  searchRides,
   rows,
   startApp,
   tabs,
@@ -113,10 +118,19 @@ const atDriver: Nav = async (l, t) => {
 };
 const searched: Nav = async (l, t) => {
   await atHome(l, t);
-  await openTab(tabs.rides(t));
-  await typeInto(t("Pick-up location", "موقع الانطلاق"), "Downtown");
-  await typeInto(t("Drop-off location", "الوجهة"), "Airport");
-  await press(t("Search rides", "ابحث عن رحلات"));
+  await searchRides(l, t);
+};
+
+/** The driver with one upcoming ride that has a request waiting and a passenger accepted. */
+const driverWithPeople = () => {
+  const ride = driverRide({ counts: { pending: 1, accepted: 1, onBoard: 0 } });
+  const accepted = request({ id: 61, status: "accepted", acceptedAt: "2026-12-12T06:55:00.000Z", chatOpen: true });
+  mockApi.on("GET /rides/mine", 200, { data: [rideSummary(ride)], meta: { page: 1, pageSize: 20, hasMore: false } });
+  mockApi.on("GET /rides/{id}", 200, { data: ride });
+  mockApi.on("GET /rides/{id}/requests", 200, { data: [request({ id: 51 })] });
+  mockApi.on("GET /rides/{id}/bookings", 200, { data: [accepted] });
+  mockApi.on("GET /bookings/61", 200, { data: accepted });
+  mockApi.on("GET /bookings/61/messages", 200, { data: [], meta: { chatOpen: true } });
 };
 
 const SCREENS: [string, Nav][] = [
@@ -146,8 +160,12 @@ const SCREENS: [string, Nav][] = [
   ["booking", async (l, t) => {
     await searched(l, t);
     await press(t("View ride", "عرض الرحلة"));
-    await press(t("Preview join request", "معاينة طلب الانضمام"));
+    await press(t("Request to join", "طلب الانضمام"));
   }],
+  // an accepted booking (plate, chat), the Home of a passenger with no booking, a rejected booking
+  ["booking-accepted", async (l, t) => { await atHome(l, t); await press(t("Open", "فتح"), 1); }],
+  ["booking-rejected", async (l, t) => { mockApi.on("GET /bookings/31", 200, { data: booking({ status: "rejected", reasonCode: "PICKUP_TOO_FAR" }) }); await atHome(l, t); await press(t("Open", "فتح"), 0); }],
+  ["home-no-bookings", async (l, t) => { mockApi.on("GET /bookings/mine", 200, { data: [], meta: { page: 1, pageSize: 50, hasMore: false } }); await atHome(l, t); }],
   ["map-passenger", async (l, t) => { await atHome(l, t); await openTab(tabs.map(t)); }],
   ["wallet", async (l, t) => { await atHome(l, t); await press(t("Charge account", "شحن المحفظة")); }],
   ["alerts", async (l, t) => { await atHome(l, t); await pressLabel(t("Notifications", "الإشعارات")); }],
@@ -156,12 +174,29 @@ const SCREENS: [string, Nav][] = [
   ["security", async (l, t) => { await atSettings(l, t); await press(rows.security(t)); }],
   ["support", async (l, t) => { await atSettings(l, t); await press(rows.help(t)); }],
   ["history", async (l, t) => { await atHome(l, t); await press(t("View ride history", "عرض سجل الرحلات")); }],
-  ["driver-apply", async (l, t) => { await atSettings(l, t); await press(rows.applyToDrive(t)); }],
+  // the application form (the server says this user never applied) and the status of an approved driver
+  ["driver-apply", async (l, t) => { await atSettings(l, t); mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER")); await press(rows.driverProfile(t)); }],
+  ["driver-profile", async (l, t) => { await atSettings(l, t); await press(rows.driverProfile(t)); }],
   ["driver-home", atDriver],
   ["offer-ride", async (l, t) => { await atDriver(l, t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }],
+  // a ride listed on Driver home and opened (the ride is the one of the fixtures), and the form with its route preview
+  ["driver-home-ride", async (l, t) => { const ride = driverRide(); mockApi.on("GET /rides/mine", 200, { data: [rideSummary(ride)], meta: { page: 1, pageSize: 20, hasMore: false } }); await atDriver(l, t); }],
+  ["driver-ride", async (l, t) => { const ride = driverRide(); mockApi.on("GET /rides/mine", 200, { data: [rideSummary(ride)], meta: { page: 1, pageSize: 20, hasMore: false } }); mockApi.on("GET /rides/{id}", 200, { data: ride }); await atDriver(l, t); await press(t("Open", "فتح")); }],
+  ["offer-ride-filled", async (l, t) => {
+    await atDriver(l, t);
+    await press(t("Create new ride", "إنشاء رحلة جديدة"));
+    await choosePlace(t("Start location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", l).address);
+    await choosePlace(t("Destination", "الوجهة"), t("Univ", "الجامع"), place("University", l).address);
+    mockDatePicker.willPick(new Date("2026-12-14T07:30:00Z"));
+    await pressLabel(t("Departure", "المغادرة"));
+    await typeInto(t("Seats", "المقاعد"), "2");
+  }],
   ["requests", async (l, t) => { await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
   ["map-driver", async (l, t) => { await atDriver(l, t); await openTab(tabs.map(t)); }],
-  ["chat", async (l, t) => { await atHome(l, t); await press(t("Message driver", "مراسلة السائق")); }],
+  ["conversation", async (l, t) => { await atHome(l, t); await press(t("Message driver", "مراسلة السائق")); }],
+  ["requests-waiting", async (l, t) => { driverWithPeople(); await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
+  ["driver-ride-passengers", async (l, t) => { driverWithPeople(); await atDriver(l, t); await press(t("Open", "فتح")); }],
+  ["messages-list", async (l, t) => { driverWithPeople(); await atDriver(l, t); await openTab(tabs.messages(t)); }],
   ["logout-dialog", async (l, t) => { await atSettings(l, t); await press(t("Log out", "تسجيل الخروج")); }],
 ];
 

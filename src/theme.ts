@@ -23,7 +23,7 @@ export const palette = {
   // named by use, and near-duplicates are deliberately NOT merged (merging would change pixels).
   lineFaint: "#E5EAE5",
   mapLand: "#E8F1E8",
-  mapPark: "#D9E8D7",
+  mapCredit: "rgba(255,255,255,0.8)",
   placeholder: "#98A39A",
   greenDeep: "#315B3B",
   lineCard: "#E6ECE6",
@@ -52,6 +52,19 @@ export const palette = {
   overlay: "rgba(0, 0, 0, 0.45)",
   black: "#000",
 };
+
+/** A role's colour family. */
+export type Tone = "green" | "teal";
+
+/**
+ * The colours of a role (design/stitch-mockups): the passenger's light green (green actions, mint highlights) and the
+ * driver's dark green (teal). Base components and shared screens take the role's accent from `useAccent()`
+ * (state/SessionContext) instead of a fixed colour, so one screen (Wallet, Settings, Become a driver) follows the role.
+ */
+export const ACCENTS = {
+  green: { tone: "green", main: palette.green, soft: palette.greenSoft, wash: palette.greenWash, tab: palette.mint, onTab: palette.green },
+  teal: { tone: "teal", main: palette.teal, soft: palette.tealSoft, wash: palette.tealWash, tab: palette.teal, onTab: palette.white },
+} as const;
 
 export const radius = {
   card: 28,

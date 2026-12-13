@@ -13,13 +13,15 @@ import { BackHandler, DeviceEventEmitter, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { it, jest } from "@jest/globals";
 import App from "../App";
-import { session } from "./apiFixtures";
+import { apiError, place, session, user } from "./apiFixtures";
 import { mockApi } from "./mockApi";
 import { mockDatePicker } from "./mockDatePicker";
+import { mockDocumentPicker } from "./mockDocumentPicker";
 import { mockImagePicker } from "./mockImagePicker";
+import { mockLocation, mockMaps } from "./mockDevice";
 import { mockSockets } from "./mockSocket";
 
-export { mockApi, mockDatePicker, mockImagePicker, mockSockets };
+export { mockApi, mockDatePicker, mockDocumentPicker, mockImagePicker, mockLocation, mockMaps, mockSockets };
 
 export type Lang = "en" | "ar";
 export type Tr = (en: string, ar: string) => string;
@@ -208,7 +210,9 @@ export const tabs = {
 /** Settings tab -> row titles. */
 export const rows = {
   switchRole: (t: Tr) => t("Switch role", "تبديل الدور"),
+  // the row of a user who never applied (or was rejected); an approved or pending driver sees `driverProfile`
   applyToDrive: (t: Tr) => t("Apply to drive", "التقديم كسائق"),
+  driverProfile: (t: Tr) => t("Driver profile", "ملف السائق"),
   wallet: (t: Tr) => t("Wallet", "المحفظة"),
   history: (t: Tr) => t("Ride history", "سجل الرحلات"),
   notifications: (t: Tr) => t("Notifications", "الإشعارات"),
@@ -217,6 +221,15 @@ export const rows = {
   help: (t: Tr) => t("Help & support", "المساعدة والدعم"),
   language: (t: Tr) => t("Language", "اللغة"),
 };
+
+/** A passenger who never applied, on the application form (Settings > Apply to drive). */
+export async function openApplication(t: Tr) {
+  mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER"));
+  mockApi.on("GET /me", 200, { data: user({ driver: null }) });
+  await signInAs(t, { driver: null });
+  await openTab(tabs.settings(t));
+  await press(rows.applyToDrive(t));
+}
 
 /** The top-up form, filled in the way a user does (the date and the screenshot come from the fake pickers). */
 export async function fillTopUp(t: Tr, overrides: { amount?: string; reference?: string; picked?: boolean } = {}) {
@@ -234,11 +247,12 @@ export async function fillTopUp(t: Tr, overrides: { amount?: string; reference?:
 /** "Is the user currently on screen X?" via text that exists only there. */
 export const isAt = {
   login: (t: Tr) => hasText(t("Login", "تسجيل الدخول")) && hasText(t("Forgot password?", "هل نسيت كلمة المرور؟")),
-  // the greeting changes with the time of day; the clock is fixed at 10:00 in Jordan (setup.ts), but any greeting counts
-  home: (_t: Tr) => hasText(/^(Good (morning|afternoon|evening),|صباح الخير،|مساء الخير،)$/),
+  // the greeting changes with the time of day; the clock is fixed at 10:00 in Jordan (setup.ts), but any greeting counts.
+  // Driver home has the greeting too, so the passenger home is also told by its Booked rides section
+  home: (t: Tr) => hasText(/^(Good (morning|afternoon|evening),|صباح الخير،|مساء الخير،)$/) && hasText(t("Booked rides", "الرحلات المحجوزة")),
   rides: (t: Tr) => hasLabel(t("Pick-up location", "موقع الانطلاق")),
   rideDetail: (t: Tr) => hasText(t("Available seats", "المقاعد المتاحة")),
-  booking: (t: Tr) => hasText(t("Booking preview", "معاينة الحجز")),
+  booking: (t: Tr) => hasText(t("Back to rides", "العودة للرحلات")),
   settings: (t: Tr) => hasText(t("Preferences", "التفضيلات")),
   wallet: (t: Tr) => hasText(t("Request a CliQ top-up", "طلب شحن عبر كليك")),
   alerts: (t: Tr) => hasText(t("This list shows the notifications that arrived since you opened the app.", "تعرض هذه القائمة الإشعارات التي وصلت منذ فتح التطبيق.")),
@@ -249,13 +263,18 @@ export const isAt = {
   changePhone: (t: Tr) => hasLabel(t("New phone number", "رقم الهاتف الجديد")) || hasText(t("Confirm new number", "تأكيد الرقم الجديد")),
   deleteAccount: (t: Tr) => (hasText(t("Delete my account", "حذف حسابي")) || hasText(t("Send code", "إرسال الرمز"))) && hasText(/Deleting your account|يؤدي حذف حسابك/),
   support: (t: Tr) => hasText(t("What can we help with?", "بماذا يمكننا مساعدتك؟")),
-  driverApply: (t: Tr) => hasText(t("Vehicle details", "بيانات المركبة")),
+  // the application form, or the status of a driver who applied (what the screen shows follows the server)
+  driverApply: (t: Tr) => hasText(t("Vehicle details", "بيانات المركبة")) || hasText(t("Your vehicle", "مركبتك")) || hasText(t("Your application is being reviewed", "طلبك قيد المراجعة")) || hasText(t("Your application was rejected", "تم رفض طلبك")),
   driverHome: (t: Tr) => hasText(t("Your rides", "رحلاتك")),
   offerRide: (t: Tr) => hasText(t("Route preview", "معاينة المسار")),
-  requests: (t: Tr) => hasText("Nour A."),
-  chat: (t: Tr) => hasText(t("Accepted ride · sample conversation", "رحلة مقبولة · محادثة تجريبية")),
+  // with no request waiting the list says so (the mock backend has none unless a test adds one)
+  requests: (t: Tr) => hasText(t("No requests are waiting for you.", "لا توجد طلبات بانتظارك.")),
+  // the Messages list; with no conversation it says so (the mock backend has none for a driver unless a test adds one)
+  chat: (_t: Tr) => hasText(/No conversations yet|لا توجد محادثات بعد/),
+  conversation: (t: Tr) => hasLabel(t("Message", "الرسالة")) || hasText(t("Chat closed", "المحادثة مغلقة")),
   mapPassenger: (t: Tr) => hasText(t("Trip map", "خريطة الرحلة")),
-  mapDriver: (t: Tr) => hasText(t("Active ride", "الرحلة النشطة")),
+  mapDriver: (t: Tr) => hasText(t("Next ride", "الرحلة القادمة")),
+  driverRide: (t: Tr) => hasText(t("Seats free", "المقاعد الشاغرة")),
 };
 
 // ---- Style inspection (RTL evidence only) ----------------------------------
@@ -273,4 +292,29 @@ export function ancestorStyles(start: { props: Record<string, unknown>; parent: 
     node = (node.parent as typeof node) ?? null;
   }
   return out;
+}
+
+// ---- Places (the address search) -------------------------------------------
+
+/** Waits `ms` of real time (the clock is fake, the timers are not): the place search asks the server 400 ms after the last key. */
+export async function wait(ms: number) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+  await settle();
+}
+
+/** Types into a place field, waits for the suggestions and chooses the one with this address. */
+export async function choosePlace(label: string, typed: string, address: string) {
+  await typeInto(label, typed);
+  await wait(450);
+  await press(address);
+}
+
+/** The Rides tab with a pick-up (Abdali) and a drop-off (University) chosen on the map search, then "Search rides". */
+export async function searchRides(lang: Lang, t: Tr) {
+  await openTab(tabs.rides(t));
+  await choosePlace(t("Pick-up location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", lang).address);
+  await choosePlace(t("Drop-off location", "الوجهة"), t("Univ", "الجامع"), place("University", lang).address);
+  await press(t("Search rides", "ابحث عن رحلات"));
 }

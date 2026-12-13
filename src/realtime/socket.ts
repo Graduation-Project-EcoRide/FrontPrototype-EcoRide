@@ -9,6 +9,18 @@ import { reportUnauthorized, serverOrigin } from "../api/client";
 let current: Socket | null = null;
 const subscribers = new Set<() => void>();
 const changed = () => subscribers.forEach((notify) => notify());
+const reconnectHandlers = new Set<() => void>();
+
+/**
+ * Runs `handler` each time the connection is back after a loss (not for the first connection). The backend does not
+ * replay what was missed and does not restore rooms, so a screen reloads its data over REST here (docs/socket-events.md).
+ */
+export function onReconnect(handler: () => void): () => void {
+  reconnectHandlers.add(handler);
+  return () => {
+    reconnectHandlers.delete(handler);
+  };
+}
 
 /** Opens the connection with `token` (closing an earlier one). Socket.io reconnects by itself. */
 export function connectSocket(token: string) {
@@ -21,6 +33,11 @@ export function connectSocket(token: string) {
       socket.close();
       reportUnauthorized(token);
     }
+  });
+  let connectedBefore = false;
+  socket.on("connect", () => {
+    if (connectedBefore && socket === current) reconnectHandlers.forEach((handler) => handler());
+    connectedBefore = true;
   });
   socket.on("disconnect", (reason: string) => {
     // The server closes a session's sockets when its token is revoked; Socket.io does not retry that case by

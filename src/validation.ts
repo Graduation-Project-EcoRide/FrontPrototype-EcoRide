@@ -12,6 +12,7 @@
  * app refuses what the server would refuse; the server still decides and its error is shown.
  * Changing a rule here is a business-logic change and needs approval.
  */
+import { toDateOnly } from "./api/format";
 import {
   CHAT_MAX_LENGTH,
   LOGIN_PASSWORD_MAX_LENGTH,
@@ -21,7 +22,8 @@ import {
   NEW_PASSWORD_MAX_LENGTH,
   NEW_PASSWORD_MIN_LENGTH,
   OTP_CODE_LENGTH,
-  REQUIRED_DOCUMENT_COUNT,
+  RIDE_MAX_LEAD_MS,
+  RIDE_MIN_LEAD_MS,
   TOPUP_MAX_CENTS,
   TOPUP_MIN_CENTS,
   WITHDRAWAL_MAX_CENTS,
@@ -116,19 +118,31 @@ export function validateResetPassword(input: { newPassword: string; confirmPassw
 
 // ---- Rides -----------------------------------------------------------------
 
-export function validateSearch(input: { pickup: string; dropoff: string }): Result<"missing"> {
-  return !input.pickup.trim() || !input.dropoff.trim() ? fail("missing") : OK;
-}
-
 /**
- * Start and destination are required (checked first, "missing"). Seats must be a whole number of
- * 1 or more ("seats"); there is no maximum yet because the prototype has no vehicle capacity field
- * (the spec rule is 1 to capacity minus 1, see DI-27). The departure is not validated.
+ * A ride offer (FR14, UC-12), checked in the order of the form: the start, each stop, the destination (a place must be
+ * chosen), the departure (chosen, and 90 minutes to 7 days after `now`), then the seats (a whole number from `minSeats`
+ * to `maxSeats`). The backend checks the same rules and more (overlap, balance, detour); its answer is shown too.
  */
-export function validateRideOffer(input: { from: string; to: string; seats: string }): Result<"missing" | "seats"> {
-  if (!input.from.trim() || !input.to.trim()) return fail("missing");
+export function validateRidePlan(input: {
+  start: unknown;
+  end: unknown;
+  stops: unknown[];
+  departureAt: Date | null;
+  seats: string;
+  maxSeats: number;
+  minSeats?: number;
+  now: number;
+}): Result<"start" | "stop" | "end" | "departure" | "window" | "seats"> {
+  if (!input.start) return fail("start");
+  if (input.stops.some((stop) => !stop)) return fail("stop");
+  if (!input.end) return fail("end");
+  if (!input.departureAt) return fail("departure");
+  const ahead = input.departureAt.getTime() - input.now;
+  if (ahead < RIDE_MIN_LEAD_MS || ahead > RIDE_MAX_LEAD_MS) return fail("window");
   const seats = input.seats.trim();
-  return /^\d+$/.test(seats) && Number(seats) >= 1 ? OK : fail("seats");
+  if (!/^\d+$/.test(seats)) return fail("seats");
+  const count = Number(seats);
+  return count >= (input.minSeats ?? 1) && count <= input.maxSeats ? OK : fail("seats");
 }
 
 // ---- Wallet, support, driver application -----------------------------------
@@ -175,11 +189,87 @@ export function validateSupportText(description: string): Result<"tooShort"> {
   return description.trim().length < MIN_SUPPORT_TEXT_LENGTH ? fail("tooShort") : OK;
 }
 
-export function validateDriverApplication(input: {
+/** A plate as the backend stores it: trimmed and in capitals. */
+export function normalizePlate(text: string): string {
+  return text.trim().toUpperCase();
+}
+
+type VehicleFields = { plateNumber: string; vehicleModel: string; vehicleColor: string; vehicleSeats: string };
+
+/** The vehicle (backend: B8): a plate of capitals, digits and "-" (up to 15), a model (1-60), a colour (1-30), 2 to 9 seats. */
+function checkVehicle(v: VehicleFields): "plate" | "model" | "color" | "seats" | null {
+  if (!/^[0-9A-Z-]{1,15}$/.test(normalizePlate(v.plateNumber))) return "plate";
+  const model = v.vehicleModel.trim().length;
+  if (model < 1 || model > 60) return "model";
+  const color = v.vehicleColor.trim().length;
+  if (color < 1 || color > 30) return "color";
+  const seats = /^\d$/.test(v.vehicleSeats.trim()) ? Number(v.vehicleSeats.trim()) : 0;
+  return seats >= 2 && seats <= 9 ? null : "seats";
+}
+
+/** A document and the expiry date of the licence: both must be there, and the date must be after today (the backend: DOCUMENT_EXPIRED). */
+function checkLicence(document: unknown, expiry: Date | null, today: Date): "file" | "expiry" | null {
+  if (!document) return "file";
+  return expiry && toDateOnly(expiry) > toDateOnly(today) ? null : "expiry";
+}
+
+/** The first application (or a new one after a rejection): the vehicle, both licences with their expiry dates, the insurance and the terms. */
+export function validateDriverApplication(input: VehicleFields & {
+  drivingLicence: unknown;
+  drivingLicenceExpiry: Date | null;
+  vehicleLicence: unknown;
+  vehicleLicenceExpiry: Date | null;
+  insurance: unknown;
   termsAccepted: boolean;
-  documentCount: number;
-}): Result<"incomplete"> {
-  return !input.termsAccepted || input.documentCount < REQUIRED_DOCUMENT_COUNT ? fail("incomplete") : OK;
+  today: Date;
+}): Result<"plate" | "model" | "color" | "seats" | "drivingLicence" | "drivingLicenceExpiry" | "vehicleLicence" | "vehicleLicenceExpiry" | "insurance" | "terms"> {
+  const vehicle = checkVehicle(input);
+  if (vehicle) return fail(vehicle);
+  const driving = checkLicence(input.drivingLicence, input.drivingLicenceExpiry, input.today);
+  if (driving) return fail(driving === "file" ? "drivingLicence" : "drivingLicenceExpiry");
+  const car = checkLicence(input.vehicleLicence, input.vehicleLicenceExpiry, input.today);
+  if (car) return fail(car === "file" ? "vehicleLicence" : "vehicleLicenceExpiry");
+  if (!input.insurance) return fail("insurance");
+  return input.termsAccepted ? OK : fail("terms");
+}
+
+/**
+ * Renewed licences: one or both. A licence that is sent needs its file and a new expiry date after today; a date without
+ * a file (or the reverse) is refused, as the backend does. Neither licence sent is "none".
+ */
+export function validateRenewal(input: {
+  drivingLicence: unknown;
+  drivingLicenceExpiry: Date | null;
+  vehicleLicence: unknown;
+  vehicleLicenceExpiry: Date | null;
+  today: Date;
+}): Result<"none" | "drivingLicence" | "drivingLicenceExpiry" | "vehicleLicence" | "vehicleLicenceExpiry"> {
+  const driving = input.drivingLicence || input.drivingLicenceExpiry;
+  const car = input.vehicleLicence || input.vehicleLicenceExpiry;
+  if (!driving && !car) return fail("none");
+  if (driving) {
+    const check = checkLicence(input.drivingLicence, input.drivingLicenceExpiry, input.today);
+    if (check) return fail(check === "file" ? "drivingLicence" : "drivingLicenceExpiry");
+  }
+  if (car) {
+    const check = checkLicence(input.vehicleLicence, input.vehicleLicenceExpiry, input.today);
+    if (check) return fail(check === "file" ? "vehicleLicence" : "vehicleLicenceExpiry");
+  }
+  return OK;
+}
+
+/** A new vehicle: its details, the vehicle licence with its expiry date, and the insurance. */
+export function validateVehicleChange(input: VehicleFields & {
+  vehicleLicence: unknown;
+  vehicleLicenceExpiry: Date | null;
+  insurance: unknown;
+  today: Date;
+}): Result<"plate" | "model" | "color" | "seats" | "vehicleLicence" | "vehicleLicenceExpiry" | "insurance"> {
+  const vehicle = checkVehicle(input);
+  if (vehicle) return fail(vehicle);
+  const car = checkLicence(input.vehicleLicence, input.vehicleLicenceExpiry, input.today);
+  if (car) return fail(car === "file" ? "vehicleLicence" : "vehicleLicenceExpiry");
+  return input.insurance ? OK : fail("insurance");
 }
 
 // ---- Chat ------------------------------------------------------------------
@@ -194,6 +284,7 @@ export function validateChatMessage(
 ): { ok: true; text: string } | Invalid<"empty" | "tooLong"> {
   const text = draft.trim();
   if (!text) return fail("empty");
-  if (text.length > CHAT_MAX_LENGTH) return fail("tooLong");
+  // counted as the backend counts: in characters, so an emoji is one
+  if ([...text].length > CHAT_MAX_LENGTH) return fail("tooLong");
   return { ok: true, text };
 }

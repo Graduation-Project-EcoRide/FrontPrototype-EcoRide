@@ -12,18 +12,23 @@
  *
  * The 17 fields: fullName, password, otp, newPassword, confirmPassword (auth),
  * pickup, dropoff, chatDraft (passenger), nameDraft (profile), topUpAmount, supportDescription
- * (account), vehicleMake, vehicleYear, rideFrom, rideTo, departure, seatCount (driver).
+ * (account), vehicleModel, plateNumber, rideFrom, rideTo, departure, seatCount (driver).
  */
 import { describe, expect } from "@jest/globals";
+import { apiError, driverProfile, place } from "../apiFixtures";
 import {
   arrowBack,
   authArrowBack,
+  choosePlace,
   forLangs,
   hasText,
   isAt,
   login,
+  mockApi,
+  mockDatePicker,
   openTab,
   press,
+  pressLabel,
   pressLast,
   rows,
   startApp,
@@ -49,7 +54,7 @@ const L = {
   amount: (t: Tr) => t("Amount (JOD)", "المبلغ (دينار)"),
   support: (t: Tr) => t("Describe the issue", "صف المشكلة"),
   make: (t: Tr) => t("Vehicle make and model", "الشركة والطراز"),
-  year: (t: Tr) => t("Vehicle year", "سنة الصنع"),
+  plate: (t: Tr) => t("Plate number", "رقم اللوحة"),
   rideFrom: (t: Tr) => t("Start location", "موقع الانطلاق"),
   rideTo: (t: Tr) => t("Destination", "الوجهة"),
   departure: (t: Tr) => t("Departure", "المغادرة"),
@@ -129,16 +134,16 @@ describe("M. Draft persistence", () => {
 
   // ---- passenger ----------------------------------------------------------
 
-  forLangs("M4", "pick-up and drop-off are kept when switching tabs and returning", async ({ lang, t }) => {
+  forLangs("M4", "the chosen pick-up and drop-off are kept when switching tabs and returning", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
     await openTab(tabs.rides(t));
-    await typeInto(L.pickup(t), "Downtown");
-    await typeInto(L.dropoff(t), "Northtown");
+    await choosePlace(L.pickup(t), t("Abd", "العب"), place("Abdali", lang).address);
+    await choosePlace(L.dropoff(t), t("Univ", "الجامع"), place("University", lang).address);
     await openTab(tabs.settings(t));
     await openTab(tabs.rides(t));
-    expect(valueOfLabel(L.pickup(t))).toBe("Downtown");
-    expect(valueOfLabel(L.dropoff(t))).toBe("Northtown");
+    expect(valueOfLabel(L.pickup(t))).toBe(place("Abdali", lang).address);
+    expect(valueOfLabel(L.dropoff(t))).toBe(place("University", lang).address);
   });
 
   forLangs("M5", "the chat draft is kept after leaving and reopening the chat", async ({ lang, t }) => {
@@ -195,31 +200,36 @@ describe("M. Draft persistence", () => {
     await press(rows.switchRole(t));
   }
 
-  forLangs("M9", "all four create-ride fields are kept (E5)", async ({ lang, t }) => {
+  forLangs("M9", "the create-ride places, stop, departure and seats are kept (E5)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await createRide(t);
-    await typeInto(L.rideFrom(t), "Downtown");
-    await typeInto(L.rideTo(t), "Northtown");
-    await typeInto(L.departure(t), "Today · 4:00 PM");
+    await choosePlace(L.rideFrom(t), t("Abd", "العب"), place("Abdali", lang).address);
+    await press(t("Add a stop (optional)", "إضافة محطة (اختياري)"));
+    await choosePlace(t("Stop 1", "المحطة 1"), t("Shm", "الشم"), place("Shmeisani", lang).address);
+    await choosePlace(L.rideTo(t), t("Univ", "الجامع"), place("University", lang).address);
+    mockDatePicker.willPick(new Date("2026-12-14T07:30:00Z"));
+    await pressLabel(L.departure(t));
     await typeInto(L.seats(t), "2");
     await arrowBack(t);
     await createRide(t);
-    expect(valueOfLabel(L.rideFrom(t))).toBe("Downtown");
-    expect(valueOfLabel(L.rideTo(t))).toBe("Northtown");
-    expect(valueOfLabel(L.departure(t))).toBe("Today · 4:00 PM");
+    expect(valueOfLabel(L.rideFrom(t))).toBe(place("Abdali", lang).address);
+    expect(valueOfLabel(t("Stop 1", "المحطة 1"))).toBe(place("Shmeisani", lang).address);
+    expect(valueOfLabel(L.rideTo(t))).toBe(place("University", lang).address);
+    expect(hasText(/14 Dec 2026, 10:30|14 كانون الأول 2026، 10:30/)).toBe(true);
     expect(valueOfLabel(L.seats(t))).toBe("2");
   });
 
-  forLangs("M10", "vehicle make and year are kept (E13)", async ({ lang, t }) => {
+  forLangs("M10", "the vehicle on the application is kept (E13)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
+    mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER"));
     await openTab(tabs.settings(t));
-    await press(rows.applyToDrive(t));
+    await press(rows.driverProfile(t));
     await typeInto(L.make(t), "Hyundai Ioniq");
-    await typeInto(L.year(t), "2024");
+    await typeInto(L.plate(t), "12-34567");
     await arrowBack(t);
-    await press(rows.applyToDrive(t));
+    await press(rows.driverProfile(t));
     expect(valueOfLabel(L.make(t))).toBe("Hyundai Ioniq");
-    expect(valueOfLabel(L.year(t))).toBe("2024");
+    expect(valueOfLabel(L.plate(t))).toBe("12-34567");
   });
 
   // ---- logout wipes every draft (H5) --------------------------------------
@@ -256,16 +266,18 @@ describe("M. Draft persistence", () => {
     await arrowBack(t);
 
     // driver drafts
-    await press(rows.applyToDrive(t));
+    mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER"));
+    await press(rows.driverProfile(t));
     await typeInto(L.make(t), "Hyundai Ioniq");
-    await typeInto(L.year(t), "2024");
+    await typeInto(L.plate(t), "12-34567");
     await arrowBack(t);
+    // an approved driver again (the application drafts were typed as a user who never applied)
+    mockApi.on("GET /driver/profile", 200, { data: driverProfile() });
     await press(rows.switchRole(t));
     await createRide(t);
-    await typeInto(L.rideFrom(t), "Downtown");
-    await typeInto(L.rideTo(t), "Northtown");
-    await typeInto(L.departure(t), "Today · 4:00 PM");
-    await typeInto(L.seats(t), "5");
+    await choosePlace(L.rideFrom(t), t("Abd", "العب"), place("Abdali", lang).address);
+    await choosePlace(L.rideTo(t), t("Univ", "الجامع"), place("University", lang).address);
+    await typeInto(L.seats(t), "2");
     await arrowBack(t);
 
     await logout(t);
@@ -296,17 +308,18 @@ describe("M. Draft persistence", () => {
     expect(valueOfLabel(L.profileName(t))).toBe("Maya Al-Salem");
     await arrowBack(t);
 
-    // driver drafts are empty again (and seats back to its default of 3)
-    await press(rows.applyToDrive(t));
+    // driver drafts are empty again (and the seats empty)
+    mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER"));
+    await press(rows.driverProfile(t));
     expect(valueOfLabel(L.make(t))).toBe("");
-    expect(valueOfLabel(L.year(t))).toBe("");
+    expect(valueOfLabel(L.plate(t))).toBe("");
     await arrowBack(t);
+    mockApi.on("GET /driver/profile", 200, { data: driverProfile() });
     await press(rows.switchRole(t));
     await createRide(t);
     expect(valueOfLabel(L.rideFrom(t))).toBe("");
     expect(valueOfLabel(L.rideTo(t))).toBe("");
-    expect(valueOfLabel(L.departure(t))).toBe("");
-    expect(valueOfLabel(L.seats(t))).toBe("3");
+    expect(valueOfLabel(L.seats(t))).toBe("");
   });
 
   forLangs("M12", "logout clears the OTP code and the reset passwords too", async ({ lang, t }) => {

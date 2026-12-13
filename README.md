@@ -20,7 +20,7 @@ npm run android    # or: npm run ios   (needs an emulator or simulator)
 |---|---|
 | `npm run typecheck` | TypeScript, strict (`tsc --noEmit`) |
 | `npm run lint` | ESLint (Expo's rules, plus no `console`) on `App.tsx` and `src`. Must exit 0 |
-| `npm run test:smoke` | The Jest suite: drives the real app through its UI, in English and Arabic, against a mock backend (`__tests__/mockApi.ts`). 626 tests, plus 13 manual items listed as `todo` |
+| `npm run test:smoke` | The Jest suite: drives the real app through its UI, in English and Arabic, against a mock backend (`__tests__/mockApi.ts`). 788 tests, plus 13 manual items listed as `todo` |
 | `npm run test:live` | The app's API layer against the real backend (`live/`): starts the backend's end-to-end stack on `ecoride_test`. Needs MySQL and `code/backend` |
 | `npm run api:sync` | Regenerates `src/api/generated/schema.d.ts` from `code/backend/docs/openapi.yaml` (after a backend API change) |
 | `npm run test:parity` | Only the UI parity test (see below) |
@@ -29,17 +29,16 @@ npm run android    # or: npm run ios   (needs an emulator or simulator)
 
 Before a change is considered done: `npm run typecheck`, `npm run lint` and `npm run test:smoke` all pass (and `npm run test:live` for a change to `src/api`). For a cold run use `npx jest --clearCache` first. On a low-memory machine keep Jest at 2 workers (already set in `package.json`).
 
-**The UI parity golden** (`__tests__/smoke/L_ui_parity.golden.json`) holds a hash of the rendered element tree of 25 screens in both languages. It never changes silently: a refactor that must not change the UI fails this test. To change it on purpose, run `npm run test:parity:update`, list exactly which screens changed, and get the owner's approval first.
+**The UI parity golden** (`__tests__/smoke/L_ui_parity.golden.json`) holds a hash of the rendered element tree of 29 screens in both languages. It never changes silently: a refactor that must not change the UI fails this test. To change it on purpose, run `npm run test:parity:update`, list exactly which screens changed, and get the owner's approval first.
 
 ## Where things are
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is built (providers, state, navigation, bilingual layout, theme, tests, the demo boundary).
-- [docs/REFACTORING_SUMMARY.md](docs/REFACTORING_SUMMARY.md): what the refactoring changed, Phases 1 to 6, with measured numbers.
-- [docs/DEFENSE_NOTES.md](docs/DEFENSE_NOTES.md): the main decisions and the reason for each.
+- [docs/INTEGRATION_ROADMAP.md](docs/INTEGRATION_ROADMAP.md): the frontend-to-backend integration, phase by phase (progress, rules, decisions, changes for the requirements document).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is built (providers, state, navigation and every screen transition, bilingual layout, theme and role colours, tests).
 - [docs/DEFERRED_ISSUES.md](docs/DEFERRED_ISSUES.md): every issue found and not fixed, with a target.
-- [docs/NAVIGATION.md](docs/NAVIGATION.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md), [docs/SECURITY.md](docs/SECURITY.md): the details behind each topic.
-- [docs/FINAL_DEVICE_PASS.md](docs/FINAL_DEVICE_PASS.md): the checklist for the device run (iPhone and Android).
-- [docs/MERGE_WITH_MAIN.md](docs/MERGE_WITH_MAIN.md): how this branch joins `main`.
+- [docs/SMOKE_TEST_CHECKLIST.md](docs/SMOKE_TEST_CHECKLIST.md): the manual checklist that the smoke tests mirror, section by section.
+- [docs/DEVICE_CHECKS.md](docs/DEVICE_CHECKS.md): what only a phone or an emulator can check (layout, keyboards, Back, screen readers, speed).
+- [docs/REFACTORING_HISTORY.md](docs/REFACTORING_HISTORY.md): the refactoring before the integration: measured results, decisions, performance, security, the merge with `main`.
 - [CLAUDE.md](CLAUDE.md): working rules for the code assistant (also a compact map of the code).
 
 ## Backend
@@ -52,4 +51,4 @@ The server is `code/backend` (Node.js, REST under `/api/v1`). To run the app aga
    - a phone on the same Wi-Fi: `EXPO_PUBLIC_API_BASE_URL=http://<your computer's LAN IP>:3000` (Windows Firewall must allow inbound TCP 3000 on Private networks)
 3. `npm start`, then open the app in Expo Go.
 
-Seed accounts (`code/DataBase/seed.sql`): for example `0791000003` (passenger) or `0791000001` (driver), password `Test@1234`. How the app talks to the server: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); security: [docs/SECURITY.md](docs/SECURITY.md).
+Seed accounts (`code/DataBase/seed.sql`): for example `0791000003` (passenger) or `0791000001` (driver), password `Test@1234`. How the app talks to the server: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); security: [docs/REFACTORING_HISTORY.md](docs/REFACTORING_HISTORY.md).

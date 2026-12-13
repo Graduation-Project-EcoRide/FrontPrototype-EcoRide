@@ -40,14 +40,28 @@ export function notificationIcon(type: string): IconName {
   return groups.find(([prefixes]) => prefixes.some((prefix) => type.startsWith(prefix)))?.[1] ?? "notifications-outline";
 }
 
+/** Where a notification leads: a screen, and the booking or the ride it is about. */
+type NotificationTarget = { screen: ScreenId; bookingId?: number; rideId?: number };
+
+/** The backend sends ids as numbers in a notification's params (the generated type says text): both are accepted. */
+const numberOf = (value: unknown): number | undefined => (typeof value === "number" && Number.isInteger(value) ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : undefined);
+
 /**
- * The screen a notification opens. Screens that do not exist yet are completed in their integration phase
- * (docs/INTEGRATION_ROADMAP.md); until then they open the user's home (null).
+ * The screen a notification opens, with the booking or ride in it (docs/INTEGRATION_ROADMAP.md). A passenger's booking
+ * news opens the Booking; a driver's request news opens Passenger requests, a cancelled one opens My ride. Screens that do
+ * not exist yet are completed in their phase; until then they open the user's home (null).
  */
-export function notificationTarget(type: string): ScreenId | null {
-  if (/^(TOPUP_|WITHDRAWAL_|DEBT_|TOP_UP_)/.test(type)) return "wallet";
-  if (/^(DRIVER_|RENEWAL_|VEHICLE_CHANGE_|REVERIFY_|DRIVER_ROLE_)/.test(type)) return "driverApply";
-  if (type === "CHAT_MESSAGE") return "chat";
-  if (/^TICKET_/.test(type)) return "support";
+export function notificationTarget(type: string, params: NotificationParams = {}): NotificationTarget | null {
+  const bookingId = numberOf(params.bookingId);
+  const rideId = numberOf(params.rideId);
+  if (/^(TOPUP_|WITHDRAWAL_|DEBT_|TOP_UP_)/.test(type)) return { screen: "wallet" };
+  if (/^(DRIVER_|RENEWAL_|VEHICLE_CHANGE_|REVERIFY_|DRIVER_ROLE_)/.test(type)) return { screen: "driverApply" };
+  if (type === "CHAT_MESSAGE") return bookingId ? { screen: "conversation", bookingId } : { screen: "chat" };
+  if (/^TICKET_/.test(type)) return { screen: "support" };
+  // the driver's side
+  if (type === "BOOKING_REQUEST_RECEIVED") return { screen: "requests" };
+  if (type === "BOOKING_CANCELLED_BY_PASSENGER" || type === "BOOKING_CANCELLED_BY_SYSTEM") return rideId ? { screen: "driverRide", rideId } : { screen: "requests" };
+  // the passenger's side
+  if (bookingId && /^(BOOKING_|RIDE_UPDATED|RIDE_CANCELLED|RIDE_EXPIRED|PASSENGER_REMOVED)/.test(type)) return { screen: "booking", bookingId };
   return null;
 }

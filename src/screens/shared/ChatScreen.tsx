@@ -1,153 +1,61 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Notice, Txt } from "../../components/primitives";
-import { AppIcon } from "../../components/shared";
-import { CHAT_MAX_LENGTH } from "../../constants";
-import { demoOnly } from "../../services/ecoRideApi";
-import { palette } from "../../theme";
+import { View } from "react-native";
+import { listMyBookings, type Booking } from "../../api/bookings";
+import { errorMessage } from "../../api/errors";
+import { formatDateTime } from "../../api/format";
+import { listUpcomingRides } from "../../api/rides";
+import { listRideBookings } from "../../api/requests";
+import { PersonLine } from "../../bookings";
+import { Card, Notice, PageScroll, Txt } from "../../components/primitives";
 import { useLocale } from "../../i18n/LocaleContext";
+import { useServerData } from "../../realtime/useSocket";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import type { ChatMessage } from "../../types";
-import { validateChatMessage } from "../../validation";
+import { useSession } from "../../state/SessionContext";
+import { palette } from "../../theme";
 
-/**
- * One chat bubble. Memoized: a message never changes once it is added, so adding a message does not re-render
- * the ones already shown. The message objects keep their identity because the messages state only ever appends.
- * The language reaches the bubble's text through the context, so a language switch still updates it.
- */
-const ChatBubble = React.memo(function ChatBubble({ message, rtl }: { message: ChatMessage; rtl: boolean }) {
-  return (
-    <View style={[styles.chatBubble, message.mine ? styles.chatBubbleMine : styles.chatBubbleOther, rtl && { alignSelf: message.mine ? "flex-start" : "flex-end" }]}>
-      {!message.mine ? <Txt size={11} weight="700" color={palette.teal}>{message.by}</Txt> : null}
-      <Txt size={14}>{message.text}</Txt>
-    </View>
-  );
-});
-
-/**
- * The list of messages. Memoized on the messages array and the layout direction, which only change when a
- * message is added or the language is switched. Typing in the composer re-renders ChatScreen on every keystroke;
- * this lets React skip the whole list instead of walking every bubble each time (the walk grows with the chat).
- */
-const ChatMessages = React.memo(function ChatMessages({ messages, rtl }: { messages: ChatMessage[]; rtl: boolean }) {
-  return (
-    <ScrollView contentContainerStyle={styles.chatHistory} showsVerticalScrollIndicator={false}>
-      {messages.map((message, index) => (
-        <ChatBubble key={`${index}-${message.by}`} message={message} rtl={rtl} />
-      ))}
-    </ScrollView>
-  );
-});
-
-export function ChatScreen() {
-  const { tr, rtl } = useLocale();
-  const { showNotice } = useNavigation();
-  const {
-    chatMessages, chatDraft, setChatDraft, messageCount, setChatMessages, setMessageCount,
-  } = useAppState();
-
-  const sendChat = () => {
-    const check = validateChatMessage(chatDraft);
-    if (!check.ok) {
-      // A blank message is ignored silently; only an over-long one shows a notice.
-      if (check.reason === "tooLong") {
-        showNotice(tr("Messages are limited to 1,000 characters.", "الرسالة لا تتجاوز 1000 حرف."));
-      }
-      return;
-    }
-    const message = check.text;
-    setChatMessages((current) => [...current, { by: "You", text: message, mine: true }]);
-    setChatDraft("");
-    setMessageCount((count) => count + 1);
-    showNotice(demoOnly("Message added to this local preview"));
-  };
-
-  return (
-    <View style={styles.chatScreen}>
-      <View>
-        <Txt size={16} weight="800" color={palette.teal}>{tr("Accepted ride · sample conversation", "رحلة مقبولة · محادثة تجريبية")}</Txt>
-        <Txt size={12} color={palette.muted}>{tr("Only confirmed ride participants can message.", "يمكن للمشاركين في الرحلة المؤكدة فقط المراسلة.")}</Txt>
-      </View>
-      <Notice>{tr("Messages stay on this device; chat API is not connected. Maximum length: 1,000 characters.", "تبقى الرسائل على هذا الجهاز؛ المحادثة غير متصلة. الحد الأقصى: 1000 حرف.")}</Notice>
-      <ChatMessages messages={chatMessages} rtl={rtl} />
-      <View style={[styles.chatComposer, rtl && { flexDirection: "row-reverse" }]}>
-        <TextInput
-          value={chatDraft}
-          onChangeText={(value) => setChatDraft(value.slice(0, CHAT_MAX_LENGTH))}
-          placeholder={tr("Write a message…", "اكتب رسالة…")}
-          placeholderTextColor={palette.placeholder}
-          multiline
-          maxLength={CHAT_MAX_LENGTH}
-          accessibilityLabel={tr("Message", "الرسالة")}
-          style={[styles.chatInput, rtl && { textAlign: "right", writingDirection: "auto" }]}
-        />
-        <Pressable accessibilityRole="button" accessibilityLabel={tr("Send message preview", "معاينة إرسال الرسالة")} onPress={sendChat} style={styles.sendButton}>
-          <AppIcon name="send" color={palette.white} size={18} />
-        </Pressable>
-      </View>
-      <Txt size={11} color={palette.muted} style={{ textAlign: rtl ? "left" : "right" }}>{chatDraft.length}/1000 · {messageCount} {tr("local messages", "رسائل محلية")}</Txt>
-    </View>
-  );
+/** The conversations of a driver: the accepted bookings of the upcoming and in-progress rides. */
+async function driverConversations(): Promise<Booking[]> {
+  const rides = await listUpcomingRides();
+  const lists = await Promise.all(rides.map((ride) => (ride.id === undefined ? Promise.resolve([]) : listRideBookings(ride.id, "accepted"))));
+  return lists.flat();
 }
 
-const styles = StyleSheet.create({
-  chatScreen: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 12,
-    gap: 12,
-  },
-  chatHistory: {
-    flexGrow: 1,
-    justifyContent: "flex-end",
-    gap: 10,
-    paddingVertical: 10,
-  },
-  chatBubble: {
-    maxWidth: "84%",
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    gap: 4,
-  },
-  chatBubbleMine: {
-    alignSelf: "flex-end",
-    backgroundColor: palette.bubbleOwn,
-    borderBottomRightRadius: 5,
-  },
-  chatBubbleOther: {
-    alignSelf: "flex-start",
-    backgroundColor: palette.white,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderBottomLeftRadius: 5,
-  },
-  chatComposer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 9,
-  },
-  chatInput: {
-    flex: 1,
-    minHeight: 48,
-    maxHeight: 110,
-    borderRadius: 23,
-    backgroundColor: palette.white,
-    borderWidth: 1,
-    borderColor: palette.line,
-    paddingHorizontal: 15,
-    paddingTop: 12,
-    fontSize: 14,
-    color: palette.text,
-  },
-  sendButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: palette.green,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+/** The conversations of a passenger: the active bookings whose chat is open (accepted). */
+async function passengerConversations(): Promise<Booking[]> {
+  return (await listMyBookings("active")).filter((booking) => booking.chatOpen);
+}
+
+/**
+ * Messages (FR23): one conversation per accepted booking. The backend has no list of conversations, so the list is built from the
+ * bookings: the driver's accepted ones on the upcoming rides, the passenger's active ones with the chat open.
+ */
+export function ChatScreen() {
+  const { tr, rtl } = useLocale();
+  const { isDriver } = useSession();
+  const { go } = useNavigation();
+  const { setChatBookingId } = useAppState();
+  const { data, error } = useServerData(isDriver ? driverConversations : passengerConversations, {
+    events: ["booking:updated", "ride:updated"],
+    notifications: /^(BOOKING_|CHAT_MESSAGE|RIDE_)/,
+  });
+
+  return (
+    <PageScroll>
+      {error && data === null ? <Notice>{errorMessage(error, tr)}</Notice> : null}
+      {data?.length === 0 ? (
+        <Txt size={14} color={palette.muted}>
+          {isDriver ? tr("No conversations yet. One starts when you accept a request.", "لا توجد محادثات بعد. تبدأ المحادثة عند قبولك لطلب.") : tr("No conversations yet. One opens when a driver accepts your request.", "لا توجد محادثات بعد. تُفتح المحادثة عندما يقبل سائق طلبك.")}
+        </Txt>
+      ) : null}
+      {(data ?? []).map((booking) => (
+        <Card key={booking.id} onPress={() => { setChatBookingId(booking.id); go("conversation"); }}>
+          <PersonLine person={isDriver ? booking.passenger : booking.ride.driver} />
+          <View style={{ gap: 2 }}>
+            <Txt size={13} color={palette.muted} style={{ textAlign: rtl ? "right" : "left" }}>{booking.pickup.address} → {booking.dropoff.address}</Txt>
+            {booking.ride.departureAt ? <Txt size={12} color={palette.muted}>{formatDateTime(booking.ride.departureAt, rtl)}</Txt> : null}
+          </View>
+        </Card>
+      ))}
+    </PageScroll>
+  );
+}

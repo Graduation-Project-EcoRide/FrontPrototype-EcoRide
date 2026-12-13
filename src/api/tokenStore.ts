@@ -1,4 +1,4 @@
-/** The login token, kept encrypted on the device (expo-secure-store; docs/SECURITY.md). Never logged. */
+/** The login token, kept encrypted on the device (expo-secure-store; docs/REFACTORING_HISTORY.md). Never logged. */
 import * as SecureStore from "expo-secure-store";
 
 const KEY = "ecoride.userToken";

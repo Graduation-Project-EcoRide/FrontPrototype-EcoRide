@@ -25,7 +25,7 @@ export function SupportScreen() {
     <PageScroll>
       <Notice>{tr("Support requests and attachments are not connected to a backend, so this preview will not create a ticket.", "طلبات الدعم والمرفقات غير متصلة بالخادم، لذلك لن تنشئ هذه المعاينة تذكرة.")}</Notice>
       <Card>
-        <Txt size={17} weight="800" color={palette.teal}>{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
+        <Txt size={17} weight="800" color="accent">{tr("What can we help with?", "بماذا يمكننا مساعدتك؟")}</Txt>
         <ChoiceChips
           variant="chip"
           options={SUPPORT_CATEGORIES.map(([category, categoryAr]) => ({ value: category, label: tr(category, categoryAr) }))}
@@ -45,7 +45,7 @@ export function SupportScreen() {
             previewAction("Evidence control previewed; no attachment selected");
           }}
         >
-          <AppIcon name="attach-outline" color={palette.teal} size={21} />
+          <AppIcon name="attach-outline" color="accent" size={21} />
           <View style={{ flex: 1 }}>
             <Txt size={13} weight="700">{supportEvidence ? tr("Attachment control previewed", "تمت معاينة حقل المرفق") : tr("Add evidence (optional)", "إضافة إثبات (اختياري)")}</Txt>
             <Txt size={11} color={palette.muted}>{tr("File picker is not connected", "اختيار الملفات غير متصل")}</Txt>

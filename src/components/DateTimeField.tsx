@@ -1,13 +1,14 @@
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { formatDateTime } from "../api/format";
+import { formatDate, formatDateTime, toDateOnly } from "../api/format";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
 import { Txt } from "./primitives";
 
 /**
- * A date and time chosen with the system picker (a CliQ transfer time, a ride's departure). Android shows the date
- * dialog, then the time dialog; iOS shows the compact inline picker. `maximumDate` / `minimumDate` limit the choice.
+ * A date and time (a CliQ transfer time, a ride's departure), or with `dateOnly` just a date (a licence's expiry), chosen
+ * with the system picker. Android shows the date dialog, then the time dialog; iOS shows the compact inline picker.
+ * `maximumDate` / `minimumDate` limit the choice.
  */
 export function DateTimeField({
   label,
@@ -16,6 +17,7 @@ export function DateTimeField({
   placeholder,
   maximumDate,
   minimumDate,
+  dateOnly = false,
 }: {
   label: string;
   value: Date | null;
@@ -23,17 +25,23 @@ export function DateTimeField({
   placeholder: string;
   maximumDate?: Date;
   minimumDate?: Date;
+  dateOnly?: boolean;
 }) {
   const { rtl } = useLocale();
   const limits = { ...(maximumDate ? { maximumDate } : {}), ...(minimumDate ? { minimumDate } : {}) };
 
   const openAndroid = () => {
-    const start = value ?? maximumDate ?? new Date();
+    // no choice yet: the dialog opens on the first day allowed (a ride's earliest departure), else on the last (a past transfer)
+    const start = value ?? minimumDate ?? maximumDate ?? new Date();
     DateTimePickerAndroid.open({
       value: start,
       mode: "date",
       ...limits,
       onValueChange: (_event, day) => {
+        if (dateOnly) {
+          onChange(day);
+          return;
+        }
         DateTimePickerAndroid.open({
           value: day,
           mode: "time",
@@ -51,8 +59,8 @@ export function DateTimeField({
       </Txt>
       {Platform.OS === "ios" ? (
         <DateTimePicker
-          value={value ?? maximumDate ?? new Date()}
-          mode="datetime"
+          value={value ?? minimumDate ?? maximumDate ?? new Date()}
+          mode={dateOnly ? "date" : "datetime"}
           display="compact"
           {...limits}
           onValueChange={(_event, date) => onChange(date)}
@@ -61,7 +69,7 @@ export function DateTimeField({
       ) : (
         <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={openAndroid} style={styles.field}>
           <Txt size={15} color={value ? palette.text : palette.placeholder}>
-            {value ? formatDateTime(value.toISOString(), rtl) : placeholder}
+            {value ? (dateOnly ? formatDate(toDateOnly(value), rtl) : formatDateTime(value.toISOString(), rtl)) : placeholder}
           </Txt>
         </Pressable>
       )}

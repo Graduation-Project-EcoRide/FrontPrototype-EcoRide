@@ -1,6 +1,6 @@
 import { OTP_RESEND_SECONDS } from "../constants";
-import { initialChatMessages, sampleRides } from "../fixtures";
-import type { OtpPurpose, PaymentMethod, ResetStage, ScreenId, VehicleType } from "../types";
+import type { PaymentMethod, SearchItem } from "../api/bookings";
+import type { ChosenDocument, OtpPurpose, ResetStage, RideDraft, RideSearchDraft, ScreenId, SearchResult, VehicleType } from "../types";
 
 /**
  * Starting values of the navigation state (see NavigationContext). The navigation provider
@@ -18,8 +18,6 @@ export const INITIAL_NAVIGATION_STATE = {
  * values the app started with. (Language, the session fields, the navigation state and the OTP
  * timers have their own providers or hooks.)
  */
-const firstSampleRide = sampleRides[0];
-if (!firstSampleRide) throw new Error("sampleRides must contain at least one ride");
 
 export const INITIAL_APP_STATE = {
   showLogoutConfirm: false,
@@ -36,16 +34,17 @@ export const INITIAL_APP_STATE = {
   resetStage: 0 as ResetStage,
 
   // passenger flow
-  pickup: "",
-  dropoff: "",
-  searchDone: false,
-  selectedRide: firstSampleRide,
-  paymentMethod: "Wallet" as PaymentMethod,
+  // the ride search (FR07), its answer, the ride and the booking the passenger opened, and the way to pay (FR09)
+  rideSearch: { pickup: null, dropoff: null, date: null } as RideSearchDraft,
+  searchResult: null as SearchResult | null,
+  selectedRide: null as SearchItem | null,
+  selectedBookingId: null as number | null,
+  paymentMethod: "wallet" as PaymentMethod,
 
   // chat
-  chatDraft: "",
-  chatMessages: initialChatMessages,
-  messageCount: 0,
+  // a draft per conversation, and the booking whose conversation is open
+  chatDrafts: {} as Record<number, string>,
+  chatBookingId: null as number | null,
 
   // wallet, support, security, profile
   topUpAmount: "",
@@ -63,14 +62,19 @@ export const INITIAL_APP_STATE = {
   nameDraft: null as string | null,
 
   // driver flow
-  vehicleMake: "",
-  vehicleYear: "",
+  // the driver application (FR01, FR13): the vehicle, the three documents with the two expiry dates
+  plateNumber: "",
+  vehicleModel: "",
+  vehicleColor: "",
+  vehicleSeats: "",
+  drivingLicenceDoc: null as ChosenDocument | null,
+  drivingLicenceExpiry: null as Date | null,
+  vehicleLicenceDoc: null as ChosenDocument | null,
+  vehicleLicenceExpiry: null as Date | null,
+  insuranceDoc: null as ChosenDocument | null,
   vehicleType: "Electric" as VehicleType,
   termsAccepted: false,
-  documentsPreviewed: [] as string[],
-  departure: "",
-  rideFrom: "",
-  rideTo: "",
-  seatCount: "3",
-  ridePublishedLocally: false,
+  // the ride being offered, and the ride the driver opened (FR14); kept while the user moves between screens
+  rideDraft: { start: null, end: null, stops: [], departureAt: null, seats: "" } as RideDraft,
+  driverRideId: null as number | null,
 };

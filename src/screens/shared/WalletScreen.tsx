@@ -6,7 +6,7 @@ import { reasonText } from "../../api/reasons";
 import { requestTopup, requestWithdrawal } from "../../api/wallet";
 import { Button, Card, Chip, Field, Notice, PageScroll, SectionTitle, Txt } from "../../components/primitives";
 import { DateTimeField } from "../../components/DateTimeField";
-import { imageRefusal, pickImage } from "../../components/pickImage";
+import { imageRefusal, pickImage } from "../../components/pickFile";
 import { AppIcon, UploadBox, WalletCard } from "../../components/shared";
 import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
@@ -187,7 +187,7 @@ export function WalletScreen() {
           maximumDate={new Date()}
         />
         <UploadBox onPress={chooseProof}>
-          <AppIcon name="cloud-upload-outline" color={palette.green} size={23} />
+          <AppIcon name="cloud-upload-outline" size={23} />
           <View style={{ flex: 1 }}>
             <Txt size={14} weight="700">{topUpProofUri ? tr("Transfer screenshot added", "تمت إضافة لقطة التحويل") : tr("Add transfer evidence", "إضافة إثبات التحويل")}</Txt>
             <Txt size={12} color={palette.muted}>{tr("A screenshot of the CliQ transfer (JPEG or PNG)", "لقطة شاشة لتحويل كليك (JPEG أو PNG)")}</Txt>

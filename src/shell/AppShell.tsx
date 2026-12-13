@@ -18,10 +18,11 @@ import { errorMessage } from "../api/errors";
 import { UnreadDot } from "../notifications/UnreadDot";
 import { useEndSession } from "../state/useEndSession";
 import { palette, radius } from "../theme";
-import { useAndroidBack } from "../hooks/useAndroidBack";
+import { useAndroidBack } from "../hooks";
 import { useLocale } from "../i18n/LocaleContext";
 import { activeTab, isAuthScreen, routeTitle, showsBackArrow, showsTabBar } from "../navigation/routes";
-import { useSessionRole } from "../state/SessionContext";
+import { useSession, useSessionRole } from "../state/SessionContext";
+import type { ScreenId } from "../types";
 import { useAppControl } from "../state/AppStateContext";
 import { useNavigation } from "../state/NavigationContext";
 import { ScreenRouter } from "../screens/ScreenRouter";
@@ -32,6 +33,21 @@ const hiddenFromAssistiveTech = {
   accessibilityElementsHidden: true,
   importantForAccessibility: "no-hide-descendants",
 } as const;
+
+/**
+ * The header title. Become a driver is titled "Driver profile" once the user has applied (the screen then shows the
+ * status, not the form). Its own component, so a change to the user re-renders the title and not the shell.
+ */
+function HeaderTitle({ screen }: { screen: ScreenId }) {
+  const { tr } = useLocale();
+  const { me, isDriver } = useSession();
+  const title = screen === "driverApply" && me?.driver ? (["Driver profile", "ملف السائق"] as const) : routeTitle(screen);
+  return (
+    <Txt size={20} weight="800" color={isDriver ? palette.teal : palette.green} style={{ flex: 1, textAlign: "center" }}>
+      {title ? tr(title[0], title[1]) : "EcoRide"}
+    </Txt>
+  );
+}
 
 export function AppShell() {
   const { rtl, tr } = useLocale();
@@ -92,8 +108,6 @@ export function AppShell() {
     return false;
   });
 
-  const title = routeTitle(screen);
-  const headerTitle = title ? tr(title[0], title[1]) : "EcoRide";
   const showTabs = showsTabBar(screen, isDriver);
 
   if (booting) {
@@ -134,9 +148,7 @@ export function AppShell() {
           ) : (
             <View style={styles.headerAction} />
           )}
-          <Txt size={20} weight="800" color={isDriver ? palette.teal : palette.green} style={{ flex: 1, textAlign: "center" }}>
-            {headerTitle}
-          </Txt>
+          <HeaderTitle screen={screen} />
           <Pressable accessibilityRole="button" accessibilityLabel={tr("Notifications", "الإشعارات")} onPress={() => go("alerts")} style={styles.headerAction}>
             <AppIcon name="notifications-outline" color={isDriver ? palette.teal : palette.green} />
             <UnreadDot />
