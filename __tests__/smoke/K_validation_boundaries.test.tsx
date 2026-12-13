@@ -51,7 +51,6 @@ const M = {
       "استخدم من 8 إلى 64 حرفاً تحتوي على حرف ورقم على الأقل، وتأكد من تطابق الحقلين.",
     ),
   searchBad: (t: Tr) => t("Choose both pick-up and drop-off locations first.", "اختر موقعي الانطلاق والوجهة أولاً."),
-  supportBad: (t: Tr) => t("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."),
   topUpBad: (t: Tr) =>
     t("Enter an amount and preview the evidence control first.", "أدخل المبلغ وعاين إرفاق الإثبات أولاً."),
   amountBad: (t: Tr) => t("Enter a valid amount.", "أدخل مبلغاً صحيحاً."),
@@ -289,21 +288,20 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- support -------------------------------------------------------------
-  forLangs("K6", "support: 7 characters rejected, 8 accepted, spaces are trimmed", async ({ lang, t }) => {
+  forLangs("K6", "support: 1 to 5000 characters after trimming; spaces only are rejected; more than 5000 cannot be typed", async ({ lang, t }) => {
     await atHome(lang, t);
     await openTab(tabs.settings(t));
     await press(rows.help(t));
     const label = t("Describe the issue", "صف المشكلة");
-    const send = t("Preview support request", "معاينة طلب الدعم");
-    await typeInto(label, "1234567");
+    const send = t("Send request", "إرسال الطلب");
+    await typeInto(label, "        ");
     await press(send);
-    expect(hasText(M.supportBad(t))).toBe(true);
-    await typeInto(label, "        "); // 8 spaces trim to nothing
+    expect(hasText(t("Describe the problem first.", "صف المشكلة أولاً."))).toBe(true);
+    await typeInto(label, "x".repeat(6000));
+    expect(valueOfLabel(label)).toHaveLength(5000);
+    await typeInto(label, "1");
     await press(send);
-    expect(hasText(M.supportBad(t))).toBe(true);
-    await typeInto(label, "12345678");
-    await press(send);
-    expect(hasText(/Support request previewed; no ticket was created/)).toBe(true);
+    expect(mockApi.calls("POST /support/tickets")[0]?.body).toEqual({ category: "ride_dispute", description: "1" });
   });
 
   // ---- chat ----------------------------------------------------------------

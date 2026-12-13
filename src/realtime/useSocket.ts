@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import type { Socket } from "socket.io-client";
 import { useSession } from "../state/SessionContext";
 import { stopTracking } from "../driver/tracker";
+import { dropPendingSos } from "../safety/sos";
 import { connectSocket, disconnectSocket, getSocket, onReconnect, subscribeSocket } from "./socket";
 
 /** The live connection, or null while signed out. */
@@ -37,6 +38,7 @@ export function RealtimeConnection() {
       disconnectSocket();
       // signed out (or another account): the GPS of a trip stops with the session
       void stopTracking();
+      dropPendingSos();
     };
   }, [token]);
   return null;

@@ -18,7 +18,7 @@ import {
   LOGIN_PASSWORD_MAX_LENGTH,
   MAX_NAME_LENGTH,
   MIN_NAME_LENGTH,
-  MIN_SUPPORT_TEXT_LENGTH,
+  SUPPORT_TEXT_MAX_LENGTH,
   NEW_PASSWORD_MAX_LENGTH,
   NEW_PASSWORD_MIN_LENGTH,
   OTP_CODE_LENGTH,
@@ -185,8 +185,11 @@ export function validateWithdrawal(input: { amount: string; payoutName: string; 
   return alias.length >= 1 && alias.length <= 50 ? OK : fail("alias");
 }
 
-export function validateSupportText(description: string): Result<"tooShort"> {
-  return description.trim().length < MIN_SUPPORT_TEXT_LENGTH ? fail("tooShort") : OK;
+/** A support request's description: 1 to 5000 characters after trimming (D5, the backend's rule), counted as characters. */
+export function validateSupportText(description: string): Result<"empty" | "tooLong"> {
+  const text = description.trim();
+  if (!text) return fail("empty");
+  return [...text].length > SUPPORT_TEXT_MAX_LENGTH ? fail("tooLong") : OK;
 }
 
 /** A plate as the backend stores it: trimmed and in capitals. */

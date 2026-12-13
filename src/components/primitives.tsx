@@ -67,6 +67,7 @@ export function Button({
   icon,
   compact = false,
   tone: toneProp,
+  danger = false,
 }: {
   title: string;
   onPress: () => void;
@@ -77,6 +78,8 @@ export function Button({
   compact?: boolean;
   /** Without it the button takes the current role's colour. */
   tone?: Tone;
+  /** The red of an emergency (SOS), whatever the role. */
+  danger?: boolean;
 }) {
   const roleTone = useAccent().tone;
   const tone = toneProp ?? roleTone;
@@ -92,6 +95,7 @@ export function Button({
         secondary && styles.buttonSecondary,
         secondary && tone === "teal" && styles.buttonSecondaryTeal,
         compact && styles.buttonCompact,
+        danger && { backgroundColor: palette.danger, borderColor: palette.danger },
         disabled && styles.buttonDisabled,
         pressed && !disabled && styles.buttonPressed,
       ]}

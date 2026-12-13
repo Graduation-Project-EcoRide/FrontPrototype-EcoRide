@@ -123,8 +123,8 @@ const draftOf = (ride: DriverRide): RideDraft => ({
  */
 export function DriverRideScreen() {
   const { tr, rtl } = useLocale();
-  const { driverRideId } = useAppState();
-  const { replaceWith, tabTo } = useNavigation();
+  const { driverRideId, setSupportCategory, setSupportBookingId, setSupportRideId } = useAppState();
+  const { replaceWith, tabTo, go } = useNavigation();
   const { profile } = useDriverProfile();
   const [ride, setRide] = useState<DriverRide | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
@@ -329,6 +329,7 @@ export function DriverRideScreen() {
       </Card>
       <StartRide ride={ride} onStarted={() => void load()} />
       <Passengers ride={ride} />
+      <Button title={tr("Report a problem with this ride", "الإبلاغ عن مشكلة في هذه الرحلة")} secondary tone="teal" onPress={() => { setSupportCategory("ride_dispute"); setSupportBookingId(null); setSupportRideId(ride.id); go("support"); }} />
       {ride.status === "cancelled" ? <Notice>{tr("This ride was cancelled.", "تم إلغاء هذه الرحلة.")}</Notice> : null}
       {open ? (
         <View style={{ gap: 10 }}>

@@ -39,6 +39,7 @@ function defaults() {
     32: [fixtures.chatMessage({ id: 1, senderId: 22, mine: false, body: "I’ll be at the north entrance." }), fixtures.chatMessage({ id: 2, senderId: 1, mine: true, body: "Thanks, I’ll look for you there." })],
   };
   const pastBookings = [fixtures.booking({ id: 21, status: "completed", fare: "0.34", paymentStatus: "paid", expiresAt: null, rating: { given: 5, received: 4 } })];
+  const tickets: { id: number; category: string; priority: string; status: string; createdAt: string; resolution: string | null }[] = [];
   const bookingOf = (req: MockRequest) => myBookings.find((candidate) => String(candidate.id) === req.path.split("/")[2]);
   // the ledger remembers what a test submits, like the backend
   const ledger = [
@@ -188,6 +189,19 @@ function defaults() {
     "POST /bookings/{id}/no-show": () => ({ status: 200, body: { data: fixtures.request({ status: "no_show" }) } }),
     "POST /bookings/{id}/drop-off": () => ({ status: 200, body: { data: { booking: fixtures.request({ status: "completed", fare: "0.34" }), fare: "0.34", paid: true, fallback: false } } }),
     "POST /rides/{id}/end": () => ({ status: 200, body: { data: { ride: fixtures.driverRide({ status: "completed" }), actualKm: 8.4, fares: [{ bookingId: 61, fare: "0.34", paid: true, fallback: false }], commission: "0.10", cancelledNotBoardedIds: [] } } }),
+    // support: what a test sends becomes a ticket of the user's list, like on the server
+    "POST /support/tickets": (req: MockRequest) => {
+      const body = (req.body as { _parts?: [string, unknown][] })?._parts ? Object.fromEntries((req.body as { _parts: [string, unknown][] })._parts) : (req.body as Record<string, unknown>);
+      const ticket = { id: 900 + tickets.length, category: String(body.category), priority: "normal", status: "open", createdAt: "2026-12-12T07:00:00.000Z", resolution: null };
+      tickets.unshift(ticket);
+      return { status: 201, body: { data: ticket } };
+    },
+    "GET /support/tickets/mine": () => ({ status: 200, body: { data: tickets, meta: { page: 1, pageSize: 50, hasMore: false } } }),
+    "GET /support/tickets/{id}": (req: MockRequest) => {
+      const found = tickets.find((ticket) => String(ticket.id) === req.path.split("/")[3]);
+      return found ? { status: 200, body: { data: { ...found, description: "The fare was charged twice", bookingId: 31, rideId: null, mergedIntoId: null, resolvedBy: null } } } : { status: 404, body: fixtures.apiError("NOT_FOUND") };
+    },
+    "POST /support/sos": () => ({ status: 201, body: { data: { ticketId: 950 } } }),
     "GET /rides/{id}/requests": () => ({ status: 200, body: { data: [] } }),
     "GET /rides/{id}/bookings": () => ({ status: 200, body: { data: [] } }),
     "PATCH /rides/{id}": (req: MockRequest) => {

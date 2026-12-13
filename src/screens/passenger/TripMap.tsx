@@ -10,6 +10,7 @@ import { RideMap } from "../../components/RideMap";
 import { useLocale } from "../../i18n/LocaleContext";
 import { joinRide, leaveRide } from "../../realtime/socket";
 import { useServerData, useSocketEvent } from "../../realtime/useSocket";
+import { ShareTrip, SosButton } from "../../safety/SafetyBar";
 import { palette } from "../../theme";
 
 const STALE_MS = 15_000;
@@ -106,6 +107,8 @@ export function TripMap() {
         <Txt size={14} color={palette.muted}>{status}</Txt>
       </View>
       {data ? <RideMap start={booking.pickup} end={booking.dropoff} route={data.route} live={inProgress ? position : null} height={300} /> : null}
+      <SosButton bookingId={booking.id} position={position} />
+      <ShareTrip booking={booking} />
       <Card>
         <PersonLine person={booking.ride.driver} trailing={<BookingChip booking={booking} />} />
         <RouteLine from={booking.pickup.address} to={booking.dropoff.address} />

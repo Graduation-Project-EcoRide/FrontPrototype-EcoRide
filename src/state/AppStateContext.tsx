@@ -67,6 +67,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [supportCategory, setSupportCategory] = useState(INITIAL.supportCategory);
   const [supportDescription, setSupportDescription] = useState(INITIAL.supportDescription);
   const [supportEvidence, setSupportEvidence] = useState(INITIAL.supportEvidence);
+  const [supportBookingId, setSupportBookingId] = useState(INITIAL.supportBookingId);
+  const [supportRideId, setSupportRideId] = useState(INITIAL.supportRideId);
+  const [selectedTicketId, setSelectedTicketId] = useState(INITIAL.selectedTicketId);
   const [nameDraft, setNameDraft] = useState(INITIAL.nameDraft);
   const [plateNumber, setPlateNumber] = useState(INITIAL.plateNumber);
   const [vehicleModel, setVehicleModel] = useState(INITIAL.vehicleModel);
@@ -113,6 +116,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportCategory: setSupportCategory,
       supportDescription: setSupportDescription,
       supportEvidence: setSupportEvidence,
+      supportBookingId: setSupportBookingId,
+      supportRideId: setSupportRideId,
+      selectedTicketId: setSelectedTicketId,
       nameDraft: setNameDraft,
       plateNumber: setPlateNumber,
       vehicleModel: setVehicleModel,
@@ -164,6 +170,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportCategory, setSupportCategory,
       supportDescription, setSupportDescription,
       supportEvidence, setSupportEvidence,
+      supportBookingId, setSupportBookingId,
+      supportRideId, setSupportRideId,
+      selectedTicketId, setSelectedTicketId,
       nameDraft, setNameDraft,
       plateNumber, setPlateNumber,
       vehicleModel, setVehicleModel,
@@ -207,6 +216,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       supportCategory,
       supportDescription,
       supportEvidence,
+      supportBookingId,
+      supportRideId,
+      selectedTicketId,
       nameDraft,
       plateNumber,
       vehicleModel,

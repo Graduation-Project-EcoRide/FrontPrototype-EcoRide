@@ -19,6 +19,7 @@ import { DriverRideScreen } from "./driver/DriverRideScreen";
 import { OfferRideScreen } from "./driver/OfferRideScreen";
 import { RequestsScreen } from "./driver/RequestsScreen";
 import { ConversationScreen } from "./shared/ConversationScreen";
+import { TicketScreen } from "./shared/TicketScreen";
 import { ChatScreen } from "./shared/ChatScreen";
 import { AuthScreen } from "./auth/AuthScreen";
 import { useNavigation } from "../state/NavigationContext";
@@ -76,6 +77,8 @@ export function ScreenRouter() {
       return <ChatScreen />;
     case "conversation":
       return <ConversationScreen />;
+    case "ticket":
+      return <TicketScreen />;
     default:
       return <HomeScreen />;
   }

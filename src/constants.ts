@@ -12,7 +12,8 @@ export const MAX_NAME_LENGTH = 100;
 export const NEW_PASSWORD_MIN_LENGTH = 8;
 export const NEW_PASSWORD_MAX_LENGTH = 64;
 export const LOGIN_PASSWORD_MAX_LENGTH = 72;
-export const MIN_SUPPORT_TEXT_LENGTH = 8;
+/** A support request's description, at most (D5; the backend's rule). */
+export const SUPPORT_TEXT_MAX_LENGTH = 5000;
 
 export const CHAT_MAX_LENGTH = 1000;
 

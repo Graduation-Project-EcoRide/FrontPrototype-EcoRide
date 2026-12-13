@@ -14,6 +14,7 @@ import { stopTracking, startTracking, useTracker } from "../../driver/tracker";
 import { useLocale } from "../../i18n/LocaleContext";
 import { askTripPermission } from "../../places/location";
 import { useServerData } from "../../realtime/useSocket";
+import { SosButton } from "../../safety/SafetyBar";
 import { palette } from "../../theme";
 
 const NO_SHOW_WAIT_MS = 10 * 60 * 1000;
@@ -163,6 +164,7 @@ export function ActiveRide({ rideId }: { rideId: number }) {
         </Txt>
       </View>
       <RideMap start={ride.start} end={ride.end} stops={ride.stops} route={ride.route} live={tracker.lastFix} height={280} />
+      {ride.status === "in_progress" ? <SosButton rideId={ride.id} position={tracker.lastFix} /> : null}
       {message ? <Notice>{message}</Notice> : null}
       {people.map((booking) => (
         <Passenger key={booking.id} booking={booking} onDone={done} onFailed={failed} />

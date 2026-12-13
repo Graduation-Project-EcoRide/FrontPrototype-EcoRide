@@ -51,6 +51,7 @@ export const routes: Record<ScreenId, Route> = {
   chat: { kind: "stack", title: ["Messages", "الرسائل"], tabBar: "driver" },
   // one conversation, opened from the list, from Home or Booking (passenger) or from My ride (driver)
   conversation: { kind: "stack", title: ["Messages", "الرسائل"] },
+  ticket: { kind: "stack", title: ["Support request", "طلب الدعم"] },
 };
 
 export const isAuthScreen = (screen: ScreenId): boolean => routes[screen].kind === "auth";

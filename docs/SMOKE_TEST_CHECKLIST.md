@@ -312,3 +312,16 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | PY5 | Home with paid trips not rated | "Rate your trips"; rating one removes it | | | |
 | PY6 | History (passenger, driver) | The ended trips with outcome, fare, payment, ratings; "Show more"; "No ride history available" when empty | | | |
 | PY7 | Tap a payment notification | The booking (passenger) or My ride (driver) | | | |
+
+## SF. Safety and support (integration Phase 11; automated in Jest, the device rows in the final pass)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| SF1 | Booking (accepted): SOS | A confirmation, then the dialler with 911 (do not call); Support gets the alert | | | |
+| SF2 | SOS without a connection | "Will be sent when the connection is back"; sent after reconnecting | | | |
+| SF3 | Driver: SOS on the active ride | The ride and the last position are sent | | | |
+| SF4 | Share trip | The share sheet with the driver, vehicle, plate, route and arrival | | | |
+| SF5 | Help and support: a cash dispute | A booking must be chosen; "Request #id received" | | | |
+| SF6 | A request with an image | Sent; listed under My requests | | | |
+| SF7 | Open a request; Support resolves it | The status and the resolution, updated without leaving the screen | | | |
+| SF8 | A no-show booking | "Dispute the no-show" opens the form filled in | | | |

@@ -90,6 +90,13 @@ const MESSAGES: Partial<Record<ErrorCode, readonly [string, string]>> = {
   NOT_ON_BOARD: ["The passenger is not on board.", "الراكب ليس على متن الرحلة."],
   NO_SHOW_TOO_EARLY: ["A no-show can be marked 10 minutes after the arrival.", "يمكن تسجيل عدم الحضور بعد 10 دقائق من الوصول."],
   TOO_FAR_FROM_PICKUP: ["You are too far from the pick-up. Come within 150 m.", "أنت بعيد عن نقطة الانطلاق. اقترب إلى 150 م."],
+  SOS_NOT_AVAILABLE: ["SOS works during an accepted booking or a ride in progress.", "يعمل زر الطوارئ أثناء حجز مقبول أو رحلة جارية."],
+  BOOKING_REQUIRED: ["Choose the booking this request is about.", "اختر الحجز الذي يخصه هذا الطلب."],
+  NO_SHOW_DISPUTE_WINDOW_CLOSED: ["A no-show can be disputed within 48 hours only.", "يمكن الاعتراض على عدم الحضور خلال 48 ساعة فقط."],
+  CASH_CONFIRM_NOT_ALLOWED: ["This cash payment was already confirmed, or cannot be confirmed.", "تم تأكيد هذا الدفع النقدي مسبقاً أو لا يمكن تأكيده."],
+  PASSENGER_NOT_CONFIRMED: ["The passenger has not confirmed paying yet. Report it after they do.", "لم يؤكد الراكب الدفع بعد. أبلغ بعد أن يؤكد."],
+  RATING_NOT_ALLOWED: ["This trip cannot be rated (not paid yet, or already rated).", "لا يمكن تقييم هذه الرحلة (لم تُدفع بعد أو قُيّمت مسبقاً)."],
+  NOT_PAYABLE: ["This booking has nothing to pay.", "لا يوجد ما يُدفع لهذا الحجز."],
   OTP_SEND_FAILED: ["The code could not be sent. Try again.", "تعذّر إرسال الرمز. حاول مجدداً."],
 };
 

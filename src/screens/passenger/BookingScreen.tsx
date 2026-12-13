@@ -5,6 +5,8 @@ import { errorMessage } from "../../api/errors";
 import { formatDateTime, formatMoney } from "../../api/format";
 import { reasonText } from "../../api/reasons";
 import { PassengerPayment, RateTrip } from "../../payments";
+import type { SupportCategory } from "../../api/support";
+import { ShareTrip, SosButton } from "../../safety/SafetyBar";
 import { BookingChip, fareRangeText, Line, PersonLine, useTimeLeft } from "../../bookings";
 import { Button, Card, Notice, PageScroll, RouteLine, Txt } from "../../components/primitives";
 import { AppIcon, ChoiceChips } from "../../components/shared";
@@ -24,7 +26,14 @@ type Cancelling = { cancellable: boolean; free: boolean; rule: string | null; de
 export function BookingScreen() {
   const { tr, rtl } = useLocale();
   const { go, tabTo, showNotice } = useNavigation();
-  const { selectedBookingId, setChatBookingId } = useAppState();
+  const { selectedBookingId, setChatBookingId, setSupportCategory, setSupportBookingId, setSupportRideId } = useAppState();
+  // a support request about this booking (FR22: a no-show is disputed within 48 hours; the server checks the window)
+  const help = (category: SupportCategory) => {
+    setSupportCategory(category);
+    setSupportBookingId(bookingId);
+    setSupportRideId(null);
+    go("support");
+  };
   const bookingId = selectedBookingId ?? 0;
   const { data: booking, error, reload, setData } = useServerData(() => getBooking(bookingId), {
     events: ["booking:updated"],
@@ -161,7 +170,17 @@ export function BookingScreen() {
         </Card>
       ) : null}
       {booking.chatOpen ? <Button title={tr("Message driver", "مراسلة السائق")} onPress={() => { setChatBookingId(booking.id); go("conversation"); }} icon={<AppIcon name="chatbubble-outline" color={palette.white} size={17} />} /> : null}
+      {booking.status === "accepted" || booking.status === "on_board" ? (
+        <>
+          <ShareTrip booking={booking} />
+          <SosButton bookingId={booking.id} />
+        </>
+      ) : null}
+      {booking.status === "no_show" ? (
+        <Button title={tr("Dispute the no-show", "الاعتراض على عدم الحضور")} secondary onPress={() => help("no_show_dispute")} />
+      ) : null}
       {live && !cancelling ? <Button title={tr("Cancel booking", "إلغاء الحجز")} secondary onPress={() => void askCancel()} disabled={busy} /> : null}
+      <Button title={tr("Get help with this booking", "طلب المساعدة بخصوص هذا الحجز")} secondary onPress={() => help(booking.paymentMethod === "cash" && booking.paymentStatus === "disputed" ? "cash_dispute" : "ride_dispute")} />
       <Button title={tr("Open wallet", "فتح المحفظة")} secondary onPress={() => go("wallet")} />
       <Button title={tr("Back to rides", "العودة للرحلات")} onPress={() => tabTo("rides")} />
     </PageScroll>

@@ -98,22 +98,24 @@ describe("D. Wallet, profile, support, security, settings", () => {
     expect(hasText("Maya Al-Salem")).toBe(false);
   });
 
-  forLangs("D7", "support request with a short description shows the notice", async ({ lang, t }) => {
+  forLangs("D7", "a support request with no description is not sent", async ({ lang, t }) => {
     await atSettings(lang, t);
     await press(rows.help(t));
-    await typeInto(t("Describe the issue", "صف المشكلة"), "short");
-    await press(t("Preview support request", "معاينة طلب الدعم"));
-    expect(hasText(t("Add a few details before previewing the request.", "أضف بعض التفاصيل قبل معاينة الطلب."))).toBe(true);
+    await typeInto(t("Describe the issue", "صف المشكلة"), "   ");
+    await press(t("Send request", "إرسال الطلب"));
+    expect(hasText(t("Describe the problem first.", "صف المشكلة أولاً."))).toBe(true);
+    expect(mockApi.calls("POST /support/tickets")).toHaveLength(0);
   });
 
-  forLangs("D8", "support request with category and text shows the preview notice", async ({ lang, t }) => {
+  forLangs("D8", "a support request in a category is sent and listed with its reference (section SF has the rest)", async ({ lang, t }) => {
     await atSettings(lang, t);
     await press(rows.help(t));
-    await pressRole("radio", t("Payment", "دفع"));
-    expect(screen.getByRole("radio", { name: t("Payment", "دفع"), selected: true })).toBeTruthy();
+    await pressRole("radio", t("A payment", "دفع"));
+    expect(screen.getByRole("radio", { name: t("A payment", "دفع"), selected: true })).toBeTruthy();
     await typeInto(t("Describe the issue", "صف المشكلة"), "My top-up is missing");
-    await press(t("Preview support request", "معاينة طلب الدعم"));
-    expect(hasText(/Support request previewed; no ticket was created/)).toBe(true);
+    await press(t("Send request", "إرسال الطلب"));
+    expect(mockApi.calls("POST /support/tickets")[0]?.body).toEqual({ category: "payment_issue", description: "My top-up is missing" });
+    expect(hasText(t("Request #900 received. We will answer here.", "تم استلام الطلب رقم 900. سنرد هنا."))).toBe(true);
   });
 
   forLangs("D9", "Security offers Change password, Log out on all devices and Delete account, and no two-factor switch", async ({ lang, t }) => {

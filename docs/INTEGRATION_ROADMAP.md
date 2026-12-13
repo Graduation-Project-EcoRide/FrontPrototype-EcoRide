@@ -164,7 +164,7 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 8     | Chat                               | approved    | 2026-12-13    | smoke 788/788 (13 todo), perf 16/16, live 53/53, typecheck, lint, export | Approved and committed (155be6a) |
 | 9     | The trip                           | done        | 2026-12-13    | smoke 812/812 (13 todo), live 55/55, typecheck, lint | Run without stopping on the owner's instruction (2026-12-13). The map tiles go through the backend tile proxy (B30, F53; DI-37 closed). Device: in the Phase 12 pass |
 | 10    | After the trip: pay, rate, history | done        | 2026-12-13    | smoke 836/836 (13 todo), live 59/59, typecheck, lint | Run without stopping (owner, 2026-12-13). Cash: both driver buttons shown (no field says the passenger confirmed) |
-| 11    | Safety and support                 | not started |               |        |                                                       |
+| 11    | Safety and support                 | done        | 2026-12-13    | smoke 854/854 (13 todo), live 62/62, perf 16/16, typecheck, lint | Run without stopping (owner, 2026-12-13). No-show dispute: the server checks the 48-hour window (no `disputeUntil` field) |
 | 12    | Final pass                         | not started |               |        |                                                       |
 | 13    | Push notifications (optional)      | not started |               |        | Can run any time after Phase 2; never blocks Phase 12 |
 
@@ -734,6 +734,14 @@ What a second look at Phases 1 to 6 and at common practice for joining a mobile 
   - a ticket with a PDF → `TICKET_RECEIVED`; `support` resolves it → `TICKET_RESOLVED`;
   - a cash dispute without a booking → 422.
 - Device: SOS opens the dialler (do not call); send a ticket with an image.
+
+**As built (Phase 11).**
+
+- **New:** `src/api/support.ts` (create a ticket, JSON or multipart with evidence; my tickets; one ticket; SOS), `src/safety/sos.ts` (`raiseSos`: sent, or kept and sent again on reconnect and every 15 s; dropped at sign-out), `src/safety/SafetyBar.tsx` (`SosButton`, `ShareTrip`), `src/screens/shared/TicketScreen.tsx` (screen `ticket`, "Support request"). `Button` has a `danger` style (red) for the SOS.
+- **SOS:** on Booking and the passenger's trip map (accepted or on board) and on the driver's active ride. It asks first, opens the dialler with 911 (`tel:911`, nothing is called by the app), then sends `POST /support/sos` with the booking or the ride and the last fix the app has. Offline it says the alert will be sent when the connection is back (UC-25 4b). A second press reaches the same ticket (the server's rule).
+- **Share trip:** `Share.share` with the driver, the vehicle (model, colour, plate), the route and the expected arrival.
+- **Help and support:** the 5 backend categories (D4; "Safety" and "will not create a ticket" are gone); a booking chooser, required for cash and no-show disputes (`BOOKING_REQUIRED` otherwise); the description 1–5000 characters (D5); optional evidence (JPEG, PNG or PDF, the document picker); "Request #id received". "My requests" lists the tickets; a ticket opens with its status and the resolution, and reloads on TICKET_* notifications. Booking has "Get help with this booking"; a no-show booking has "Dispute the no-show" (the form filled in); the driver's ride has "Report a problem with this ride". **Deviation:** the booking has no `disputeUntil` field, so the button shows on every no-show booking and the server's `NO_SHOW_DISPUTE_WINDOW_CLOSED` explains a late one.
+- **Tests:** smoke section SF (18); live `live/support.test.ts` (SOS high priority, the same ticket twice, refused without a live booking; a ticket with a PDF gives TICKET_RECEIVED, Support resolves it, TICKET_RESOLVED; a cash dispute without a booking is BOOKING_REQUIRED). Device: in the Phase 12 pass.
 
 ---
 

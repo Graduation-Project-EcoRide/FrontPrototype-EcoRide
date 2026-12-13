@@ -1,5 +1,6 @@
 import { OTP_RESEND_SECONDS } from "../constants";
 import type { PaymentMethod, SearchItem } from "../api/bookings";
+import type { SupportCategory } from "../api/support";
 import type { ChosenDocument, OtpPurpose, ResetStage, RideDraft, RideSearchDraft, ScreenId, SearchResult, VehicleType } from "../types";
 
 /**
@@ -55,9 +56,13 @@ export const INITIAL_APP_STATE = {
   withdrawAmount: "",
   payoutName: "",
   payoutAlias: "",
-  supportCategory: "Ride",
+  // a support request (UC-08): the backend's category, the text, the evidence file, the booking or ride it is about; the ticket opened
+  supportCategory: "ride_dispute" as SupportCategory,
   supportDescription: "",
-  supportEvidence: false,
+  supportEvidence: null as ChosenDocument | null,
+  supportBookingId: null as number | null,
+  supportRideId: null as number | null,
+  selectedTicketId: null as number | null,
   // The name being edited on Personal information; null while it is not edited (the field then shows the account's name).
   nameDraft: null as string | null,
 

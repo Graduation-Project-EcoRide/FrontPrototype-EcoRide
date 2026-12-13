@@ -29,7 +29,8 @@ export type ScreenId =
   | "driverRide"
   | "requests"
   | "chat"
-  | "conversation";
+  | "conversation"
+  | "ticket";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
