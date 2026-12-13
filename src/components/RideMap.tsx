@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
+import { serverOrigin } from "../api/client";
 import { formatTime } from "../api/format";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
@@ -9,12 +10,12 @@ import { Txt } from "./primitives";
 type Point = { lng: number; lat: number };
 
 /**
- * The map tiles (D6): OpenStreetMap's standard tiles, with the credit drawn under the map. `EXPO_PUBLIC_MAP_TILES_URL` points the
- * app at another tile server without a code change. OPEN ISSUE (DI-37): on the device tile.openstreetmap.org answers an app that
- * cannot name itself in a User-Agent with its "access blocked" tile, and a map component cannot set one; the route, the pins and
- * the addresses are unaffected. The owner decides the tile source (docs/DEFERRED_ISSUES.md).
+ * The map tiles (D6): OpenStreetMap tiles through the backend's tile proxy (`GET /api/v1/geo/tiles/{z}/{x}/{y}.png`, F53), with the
+ * credit drawn under the map. tile.openstreetmap.org refuses an app that cannot name itself in a User-Agent (DI-37), so the backend
+ * fetches the tiles with one and caches them. `EXPO_PUBLIC_MAP_TILES_URL` points the app at another tile server without a code change.
+ * Read at render time: the server's address is set at start-up (and by the tests).
  */
-const MAP_TILES_URL = process.env.EXPO_PUBLIC_MAP_TILES_URL ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const tilesUrl = () => process.env.EXPO_PUBLIC_MAP_TILES_URL ?? `${serverOrigin()}/api/v1/geo/tiles/{z}/{x}/{y}.png`;
 
 /** The middle of Jordan, shown when there is nothing to draw yet. */
 const JORDAN = { latitude: 31.4, longitude: 36.4, latitudeDelta: 4.5, longitudeDelta: 4.5 };
@@ -39,7 +40,8 @@ export function RideMap({
   end?: Point | null;
   stops?: Point[];
   route?: [number, number][] | number[][];
-  live?: { lng: number; lat: number; at: string } | null;
+  /** The driver's live position; `stale` (no fix for more than 15 seconds, FR11) shows when it was last updated. */
+  live?: { lng: number; lat: number; at: string; stale?: boolean } | null;
   height?: number;
   /** The user can pan and zoom. Off by default: a map inside a scrolling page would swallow the swipe that scrolls the page. */
   interactive?: boolean;
@@ -69,7 +71,7 @@ export function RideMap({
         toolbarEnabled={false}
         accessibilityLabel={tr("Map", "الخريطة")}
       >
-        <UrlTile urlTemplate={MAP_TILES_URL} maximumZ={19} flipY={false} />
+        <UrlTile urlTemplate={tilesUrl()} maximumZ={19} flipY={false} />
         {line.length > 1 ? <Polyline coordinates={line} strokeColor={palette.green} strokeWidth={5} /> : null}
         {start ? <Marker coordinate={toCoordinate(start)} pinColor="green" title={tr("Start", "الانطلاق")} /> : null}
         {stops.map((stop, index) => <Marker key={`${stop.lng},${stop.lat},${index}`} coordinate={toCoordinate(stop)} pinColor="orange" title={tr(`Stop ${index + 1}`, `المحطة ${index + 1}`)} />)}
@@ -79,9 +81,9 @@ export function RideMap({
       <View style={[styles.credit, rtl ? { left: 6 } : { right: 6 }]} pointerEvents="none">
         <Txt size={10} color={palette.muted}>© OpenStreetMap contributors</Txt>
       </View>
-      {live ? (
+      {live?.stale ? (
         <View style={[styles.updated, rtl ? { right: 8 } : { left: 8 }]} pointerEvents="none">
-          <Txt size={11} weight="700" color={palette.teal}>{tr("Last updated", "آخر تحديث")} {formatTime(live.at, rtl)}</Txt>
+          <Txt size={11} weight="700" color={palette.teal}>{tr("Last updated", "آخر تحديث")} {formatTime(live.at, rtl, true)}</Txt>
         </View>
       ) : null}
     </View>

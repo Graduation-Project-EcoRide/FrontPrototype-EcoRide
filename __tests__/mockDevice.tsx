@@ -11,6 +11,9 @@ type Permission = "granted" | "denied" | "undetermined";
 let permission: Permission = "undetermined";
 let position: { longitude: number; latitude: number } | null = { longitude: 35.9066, latitude: 31.964 };
 let asked = 0;
+let background: "granted" | "denied" = "granted";
+let watcher: ((location: unknown) => void) | null = null;
+const started: string[] = [];
 
 export const mockLocation = {
   /** The permission now. Asking while "undetermined" answers `answerWhenAsked`. */
@@ -21,10 +24,23 @@ export const mockLocation = {
   /** What the user answers when the permission is asked. */
   answerWhenAsked: "granted" as "granted" | "denied",
   asked: (): number => asked,
+  /** "Allow all the time": the answer of the background permission. */
+  setBackground(answer: "granted" | "denied") {
+    background = answer;
+  },
+  /** Play the phone's GPS: the foreground watch receives this fix (Expo Go has no background task in the tests, like on Android). */
+  fix(point: { lng: number; lat: number; accuracy?: number }) {
+    watcher?.({ coords: { longitude: point.lng, latitude: point.lat, accuracy: point.accuracy ?? 8 }, timestamp: Date.now() });
+  },
+  watching: (): boolean => watcher !== null,
+  backgroundTasks: (): string[] => [...started],
   reset() {
     permission = "undetermined";
     position = { longitude: 35.9066, latitude: 31.964 };
     asked = 0;
+    background = "granted";
+    watcher = null;
+    started.length = 0;
     mockLocation.answerWhenAsked = "granted";
   },
 };
@@ -32,12 +48,23 @@ export const mockLocation = {
 const state = () => ({ granted: permission === "granted", canAskAgain: permission === "undetermined", status: permission });
 
 export const locationMock = {
-  Accuracy: { Balanced: 3 },
   getForegroundPermissionsAsync: async () => state(),
   requestForegroundPermissionsAsync: async () => {
     asked += 1;
     if (permission === "undetermined") permission = mockLocation.answerWhenAsked;
     return state();
+  },
+  Accuracy: { Balanced: 3, High: 4 },
+  requestBackgroundPermissionsAsync: async () => ({ granted: background === "granted", canAskAgain: false, status: background }),
+  // like Expo Go on Android: the background task cannot run, so the app falls back to the foreground watch
+  startLocationUpdatesAsync: async (task: string) => {
+    started.push(task);
+    throw new Error("Background location is not available in Expo Go");
+  },
+  stopLocationUpdatesAsync: async () => undefined,
+  watchPositionAsync: async (_options: unknown, callback: (location: unknown) => void) => {
+    watcher = callback;
+    return { remove: () => { watcher = null; } };
   },
   getCurrentPositionAsync: async () => {
     if (!position) throw new Error("no position");
@@ -91,3 +118,6 @@ export const mapsMock = {
     return null;
   },
 };
+
+/** expo-task-manager: a task is only recorded (the background location task cannot run in the tests). */
+export const taskManagerMock = { defineTask: () => undefined, isTaskRegisteredAsync: async () => false };

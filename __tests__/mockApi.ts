@@ -158,6 +158,17 @@ function defaults() {
     "POST /bookings/{id}/accept": () => ({ status: 200, body: { data: { booking: fixtures.acceptedBooking(), rideFull: false, autoRejectedIds: [], cancelledOverlapIds: [] } } }),
     "POST /bookings/{id}/reject": () => ({ status: 200, body: { data: { booking: fixtures.booking({ status: "rejected" }) } } }),
     "POST /bookings/{id}/remove": () => ({ status: 200, body: { data: { booking: fixtures.booking({ status: "cancelled" }), late: false, compensation: "0.00" } } }),
+    // the trip: the steps answer like the server; a test overrides what it checks
+    "POST /rides/{id}/start": (req: MockRequest) => {
+      const ride = myRides.find((candidate) => String(candidate.id) === req.path.split("/")[2]) ?? fixtures.driverRide();
+      return { status: 200, body: { data: { ...ride, status: "in_progress", startedAt: "2026-12-12T07:00:00.000Z" } } };
+    },
+    "GET /rides/{id}/location": () => ({ status: 404, body: fixtures.apiError("NO_LOCATION_YET") }),
+    "POST /bookings/{id}/arrived": () => ({ status: 200, body: { data: fixtures.request({ status: "accepted", arrivedAt: "2026-12-12T07:00:00.000Z" }) } }),
+    "POST /bookings/{id}/on-board": () => ({ status: 200, body: { data: fixtures.request({ status: "on_board" }) } }),
+    "POST /bookings/{id}/no-show": () => ({ status: 200, body: { data: fixtures.request({ status: "no_show" }) } }),
+    "POST /bookings/{id}/drop-off": () => ({ status: 200, body: { data: { booking: fixtures.request({ status: "completed", fare: "0.34" }), fare: "0.34", paid: true, fallback: false } } }),
+    "POST /rides/{id}/end": () => ({ status: 200, body: { data: { ride: fixtures.driverRide({ status: "completed" }), actualKm: 8.4, fares: [{ bookingId: 61, fare: "0.34", paid: true, fallback: false }], commission: "0.10", cancelledNotBoardedIds: [] } } }),
     "GET /rides/{id}/requests": () => ({ status: 200, body: { data: [] } }),
     "GET /rides/{id}/bookings": () => ({ status: 200, body: { data: [] } }),
     "PATCH /rides/{id}": (req: MockRequest) => {

@@ -37,6 +37,8 @@ jest.mock("expo-location", () => require("./mockDevice").locationMock);
 
 jest.mock("react-native-maps", () => require("./mockDevice").mapsMock);
 
+jest.mock("expo-task-manager", () => require("./mockDevice").taskManagerMock);
+
 jest.mock("expo-image-picker", () => require("./mockImagePicker").imagePickerMock);
 
 jest.mock("@react-native-community/datetimepicker", () => require("./mockDatePicker").datePickerMock);

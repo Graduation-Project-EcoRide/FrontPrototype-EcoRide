@@ -49,11 +49,11 @@ export function formatDateTime(iso: string, rtl: boolean): string {
   }
 }
 
-/** A UTC time as the Jordan clock time, for example "10:05". */
-export function formatTime(iso: string, rtl: boolean): string {
+/** A UTC time as the Jordan clock time, for example "10:05" (with `seconds`, "10:05:30"). */
+export function formatTime(iso: string, rtl: boolean, seconds = false): string {
   const date = new Date(iso);
   try {
-    return new Intl.DateTimeFormat(rtl ? "ar-JO-u-nu-latn" : "en-GB", { timeZone: "Asia/Amman", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    return new Intl.DateTimeFormat(rtl ? "ar-JO-u-nu-latn" : "en-GB", { timeZone: "Asia/Amman", hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}), hourCycle: "h23" }).format(date);
   } catch {
     return date.toISOString().slice(11, 16);
   }

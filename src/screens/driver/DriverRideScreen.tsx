@@ -19,6 +19,7 @@ import { palette } from "../../theme";
 import type { RideDraft } from "../../types";
 import { validateRidePlan } from "../../validation";
 import { RideForm } from "./RideForm";
+import { StartRide } from "./StartRide";
 
 const FREE_REMOVAL_MS = 10 * 60 * 1000;
 
@@ -320,6 +321,7 @@ export function DriverRideScreen() {
         <InfoRow><Txt size={13} color={palette.muted}>{tr("Accepted passengers", "ركاب مقبولون")}</Txt><Txt size={14} weight="700">{counts.accepted + counts.onBoard}</Txt></InfoRow>
         {counts.pending > 0 ? <Button title={tr("Manage requests", "إدارة الطلبات")} secondary tone="teal" compact onPress={() => tabTo("requests")} /> : null}
       </Card>
+      <StartRide ride={ride} onStarted={() => void load()} />
       <Passengers ride={ride} />
       {ride.status === "cancelled" ? <Notice>{tr("This ride was cancelled.", "تم إلغاء هذه الرحلة.")}</Notice> : null}
       {open ? (

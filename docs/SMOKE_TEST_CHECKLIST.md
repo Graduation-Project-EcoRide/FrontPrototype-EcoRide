@@ -287,3 +287,16 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | Z7 | Tap a booking notification | It opens that booking; a request notification opens Passenger requests | | | |
 | Z8 | Driver: Passenger requests | Name, photo, rating, pick-up and drop-off, time left; Accept; Reject asks a reason; a full ride or an expired request is explained and the list refreshes | | | |
 | Z9 | Driver: My ride → Passengers | Accepted passengers; Remove shows free (within 10 minutes) or the compensation, asks a reason; Message opens the chat | | | |
+
+## TR. The trip (integration Phase 9; automated in Jest, the device rows in the final pass)
+
+| # | Steps | Expected | EN | AR | Notes |
+|---|---|---|---|---|---|
+| TR1 | My ride of a ride later than 15 minutes, or with no accepted passenger | Start is disabled and says from when, or that a passenger must be accepted | | | |
+| TR2 | Start in the window, with the location not allowed "all the time" | An explanation and "Open phone settings"; the ride does not start | | | |
+| TR3 | Start with the permission (`node live/tools/shift-ride.cjs <id>` brings a test ride into the window) | The ride starts and the active ride opens; the distance driven grows with the fixes | | | |
+| TR4 | Active ride: Arrived far away, then near | The metres to the pick-up; then On board and No-show (enabled after 10 minutes) | | | |
+| TR5 | Dropped off, then End ride | The fare (paid or not); End asks first and names who never boarded; the GPS stops | | | |
+| TR6 | Passenger: the Map tab during the ride | "Waiting for the driver", then the live position; after 15 s without a fix, "Last updated hh:mm:ss" | | | |
+| TR7 | Lose the connection and get it back | The passenger's map follows again (the ride room is joined again) | | | |
+| TR8 | Tap RIDE_STARTED or DEPARTURE_SOON | The Map tab | | | |

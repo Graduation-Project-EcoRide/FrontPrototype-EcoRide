@@ -3,7 +3,7 @@
 | 1     | Foundation and sign-in             | approved    | 2026-12-12    | smoke 471/471, perf 17/17, live 6/6, typecheck, lint, export | Live cleanup works since the MySQL root password in `.env` was fixed (2026-12-12) |
 # EcoRide: frontend-to-backend integration roadmap
 
-**Status (2026-12-13): Phases 1-4 approved and committed. Phases 5 and 6 approved (not committed: the owner holds all commits). Phases 7 and 8 done, waiting for approval (see Part F). The map tile source (DI-37) is deferred to Phase 9 by the owner. Review after Phase 6 done (Part I): role colours fixed, docs merged (14 to 6 files), small code files merged.**
+**Status (2026-12-13): Phases 1-8 approved and committed. On 2026-12-13 the owner asked to run the remaining phases without stopping and to decide alone; each phase is committed when done. Map tiles: backend tile proxy (B30). Review after Phase 6 done (Part I): role colours fixed, docs merged (14 to 6 files), small code files merged.**
 
 - **Written for:** the AI agent that does the integration (one phase at a time), and the project team.
 - **Goal:** replace the demo (sample data, "preview only" actions) with the real backend in `code/backend`, so every screen does what the backend really does and what `documentation/EcoRide x4.docx` (X4) requires.
@@ -160,9 +160,9 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 4     | Wallet                             | approved    | 2026-12-12    | smoke 626/626 (13 todo), perf 16/16, live 29/29, typecheck, lint, export | Approved with the golden changes (wallet, driver-home, home in Arabic). Open check: pull to refresh |
 | 5     | Driver application                 | done, waiting for approval | | smoke 662/662 (13 todo), perf 16/16, live 36/36, typecheck, lint, export | Found on the device: Expo Go cannot read the document picker's cache copy (see Phase 5 as built). Wallet pull to refresh verified |
 | 6     | Maps and offering rides            | approved    | 2026-12-13    | smoke 710/710 (13 todo), perf 16/16, live 42/42, typecheck, lint, export | Approved by the owner moving on to Phases 7-8 (2026-12-13); the map tile source (DI-37) is deferred to Phase 9 by the owner |
-| 7     | Booking: search, request, accept   | done, waiting for approval | | with Phase 8: see its row | Step 0 (resync, `useServerData`) adopted from the review (Part I). Device: search, request, live acceptance verified on the emulator |
-| 8     | Chat                               | done, waiting for approval | | smoke 788/788 (13 todo), perf 16/16, live 53/53, typecheck, lint, export | Phases 7 and 8 were run together on the owner's instruction (2026-12-13). Device: send and live receive verified |
-| 9     | The trip                           | not started |               |        |                                                       |
+| 7     | Booking: search, request, accept   | approved    | 2026-12-13    | see Phase 8 | Approved with Phase 8 by the owner (2026-12-13, "commit everything") |
+| 8     | Chat                               | approved    | 2026-12-13    | smoke 788/788 (13 todo), perf 16/16, live 53/53, typecheck, lint, export | Approved and committed (155be6a) |
+| 9     | The trip                           | done        | 2026-12-13    | smoke 812/812 (13 todo), live 55/55, typecheck, lint | Run without stopping on the owner's instruction (2026-12-13). The map tiles go through the backend tile proxy (B30, F53; DI-37 closed). Device: in the Phase 12 pass |
 | 10    | After the trip: pay, rate, history | not started |               |        |                                                       |
 | 11    | Safety and support                 | not started |               |        |                                                       |
 | 12    | Final pass                         | not started |               |        |                                                       |
@@ -635,6 +635,18 @@ What a second look at Phases 1 to 6 and at common practice for joining a mobile 
   - start; the driver sends fixes along the fake route; the passenger's socket receives `ride:location`;
   - arrived within 150 m → on board → drop-off (fare) → end (commission charged, ride completed).
 - Device: `live/tools/shift-ride.js` brings a ride into the window; the emulator replays a GPS route; the km increases; a second emulator session (or the API) watches as the passenger.
+
+
+**As built (Phase 9).**
+
+- **Map tiles (DI-37 closed):** the owner chose a backend tile proxy. Backend phase B30 (F53): `GET /api/v1/geo/tiles/{z}/{x}/{y}.png`, public, rate-limited, OSM tiles fetched with an identifying User-Agent, 7-day disk cache, at most 2 downloads at a time. `RideMap` uses `<server>/api/v1/geo/tiles/{z}/{x}/{y}.png` by default (`EXPO_PUBLIC_MAP_TILES_URL` still overrides it).
+- **New:** `src/api/trips.ts` (start, last location, arrived, on board, no-show, drop-off, end), `src/driver/tracker.ts` (the GPS), `StartRide` on My ride, `ActiveRide` (the driver's Map tab while a ride is in progress), `TripMap` (the passenger's Map tab); `socket.ts` has `joinRide` / `leaveRide` (re-joined after a reconnect) and `sendLocation` (with the acknowledgement); `useServerData` takes a `key` to load again when what it reads changes; `live/tools/shift-ride.cjs` moves a test ride into the start window for device checks.
+- **Background location (step 1), decided without the owner on his instruction:** the GPS uses a background location task (`expo-task-manager`, installed) when the build can run it, and otherwise a foreground watch every 5 seconds while the app is open. Expo Go on Android cannot run the background task, so in Expo Go the driver keeps EcoRide open during a trip (the active ride says so); a development build (DI-34, as for push) lifts it. The start still requires "allow all the time" (the backend's `backgroundLocationGranted`); without it the screen explains and offers the phone settings.
+- **Start:** on My ride, enabled from 15 minutes before to 30 minutes after the departure with an accepted passenger; otherwise it says why. It starts the ride, the GPS and opens the active ride.
+- **Active ride:** the map with the driver's position, the distance driven (the `km` of each acknowledgement; THROTTLED, LOW_ACCURACY and IMPLAUSIBLE_JUMP are ignored quietly), each passenger in pick-up order (straight-line distance from the start): Arrived (sends the last fix; `TOO_FAR_FROM_PICKUP` shows the metres), On board, No-show (enabled 10 minutes after the arrival, with the minutes left), Dropped off (the fare and whether the wallet paid it). End ride asks first and names who never boarded; the GPS stops. A ride in progress after a restart starts the GPS again (not an ended one).
+- **Passenger's map:** the booking on board, else the accepted one whose ride is under way, else the next accepted one ("has not started", with the time). It joins the ride room, reads `GET /rides/{id}/location` (`NO_LOCATION_YET`: "Waiting for the driver"), follows `ride:location`, and after 15 seconds without a fix shows "Last updated hh:mm:ss" (FR11). The state follows `booking:updated` (on the way, arrived, on board).
+- **Notifications:** DEPARTURE_SOON, DEPARTURE_NOW, END_RIDE_PROMPT, RIDE_STARTED and DRIVER_ARRIVED open the Map tab.
+- **Tests:** smoke section TR (24), live `live/trip.test.ts` (start window and permission refused; fixes reach the passenger's room; THROTTLED; arrived too far then within 150 m; on board; drop-off fare paid; end with the commission). Device checks: in the Phase 12 pass (the emulator gives no GPS fix in Expo Go, see the Phase 6 notes).
 
 ---
 

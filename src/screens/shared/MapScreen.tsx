@@ -9,6 +9,8 @@ import { palette } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { rideStatusLabel, useUpcomingRides } from "../../driver/rides";
 import { useSession } from "../../state/SessionContext";
+import { ActiveRide } from "../driver/ActiveRide";
+import { TripMap } from "../passenger/TripMap";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 
@@ -61,21 +63,14 @@ function DriverMap() {
   );
 }
 
+/** The Map tab: the driver's active ride while one is in progress (else the next ride), the passenger's trip map. */
 export function MapScreen() {
-  const { tr } = useLocale();
   const { isDriver } = useSession();
-  return isDriver ? (
-    <DriverMap />
-  ) : (
-    <PageScroll>
-      <View>
-        <Txt size={24} weight="800" color="accent">{tr("Trip map", "خريطة الرحلة")}</Txt>
-        <Txt size={14} color={palette.muted}>{tr("Your trip on the map", "رحلتك على الخريطة")}</Txt>
-      </View>
-      <Card>
-        <Txt size={14} weight="700">{tr("No trip in progress", "لا توجد رحلة جارية")}</Txt>
-        <Txt size={13} color={palette.muted}>{tr("When your driver starts the ride, its route and live position appear here.", "عندما يبدأ السائق الرحلة يظهر مسارها وموقعها المباشر هنا.")}</Txt>
-      </Card>
-    </PageScroll>
-  );
+  return isDriver ? <DriverMapTab /> : <TripMap />;
+}
+
+function DriverMapTab() {
+  const { rides } = useUpcomingRides();
+  const running = rides?.find((ride) => ride.status === "in_progress");
+  return running?.id !== undefined ? <ActiveRide rideId={running.id} /> : <DriverMap />;
 }

@@ -359,6 +359,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 
 ## DI-37: map tiles are blocked by OpenStreetMap on the device
 
+- **Status: CLOSED (2026-12-13).** The owner chose the backend tile proxy (backend B30, F53); the app's map loads its tiles from `GET /api/v1/geo/tiles/{z}/{x}/{y}.png`.
+
 - **Description:** D6 chose OpenStreetMap tiles. On the Android emulator (Phase 6) `tile.openstreetmap.org` answers the app with its "access blocked: tile usage policy" image: its policy needs an identifying User-Agent, and the map component (`react-native-maps` `UrlTile`, Google Maps SDK on Android) sends none and cannot be given one. The route line, the pins, the addresses and the distance are all drawn correctly over a map whose tiles show the block image. CARTO's free tiles now need an API key too.
 - **Options (owner decides):** (1) a tile proxy route in the backend that fetches OSM tiles with a proper User-Agent and a cache (a backend change, and OSM's policy still limits heavy use); (2) tiles served from the Docker maps stack we already run for Jordan (needs a raster tile server, about the same effort as Nominatim and OSRM, no outside dependency, works offline in the demo); (3) a keyed provider with a free tier (MapTiler, Stadia). The app only needs the address: `EXPO_PUBLIC_MAP_TILES_URL`.
 - **Target phase:** the owner deferred the decision to Phase 9 (2026-12-13), the first phase that depends on the map; every map screen is affected, none is broken.

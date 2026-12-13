@@ -1196,6 +1196,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/tiles/{z}/{x}/{y}.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One OpenStreetMap map tile (the tile proxy, F53)
+         * @description Public (the map component of the app cannot send the login token) and rate-limited per IP. The backend fetches the tile from the
+         *     tile server named by `TILE_UPSTREAM_URL` (OpenStreetMap by default) with an identifying User-Agent, as the OSM tile usage policy
+         *     requires, keeps it on disk for 7 days and makes at most 2 downloads at a time. The app shows the "© OpenStreetMap contributors" credit.
+         */
+        get: operations["getMapTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rides": {
         parameters: {
             query?: never;
@@ -3013,7 +3035,7 @@ export interface components {
          * @description Every code the API can return. The HTTP status for each is fixed (src/lib/errorCodes.js).
          * @enum {string}
          */
-        ErrorCode: "BAD_JSON" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "ACCOUNT_NOT_VERIFIED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_BANNED" | "ACCOUNT_DEACTIVATED" | "DRIVER_NOT_APPROVED" | "NOT_FOUND" | "UNKNOWN_SETTING" | "NOT_A_DRIVER" | "FILE_MISSING" | "ROUTE_NOT_FOUND" | "PHONE_ALREADY_REGISTERED" | "RIDE_NOT_EDITABLE" | "RIDE_NOT_AVAILABLE" | "ALREADY_REQUESTED" | "CANNOT_CANCEL" | "PAYMENT_METHOD_LOCKED" | "RIDE_LOCKED_AFTER_ACCEPTANCE" | "NOT_PENDING" | "RIDE_FULL" | "RIDE_ALREADY_STARTED" | "NOT_ACCEPTED" | "RIDE_NOT_STARTABLE" | "RIDE_NOT_IN_PROGRESS" | "NOT_IN_PROGRESS" | "ALREADY_ARRIVED" | "NOT_ARRIVED_YET" | "NOT_ON_BOARD" | "NOT_PAYABLE" | "CASH_CONFIRM_NOT_ALLOWED" | "PASSENGER_NOT_CONFIRMED" | "RATING_NOT_ALLOWED" | "CHAT_CLOSED" | "TICKET_CLOSED" | "MERGE_NOT_ALLOWED" | "NOT_DISPUTED" | "NOTHING_TO_REVERSE" | "INVALID_ACCOUNT_STATE" | "BAN_IS_PERMANENT" | "RIDE_NOT_CANCELLABLE" | "NO_LOCATION_YET" | "REQUEST_EXPIRED" | "NOT_REVERSIBLE" | "ALREADY_REVERSED" | "PAYOUT_NOT_ALLOWED" | "CLIQ_REFERENCE_USED" | "USERNAME_TAKEN" | "CANNOT_DEACTIVATE_SELF" | "ALREADY_INACTIVE" | "ITEM_CHANGED" | "ALREADY_APPLIED" | "PLATE_ALREADY_REGISTERED" | "RENEWAL_ALREADY_PENDING" | "VEHICLE_CHANGE_PENDING" | "ACCOUNT_HAS_ACTIVE_ITEMS" | "WALLET_NOT_EMPTY" | "CONFLICT" | "INVALID_STATE" | "IMMUTABLE" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "VALIDATION_FAILED" | "INVALID_PASSWORD" | "NOTHING_TO_VERIFY" | "DEPARTURE_OUT_OF_WINDOW" | "SEATS_OUT_OF_RANGE" | "STOP_DETOUR_TOO_LONG" | "ACTIVE_RIDE_LIMIT" | "BALANCE_BELOW_DRIVER_MINIMUM" | "SCHEDULE_OVERLAP" | "DATE_OUT_OF_RANGE" | "INVALID_RANGE" | "LOCATION_PERMISSION_REQUIRED" | "START_WINDOW_CLOSED" | "NO_ACCEPTED_BOOKING" | "TOO_FAR_FROM_PICKUP" | "NO_SHOW_TOO_EARLY" | "OWN_RIDE" | "DEPARTURE_TOO_SOON" | "ROUTE_DOES_NOT_MATCH" | "TOO_MANY_PENDING_REQUESTS" | "RIDE_PENDING_LIMIT" | "INSUFFICIENT_BALANCE" | "MESSAGE_TOO_LONG" | "NO_SHOW_DISPUTE_WINDOW_CLOSED" | "BOOKING_REQUIRED" | "SOS_NOT_AVAILABLE" | "RIDE_AFTER_REVERIFICATION" | "SEATS_BELOW_ACCEPTED" | "SEATS_CAN_ONLY_INCREASE" | "NO_ROUTE" | "TRANSFER_TIME_IN_FUTURE" | "MIN_BALANCE_MUST_REMAIN" | "AMOUNT_EXCEEDS_WITHDRAWABLE" | "BROADCAST_TOO_LATE" | "DOCUMENT_EXPIRED" | "TERMS_NOT_ACCEPTED" | "FILE_REQUIRED" | "SAME_PHONE" | "NEGATIVE_BALANCE" | "OTP_INVALID_OR_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OUTSIDE_JORDAN" | "LOGIN_LOCKED" | "RATE_LIMITED" | "OTP_RESEND_TOO_SOON" | "OTP_LIMIT_15MIN" | "OTP_LIMIT_DAY" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "ROUTING_UNAVAILABLE" | "GEOCODING_UNAVAILABLE" | "OTP_SEND_FAILED";
+        ErrorCode: "BAD_JSON" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "ACCOUNT_NOT_VERIFIED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_BANNED" | "ACCOUNT_DEACTIVATED" | "DRIVER_NOT_APPROVED" | "NOT_FOUND" | "UNKNOWN_SETTING" | "NOT_A_DRIVER" | "FILE_MISSING" | "ROUTE_NOT_FOUND" | "PHONE_ALREADY_REGISTERED" | "RIDE_NOT_EDITABLE" | "RIDE_NOT_AVAILABLE" | "ALREADY_REQUESTED" | "CANNOT_CANCEL" | "PAYMENT_METHOD_LOCKED" | "RIDE_LOCKED_AFTER_ACCEPTANCE" | "NOT_PENDING" | "RIDE_FULL" | "RIDE_ALREADY_STARTED" | "NOT_ACCEPTED" | "RIDE_NOT_STARTABLE" | "RIDE_NOT_IN_PROGRESS" | "NOT_IN_PROGRESS" | "ALREADY_ARRIVED" | "NOT_ARRIVED_YET" | "NOT_ON_BOARD" | "NOT_PAYABLE" | "CASH_CONFIRM_NOT_ALLOWED" | "PASSENGER_NOT_CONFIRMED" | "RATING_NOT_ALLOWED" | "CHAT_CLOSED" | "TICKET_CLOSED" | "MERGE_NOT_ALLOWED" | "NOT_DISPUTED" | "NOTHING_TO_REVERSE" | "INVALID_ACCOUNT_STATE" | "BAN_IS_PERMANENT" | "RIDE_NOT_CANCELLABLE" | "NO_LOCATION_YET" | "REQUEST_EXPIRED" | "NOT_REVERSIBLE" | "ALREADY_REVERSED" | "PAYOUT_NOT_ALLOWED" | "CLIQ_REFERENCE_USED" | "USERNAME_TAKEN" | "CANNOT_DEACTIVATE_SELF" | "ALREADY_INACTIVE" | "ITEM_CHANGED" | "ALREADY_APPLIED" | "PLATE_ALREADY_REGISTERED" | "RENEWAL_ALREADY_PENDING" | "VEHICLE_CHANGE_PENDING" | "ACCOUNT_HAS_ACTIVE_ITEMS" | "WALLET_NOT_EMPTY" | "CONFLICT" | "INVALID_STATE" | "IMMUTABLE" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "VALIDATION_FAILED" | "INVALID_PASSWORD" | "NOTHING_TO_VERIFY" | "DEPARTURE_OUT_OF_WINDOW" | "SEATS_OUT_OF_RANGE" | "STOP_DETOUR_TOO_LONG" | "ACTIVE_RIDE_LIMIT" | "BALANCE_BELOW_DRIVER_MINIMUM" | "SCHEDULE_OVERLAP" | "DATE_OUT_OF_RANGE" | "INVALID_RANGE" | "LOCATION_PERMISSION_REQUIRED" | "START_WINDOW_CLOSED" | "NO_ACCEPTED_BOOKING" | "TOO_FAR_FROM_PICKUP" | "NO_SHOW_TOO_EARLY" | "OWN_RIDE" | "DEPARTURE_TOO_SOON" | "ROUTE_DOES_NOT_MATCH" | "TOO_MANY_PENDING_REQUESTS" | "RIDE_PENDING_LIMIT" | "INSUFFICIENT_BALANCE" | "MESSAGE_TOO_LONG" | "NO_SHOW_DISPUTE_WINDOW_CLOSED" | "BOOKING_REQUIRED" | "SOS_NOT_AVAILABLE" | "RIDE_AFTER_REVERIFICATION" | "SEATS_BELOW_ACCEPTED" | "SEATS_CAN_ONLY_INCREASE" | "NO_ROUTE" | "TRANSFER_TIME_IN_FUTURE" | "MIN_BALANCE_MUST_REMAIN" | "AMOUNT_EXCEEDS_WITHDRAWABLE" | "BROADCAST_TOO_LATE" | "DOCUMENT_EXPIRED" | "TERMS_NOT_ACCEPTED" | "FILE_REQUIRED" | "SAME_PHONE" | "NEGATIVE_BALANCE" | "OTP_INVALID_OR_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OUTSIDE_JORDAN" | "LOGIN_LOCKED" | "RATE_LIMITED" | "OTP_RESEND_TOO_SOON" | "OTP_LIMIT_15MIN" | "OTP_LIMIT_DAY" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "ROUTING_UNAVAILABLE" | "GEOCODING_UNAVAILABLE" | "TILES_UNAVAILABLE" | "OTP_SEND_FAILED";
         ValidationDetail: {
             /** @example phone */
             path: string;
@@ -7110,6 +7132,51 @@ export interface operations {
                 };
             };
             /** @description ROUTING_UNAVAILABLE (the routing service is down or too slow) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMapTile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                /** @description 0 to 2^z - 1 */
+                x: number;
+                /** @description 0 to 2^z - 1 */
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tile (Cache-Control public, one day) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description TILES_UNAVAILABLE (the tile server is down, slow or refused) */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -59,3 +59,14 @@ export function useLocationPermission() {
 
   return { state, act };
 }
+
+/**
+ * The permissions a trip needs (FR16): the location while using the app, then "allow all the time" so the position keeps going to the
+ * passengers when the phone is locked. `background` false means the driver must allow it in the phone's settings.
+ */
+export async function askTripPermission(): Promise<{ foreground: boolean; background: boolean }> {
+  const foreground = (await Location.requestForegroundPermissionsAsync()).granted;
+  if (!foreground) return { foreground, background: false };
+  const background = await Location.requestBackgroundPermissionsAsync().then((answer) => answer.granted, () => false);
+  return { foreground, background };
+}

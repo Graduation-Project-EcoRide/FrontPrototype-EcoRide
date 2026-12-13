@@ -29,7 +29,14 @@ export class FakeSocket {
   }
 
   emit(event: string, ...args: unknown[]) {
-    this.sent.push({ event, args });
+    const last = args[args.length - 1];
+    const payloadArgs = typeof last === "function" ? args.slice(0, -1) : args;
+    this.sent.push({ event, args: payloadArgs });
+    // a client event with an acknowledgement: answered by the test's handler, or { ok: true }
+    if (typeof last === "function") {
+      const answer = acks.get(event)?.(payloadArgs[0]) ?? { ok: true };
+      if (answer !== "never") (last as (ack: unknown) => void)(answer);
+    }
     return this;
   }
 
@@ -52,6 +59,7 @@ export class FakeSocket {
 }
 
 const created: FakeSocket[] = [];
+const acks = new Map<string, (payload: unknown) => unknown>();
 
 export const mockSockets = {
   /** The newest socket the app opened (null if none). */
@@ -59,8 +67,13 @@ export const mockSockets = {
   /** Sockets the app opened and has not closed. */
   open: (): FakeSocket[] => created.filter((socket) => !socket.closed),
   count: (): number => created.length,
+  /** How the server answers a client event with an acknowledgement ("never" for no answer). Default: { ok: true }. */
+  ack(event: string, answer: (payload: unknown) => unknown) {
+    acks.set(event, answer);
+  },
   reset() {
     created.length = 0;
+    acks.clear();
   },
 };
 

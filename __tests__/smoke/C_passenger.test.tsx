@@ -157,11 +157,17 @@ describe("C. Passenger flow", () => {
     expect(isAt.rides(t)).toBe(true);
   });
 
-  forLangs("C15", "passenger Map tab says there is no trip in progress", async ({ lang, t }) => {
+  forLangs("C15", "passenger Map tab: no trip without an accepted booking; the next accepted ride before it starts", async ({ lang, t }) => {
+    mockApi.on("GET /bookings/mine", 200, { data: [], meta: { page: 1, pageSize: 50, hasMore: false } });
     await atHome(lang, t);
     await openTab(tabs.map(t));
     expect(isAt.mapPassenger(t)).toBe(true);
     expect(hasText(t("No trip in progress", "لا توجد رحلة جارية"))).toBe(true);
+    mockApi.reset();
+    await openTab(tabs.home(t));
+    await openTab(tabs.map(t));
+    expect(hasText(/The ride has not started|لم تبدأ الرحلة بعد/)).toBe(true);
+    expect(hasText("Sam Khoury")).toBe(true);
   });
 
   // C16 (the three sample notifications) was replaced by the real notifications: see section U.

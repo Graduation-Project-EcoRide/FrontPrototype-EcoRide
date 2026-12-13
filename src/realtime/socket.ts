@@ -36,7 +36,11 @@ export function connectSocket(token: string) {
   });
   let connectedBefore = false;
   socket.on("connect", () => {
-    if (connectedBefore && socket === current) reconnectHandlers.forEach((handler) => handler());
+    // the server does not restore rooms after a reconnect: join the rides again, then let the screens reload
+    if (connectedBefore && socket === current) {
+      joinedRides.forEach((rideId) => socket.emit("ride:join", { rideId }, () => undefined));
+      reconnectHandlers.forEach((handler) => handler());
+    }
     connectedBefore = true;
   });
   socket.on("disconnect", (reason: string) => {
@@ -50,6 +54,7 @@ export function connectSocket(token: string) {
 }
 
 export function disconnectSocket() {
+  joinedRides.clear();
   if (!current) return;
   current.close();
   current = null;
@@ -57,6 +62,39 @@ export function disconnectSocket() {
 }
 
 export const getSocket = (): Socket | null => current;
+
+/** The answer of a client event (docs/socket-events.md): `{ ok: true, ... }` or `{ ok: false, error }`; OFFLINE when there is no connection or no answer in time. */
+type SocketAck = { ok: boolean; error?: string; km?: number; ignored?: string };
+
+function emitWithAck(event: string, payload: unknown, timeoutMs = 5000): Promise<SocketAck> {
+  const socket = current;
+  if (!socket || !socket.connected) return Promise.resolve({ ok: false, error: "OFFLINE" });
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ ok: false, error: "OFFLINE" }), timeoutMs);
+    socket.emit(event, payload, (ack: SocketAck) => {
+      clearTimeout(timer);
+      resolve(ack ?? { ok: false, error: "OFFLINE" });
+    });
+  });
+}
+
+const joinedRides = new Set<number>();
+
+/** Joins the room of a ride (its live position and updates). Kept, so a reconnect joins it again. */
+export function joinRide(rideId: number): Promise<SocketAck> {
+  joinedRides.add(rideId);
+  return emitWithAck("ride:join", { rideId });
+}
+
+export function leaveRide(rideId: number) {
+  joinedRides.delete(rideId);
+  current?.emit("ride:leave", { rideId }, () => undefined);
+}
+
+/** The driver's position during a ride in progress (every 5 seconds). The answer carries the distance driven so far (`km`). */
+export function sendLocation(fix: { rideId: number; lng: number; lat: number; accuracy?: number }): Promise<SocketAck> {
+  return emitWithAck("location:update", fix);
+}
 
 export function subscribeSocket(notify: () => void): () => void {
   subscribers.add(notify);

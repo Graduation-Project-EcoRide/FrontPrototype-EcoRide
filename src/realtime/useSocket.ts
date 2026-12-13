@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { AppState } from "react-native";
 import type { Socket } from "socket.io-client";
 import { useSession } from "../state/SessionContext";
+import { stopTracking } from "../driver/tracker";
 import { connectSocket, disconnectSocket, getSocket, onReconnect, subscribeSocket } from "./socket";
 
 /** The live connection, or null while signed out. */
@@ -32,7 +33,11 @@ export function RealtimeConnection() {
   useEffect(() => {
     if (!token) return;
     connectSocket(token);
-    return disconnectSocket;
+    return () => {
+      disconnectSocket();
+      // signed out (or another account): the GPS of a trip stops with the session
+      void stopTracking();
+    };
   }, [token]);
   return null;
 }
@@ -42,9 +47,9 @@ export function RealtimeConnection() {
  * when a socket `event` arrives, when a notification whose type matches `notifications` arrives, after the socket was
  * lost and came back, and when the app returns to the foreground (a missed event is never replayed). `reload()` is for
  * pull to refresh and after a change. `error` is the last failure, cleared by the next success; `data` keeps the last
- * good value. `load` may change on every render (it is read when it runs).
+ * good value. `load` may change on every render (it is read when it runs); when what it reads changes, pass it as `key` to load again.
  */
-export function useServerData<T>(load: () => Promise<T>, options: { events?: readonly string[]; notifications?: RegExp } = {}) {
+export function useServerData<T>(load: () => Promise<T>, options: { events?: readonly string[]; notifications?: RegExp; key?: string | number | null } = {}) {
   const [state, setState] = useState<{ data: T | null; error: unknown; loading: boolean }>({ data: null, error: null, loading: true });
   const latest = useRef(load);
   const mounted = useRef(true);
@@ -61,14 +66,15 @@ export function useServerData<T>(load: () => Promise<T>, options: { events?: rea
     }
   }, []);
 
+  // the first load, and again whenever `key` changes (what `load` reads changed, for example the ride it is about)
+  const key = options.key;
   useEffect(() => {
     mounted.current = true;
-    // the first load: the state is set from the answer, not from the effect itself
     void reload();
     return () => {
       mounted.current = false;
     };
-  }, [reload]);
+  }, [reload, key]);
 
   const socket = useSocket();
   const names = (options.events ?? []).join("|");

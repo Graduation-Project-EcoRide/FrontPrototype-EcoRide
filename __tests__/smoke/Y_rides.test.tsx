@@ -109,7 +109,7 @@ describe("Y. Places, the map and offering rides", () => {
     const drawn = mockMaps.drawn();
     expect(drawn.markers.map((marker) => marker.title)).toEqual(expect.arrayContaining([t("Start", "الانطلاق"), t("Destination", "الوجهة")]));
     expect(drawn.lines).toContain(2);
-    expect(drawn.tiles[0]).toContain("{z}/{x}/{y}");
+    expect(drawn.tiles[0]).toBe("http://api.test/api/v1/geo/tiles/{z}/{x}/{y}.png");
     expect(hasText("© OpenStreetMap contributors")).toBe(true);
   });
 
