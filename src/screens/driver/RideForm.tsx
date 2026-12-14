@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import type { Place } from "../../api/geo";
 import { errorMessage } from "../../api/errors";
 import { estimateFare, formatDateTime, formatMoney } from "../../api/format";
@@ -99,9 +99,19 @@ export function RideForm({
         {chosen === null ? (
           <Txt size={13} color={palette.muted}>{tr("Choose the start, every stop and the destination to see the route.", "اختر الانطلاق وكل محطة والوجهة لعرض المسار.")}</Txt>
         ) : planned.error ? (
-          <Notice>{errorMessage(planned.error, tr)}</Notice>
+          <>
+            {/* The pins only: no straight line stands in for a route that could not be found */}
+            <RideMap start={draft.start} end={draft.end} stops={stopsChosen} />
+            <Notice>{errorMessage(planned.error, tr)}</Notice>
+          </>
         ) : planned.route === null ? (
-          <Txt size={13} color={palette.muted}>{tr("Finding the route…", "جارٍ إيجاد المسار…")}</Txt>
+          <>
+            <RideMap start={draft.start} end={draft.end} stops={stopsChosen} />
+            <View style={[styles.route, rtl && { flexDirection: "row-reverse" }]}>
+              <ActivityIndicator color={palette.teal} />
+              <Txt size={13} color={palette.muted}>{tr("Finding the route…", "جارٍ إيجاد المسار…")}</Txt>
+            </View>
+          </>
         ) : (
           <>
             <RideMap start={draft.start} end={draft.end} stops={stopsChosen} route={planned.route.coordinates} />

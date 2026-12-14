@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { serverOrigin } from "../api/client";
@@ -20,7 +20,14 @@ const tilesUrl = () => process.env.EXPO_PUBLIC_MAP_TILES_URL ?? `${serverOrigin(
 /** The middle of Jordan, shown when there is nothing to draw yet. */
 const JORDAN = { latitude: 31.4, longitude: 36.4, latitudeDelta: 4.5, longitudeDelta: 4.5 };
 
+/** Shared so a map without a route keeps the same (memoized) empty line on every render. */
+const NO_ROUTE: number[][] = [];
+
 const toCoordinate = (point: Point) => ({ latitude: point.lat, longitude: point.lng });
+
+/** The backend's road geometry (`[lng, lat]` pairs) as map coordinates, every point kept. */
+const toLatLngs = (route: readonly (readonly number[])[]) =>
+  route.flatMap(([lng, lat]) => (lng === undefined || lat === undefined ? [] : [{ latitude: lat, longitude: lng }]));
 
 /**
  * The map (D6): OpenStreetMap tiles with their credit, the route line (`[lng, lat]` pairs from the backend), a marker for the
@@ -31,7 +38,7 @@ export function RideMap({
   start,
   end,
   stops = [],
-  route = [],
+  route = NO_ROUTE,
   live,
   height = 240,
   interactive = false,
@@ -49,7 +56,7 @@ export function RideMap({
   const { tr, rtl } = useLocale();
   const map = useRef<MapView>(null);
   const shown = [start, ...stops, end, live].filter((point): point is Point => Boolean(point));
-  const line = route.map(([lng, lat]) => ({ latitude: lat as number, longitude: lng as number }));
+  const line = useMemo(() => toLatLngs(route), [route]);
   const fit = () => {
     const points = line.length > 1 ? line : shown.map(toCoordinate);
     if (points.length > 0) map.current?.fitToCoordinates(points, { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: false });
