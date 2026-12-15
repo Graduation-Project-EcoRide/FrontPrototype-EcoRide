@@ -17,7 +17,9 @@ import {
   login,
   makeTr,
   openTab,
+  planRide,
   press,
+  rideSteps,
   settle,
   rows,
   startApp,
@@ -84,7 +86,7 @@ const KEYSTROKE_CASES: { name: string; pre: (t: Tr) => Promise<void>; type: (t: 
   { name: "top-up amount (app state, Wallet)", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: (t, v) => typeInto(t("Amount (JOD)", "المبلغ (دينار)"), v) },
   { name: "name (app state, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
   { name: "full name (app state, Sign up)", pre: async (t) => { await startApp("en"); await press(t("Sign up", "إنشاء حساب")); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
-  { name: "seats (app state, Create a ride)", pre: async (t) => { await atDriver(t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }, type: (t, v) => typeInto(t("Seats", "المقاعد"), v) },
+  { name: "seats (app state, Create a ride step 4)", pre: async (t) => { await atDriver(t); await planRide("en", t); await press(rideSteps.continue(t)); }, type: (t, v) => typeInto(t("Seats", "المقاعد"), v) },
   { name: "phone (session, Login)", pre: async () => startApp("en"), type: async (_t, v) => typeIntoPlaceholder("07X XXX XXXX", v) },
 ];
 

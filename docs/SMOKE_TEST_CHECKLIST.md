@@ -101,7 +101,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 |---|---|---|---|---|---|
 | E1 | Settings → "Switch role" | Driver home; tab bar becomes Home / Messages / Map / Settings (teal header colors) | | | |
 | E2 | Driver home | Available balance, create-ride button, the real upcoming rides (or "no upcoming rides") | | | |
-| E3 | "Create new ride" | Create a ride screen | | | |
+| E3 | "Create new ride" | Step 1: choose the start on the map | | | |
 | E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (DI-09) | | | |
 | E9 | Driver home: "Open accepted-ride messages" / Messages tab | Chat; tab bar visible | | | |
 | E10 | Driver Map tab | "Next ride": the route of the next upcoming ride on the map, or a notice when there is none | | | |
@@ -260,15 +260,15 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | #  | Steps | Expected | EN | AR | Notes |
 |----|-------|----------|----|----|-------|
 | Y1 | Driver home, then Open on a ride | The real upcoming rides (status, departure, route, seats free); My ride shows the map with the route and the pins | | | |
-| Y2 | Create a ride: type 2, then 3 characters in Start location | Nothing under 3; after the pause suggestions in the app's language; choosing one fills the field; typing again clears it | | | |
-| Y3 | Use my location | The permission dialogs, then the address (the emulator has no GPS: "position not available") | | | |
-| Y4 | Choose a start and a destination | The route on the map with distance, minutes and the estimated fare; a failed route is explained | | | |
-| Y5 | Add stops (up to 5), remove one | The stops stay in order; the route passes through them | | | |
-| Y6 | Publish with something missing or wrong, in order | Start, empty stop, destination, departure, departure window (30 minutes, 8 days), seats (0, 4, text): a notice each, nothing sent | | | |
+| Y2 | Create new ride: the start on the map | The map opens at the phone (or central Amman without permission, without waiting); Confirm start stays disabled until the center has an address; dragging lifts the pin and shows "…"; a tap moves the camera; the search moves it and names the place; outside Jordan, no address or the service down: a message and Confirm disabled | | | |
+| Y3 | Confirm start, then Back (arrow and phone key) | The destination step with the start pin; Back returns to the start, still chosen and ready to confirm; Back again returns to Driver home | | | |
+| Y4 | Confirm a destination | The route review: the road route on the full map, distance, minutes, the estimated fare; a failed route shows the pins and the reason, no line, and Continue disabled | | | |
+| Y5 | Add stops (up to 5) on the map, change one, remove one | The stops stay in order; a new stop opens halfway between start and destination; the route passes through them | | | |
+| Y6 | Continue, then publish with something missing or wrong, in order | Departure, departure window (30 minutes, 8 days), seats (0, 4, text): a notice each, nothing sent | | | |
 | Y7 | Publish a complete ride | "Your ride is published", listed on Driver home, the form empty next time | | | |
 | Y8 | Provoke the server's refusals (overlap, 4 active rides, low balance, detour) | Each in words; a low balance has a button to the wallet; the draft stays | | | |
 | Y9 | A wallet under the driver minimum, or a vehicle change waiting | A notice before the form; publishing does nothing | | | |
-| Y10 | My ride: Edit | Before any acceptance all fields; after one only the seats, upwards; "Nothing was changed" when nothing changed | | | |
+| Y10 | My ride: Edit | Before any acceptance the map steps open on the ride's own places, then the details; after one the map steps are skipped and only the seats change, upwards; "Nothing was changed" when nothing changed | | | |
 | Y11 | My ride: Cancel ride | The cost first (free, or late with the compensation), a reason is required, then Driver home with a notice | | | |
 | Y12 | Change a ride from another device or the admin API | The open ride and the list reload by themselves | | | |
 | Y13 | Driver Map tab | The route of the next ride | | | |

@@ -22,20 +22,24 @@ import {
   choosePlace,
   forLangs,
   hasText,
+  isDisabled,
   isAt,
   login,
   mockApi,
   mockDatePicker,
   openTab,
+  planRide,
   press,
   pressLabel,
   pressLast,
+  rideSteps,
   rows,
   startApp,
   tabs,
   typeInto,
   valueOfLabel,
   valueOfPlaceholder,
+  wait,
   type Lang,
   type Tr,
   SIGNUP_PASSWORD,
@@ -55,8 +59,6 @@ const L = {
   support: (t: Tr) => t("Describe the issue", "صف المشكلة"),
   make: (t: Tr) => t("Vehicle make and model", "الشركة والطراز"),
   plate: (t: Tr) => t("Plate number", "رقم اللوحة"),
-  rideFrom: (t: Tr) => t("Start location", "موقع الانطلاق"),
-  rideTo: (t: Tr) => t("Destination", "الوجهة"),
   departure: (t: Tr) => t("Departure", "المغادرة"),
   seats: (t: Tr) => t("Seats", "المقاعد"),
 };
@@ -200,23 +202,34 @@ describe("M. Draft persistence", () => {
     await press(rows.switchRole(t));
   }
 
-  forLangs("M9", "the create-ride places, stop, departure and seats are kept (E5)", async ({ lang, t }) => {
+  forLangs("M9", "the ride steps keep the start, the stop, the destination, the departure and the seats when the driver leaves and comes back (E5)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
-    await createRide(t);
-    await choosePlace(L.rideFrom(t), t("Abd", "العب"), place("Abdali", lang).address);
-    await press(t("Add a stop (optional)", "إضافة محطة (اختياري)"));
-    await choosePlace(t("Stop 1", "المحطة 1"), t("Shm", "الشم"), place("Shmeisani", lang).address);
-    await choosePlace(L.rideTo(t), t("Univ", "الجامع"), place("University", lang).address);
+    await planRide(lang, t);
+    await press(rideSteps.addStop(t));
+    await choosePlace(rideSteps.search(t), t("Shm", "الشم"), place("Shmeisani", lang).address);
+    await press(rideSteps.confirmStop(t));
+    await press(rideSteps.continue(t));
     mockDatePicker.willPick(new Date("2026-12-14T07:30:00Z"));
     await pressLabel(L.departure(t));
     await typeInto(L.seats(t), "2");
-    await arrowBack(t);
+    // leave: back through every step to Driver home
+    for (let step = 0; step < 4; step++) await arrowBack(t);
+    expect(isAt.driverHome(t)).toBe(true);
+    const asked = mockApi.calls("GET /geo/reverse").length;
+    // come back: every step opens on what was chosen, ready to confirm, without asking for the addresses again
     await createRide(t);
-    expect(valueOfLabel(L.rideFrom(t))).toBe(place("Abdali", lang).address);
-    expect(valueOfLabel(t("Stop 1", "المحطة 1"))).toBe(place("Shmeisani", lang).address);
-    expect(valueOfLabel(L.rideTo(t))).toBe(place("University", lang).address);
+    expect(hasText(rideSteps.street(t))).toBe(true);
+    expect(isDisabled(rideSteps.confirmStart(t))).toBe(false);
+    await press(rideSteps.confirmStart(t));
+    expect(hasText(place("University", lang).address)).toBe(true);
+    expect(isDisabled(rideSteps.confirmEnd(t))).toBe(false);
+    await press(rideSteps.confirmEnd(t));
+    expect(hasText(place("Shmeisani", lang).address)).toBe(true);
+    await press(rideSteps.continue(t));
     expect(hasText(/14 Dec 2026, 10:30|14 كانون الأول 2026، 10:30/)).toBe(true);
     expect(valueOfLabel(L.seats(t))).toBe("2");
+    await wait(450);
+    expect(mockApi.calls("GET /geo/reverse")).toHaveLength(asked);
   });
 
   forLangs("M10", "the vehicle on the application is kept (E13)", async ({ lang, t }) => {
@@ -274,11 +287,10 @@ describe("M. Draft persistence", () => {
     // an approved driver again (the application drafts were typed as a user who never applied)
     mockApi.on("GET /driver/profile", 200, { data: driverProfile() });
     await press(rows.switchRole(t));
-    await createRide(t);
-    await choosePlace(L.rideFrom(t), t("Abd", "العب"), place("Abdali", lang).address);
-    await choosePlace(L.rideTo(t), t("Univ", "الجامع"), place("University", lang).address);
+    await planRide(lang, t);
+    await press(rideSteps.continue(t));
     await typeInto(L.seats(t), "2");
-    await arrowBack(t);
+    for (let step = 0; step < 4; step++) await arrowBack(t);
 
     await logout(t);
     expect(isAt.login(t)).toBe(true);
@@ -316,9 +328,15 @@ describe("M. Draft persistence", () => {
     await arrowBack(t);
     mockApi.on("GET /driver/profile", 200, { data: driverProfile() });
     await press(rows.switchRole(t));
+    // the ride draft is empty: the start is looked up again (Confirm waits), and the seats are empty
     await createRide(t);
-    expect(valueOfLabel(L.rideFrom(t))).toBe("");
-    expect(valueOfLabel(L.rideTo(t))).toBe("");
+    expect(isDisabled(rideSteps.confirmStart(t))).toBe(true);
+    await wait(450);
+    await press(rideSteps.confirmStart(t));
+    expect(isDisabled(rideSteps.confirmEnd(t))).toBe(true);
+    await choosePlace(rideSteps.search(t), t("Univ", "الجامع"), place("University", lang).address);
+    await press(rideSteps.confirmEnd(t));
+    await press(rideSteps.continue(t));
     expect(valueOfLabel(L.seats(t))).toBe("");
   });
 

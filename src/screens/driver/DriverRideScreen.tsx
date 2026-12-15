@@ -6,11 +6,10 @@ import type { Booking } from "../../api/bookings";
 import { listRideBookings, removePassenger, type RemoveReason } from "../../api/requests";
 import { BookingChip, PersonLine } from "../../bookings";
 import { DriverPayment, RateTrip } from "../../payments";
-import { cancelRide, cancellationPreview, editRide, getDriverRide, type DriverCancelReason, type DriverRide } from "../../api/rides";
+import { cancelRide, cancellationPreview, getDriverRide, type DriverCancelReason, type DriverRide } from "../../api/rides";
 import { Button, Card, Chip, Notice, PageScroll, RouteLine, Txt } from "../../components/primitives";
 import { RideMap } from "../../components/RideMap";
 import { ChoiceChips, InfoRow } from "../../components/shared";
-import { useDriverProfile } from "../../driver/useDriverProfile";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useServerData, useSocketEvent } from "../../realtime/useSocket";
 import { rideStatusLabel } from "../../driver/rides";
@@ -18,8 +17,6 @@ import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 import { palette } from "../../theme";
 import type { RideDraft } from "../../types";
-import { validateRidePlan } from "../../validation";
-import { RideForm } from "./RideForm";
 import { StartRide } from "./StartRide";
 
 const FREE_REMOVAL_MS = 10 * 60 * 1000;
@@ -117,19 +114,18 @@ const draftOf = (ride: DriverRide): RideDraft => ({
 
 /**
  * One of the driver's rides (UC-22, UC-24, FR18, FR24): the route on the map, the times, the seats and the booking counts,
- * and the actions the ride allows. Edit: before any acceptance everything can change; after it only the seats, upwards.
+ * and the actions the ride allows. Edit: before any acceptance everything can change, through the map steps (start,
+ * destination, route) and then the details; after it only the seats, upwards, so the map steps are skipped.
  * Cancel: the cost is shown first (free 12 hours or more before departure, otherwise 1.00 JOD to each accepted passenger),
  * then a reason is chosen. `ride:updated` reloads it.
  */
 export function DriverRideScreen() {
   const { tr, rtl } = useLocale();
-  const { driverRideId, setSupportCategory, setSupportBookingId, setSupportRideId } = useAppState();
+  const { driverRideId, setSupportCategory, setSupportBookingId, setSupportRideId, setRideEdit, setRidePlanFor } = useAppState();
   const { replaceWith, tabTo, go } = useNavigation();
-  const { profile } = useDriverProfile();
   const [ride, setRide] = useState<DriverRide | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
-  const [mode, setMode] = useState<"view" | "edit" | "cancel">("view");
-  const [draft, setDraft] = useState<RideDraft | null>(null);
+  const [mode, setMode] = useState<"view" | "cancel">("view");
   const [cancelling, setCancelling] = useState<Cancelling | null>(null);
   const [reason, setReason] = useState<DriverCancelReason | "">("");
   const [busy, setBusy] = useState(false);
@@ -188,49 +184,13 @@ export function DriverRideScreen() {
   const counts = { pending: ride.counts.pending ?? 0, accepted: ride.counts.accepted ?? 0, onBoard: ride.counts.onBoard ?? 0 };
   const open = ride.status === "available" || ride.status === "full";
   const seatsLocked = counts.accepted + counts.onBoard > 0;
-  const maxSeats = (profile?.vehicle.seatCapacity ?? 5) - 1;
 
   const startEdit = () => {
-    setDraft(draftOf(ride));
-    setMessage("");
-    setMode("edit");
-  };
-
-  const saveEdit = async () => {
-    if (!draft || !draft.start || !draft.end || !draft.departureAt) return;
-    const check = validateRidePlan({ ...draft, maxSeats, minSeats: seatsLocked ? ride.seatsTotal : 1, now: seatsLocked ? new Date(ride.departureAt).getTime() - 2 * 60 * 60 * 1000 : Date.now() });
-    if (!check.ok) {
-      setMessage(
-        check.reason === "seats"
-          ? tr(`Enter the seats for passengers: ${seatsLocked ? ride.seatsTotal : 1} to ${maxSeats}.`, `أدخل مقاعد الركاب: من ${seatsLocked ? ride.seatsTotal : 1} إلى ${maxSeats}.`)
-          : check.reason === "window"
-            ? tr("The departure must be between 90 minutes and 7 days from now.", "يجب أن تكون المغادرة بعد 90 دقيقة إلى 7 أيام من الآن.")
-            : tr("Choose every place and the departure first.", "اختر كل الأماكن وموعد المغادرة أولاً."),
-      );
-      return;
-    }
     const before = draftOf(ride);
-    const same = (a: { lng: number; lat: number } | null, b: { lng: number; lat: number } | null) => a?.lng === b?.lng && a?.lat === b?.lat;
-    const changes: Parameters<typeof editRide>[1] = {};
-    if (!same(draft.start, before.start)) changes.start = draft.start;
-    if (!same(draft.end, before.end)) changes.end = draft.end;
-    const stops = draft.stops.filter((stop) => stop !== null);
-    if (stops.length !== before.stops.length || stops.some((stop, at) => !same(stop, before.stops[at] ?? null))) changes.stops = stops;
-    if (draft.departureAt.getTime() !== before.departureAt?.getTime()) changes.departureAt = draft.departureAt;
-    if (draft.seats !== before.seats) changes.seats = Number(draft.seats);
-    if (Object.keys(changes).length === 0) {
-      setMessage(tr("Nothing was changed.", "لم يتم تغيير أي شيء."));
-      return;
-    }
-    setBusy(true);
-    try {
-      setRide(await editRide(ride.id, changes));
-      setMode("view");
-      setMessage(tr("The ride was updated. Passengers were told.", "تم تحديث الرحلة وإبلاغ الركاب."));
-    } catch (error) {
-      setMessage(errorMessage(error, tr));
-    }
-    setBusy(false);
+    setRideEdit({ rideId: ride.id, before, draft: before, onlySeats: seatsLocked, minSeats: seatsLocked ? ride.seatsTotal : 1, vehicleType: ride.vehicleType });
+    setRidePlanFor("edit");
+    setMessage("");
+    go(seatsLocked ? "editRide" : "ridePickStart");
   };
 
   const askCancel = async () => {
@@ -264,17 +224,6 @@ export function DriverRideScreen() {
     ["SCHEDULE_CHANGE", "Schedule change", "تغيّر الجدول"],
     ["OTHER", "Other", "سبب آخر"],
   ] as const).map(([value, en, ar]) => ({ value: value as DriverCancelReason | "", label: tr(en, ar) }));
-
-  if (mode === "edit" && draft) {
-    return (
-      <PageScroll>
-        <RideForm draft={draft} onChange={setDraft} maxSeats={maxSeats} vehicleType={ride.vehicleType} onlySeats={seatsLocked} minSeats={ride.seatsTotal} />
-        {message ? <Notice>{message}</Notice> : null}
-        <Button tone="teal" title={busy ? tr("Saving…", "جارٍ الحفظ…") : tr("Save changes", "حفظ التغييرات")} disabled={busy} onPress={() => void saveEdit()} />
-        <Button title={tr("Back", "رجوع")} secondary tone="teal" onPress={() => { setMode("view"); setMessage(""); }} />
-      </PageScroll>
-    );
-  }
 
   if (mode === "cancel" && cancelling) {
     return (

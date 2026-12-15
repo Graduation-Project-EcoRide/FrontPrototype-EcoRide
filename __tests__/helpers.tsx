@@ -266,7 +266,12 @@ export const isAt = {
   // the application form, or the status of a driver who applied (what the screen shows follows the server)
   driverApply: (t: Tr) => hasText(t("Vehicle details", "بيانات المركبة")) || hasText(t("Your vehicle", "مركبتك")) || hasText(t("Your application is being reviewed", "طلبك قيد المراجعة")) || hasText(t("Your application was rejected", "تم رفض طلبك")),
   driverHome: (t: Tr) => hasText(t("Your rides", "رحلاتك")),
-  offerRide: (t: Tr) => hasText(t("Route preview", "معاينة المسار")),
+  // the ride steps: the start and destination pickers, the route review, the details (step 4)
+  pickStart: (t: Tr) => hasText(t("Confirm start", "تأكيد الانطلاق")),
+  pickEnd: (t: Tr) => hasText(t("Confirm destination", "تأكيد الوجهة")),
+  pickStop: (t: Tr) => hasText(t("Confirm stop", "تأكيد المحطة")),
+  rideRoute: (t: Tr) => hasText(t("Continue", "متابعة")) && hasText(t("Add a stop (optional)", "إضافة محطة (اختياري)")),
+  offerRide: (t: Tr) => hasText(t("Publish ride", "نشر الرحلة")),
   // with no request waiting the list says so (the mock backend has none unless a test adds one)
   requests: (t: Tr) => hasText(t("No requests are waiting for you.", "لا توجد طلبات بانتظارك.")),
   // the Messages list; with no conversation it says so (the mock backend has none for a driver unless a test adds one)
@@ -317,4 +322,51 @@ export async function searchRides(lang: Lang, t: Tr) {
   await choosePlace(t("Pick-up location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", lang).address);
   await choosePlace(t("Drop-off location", "الوجهة"), t("Univ", "الجامع"), place("University", lang).address);
   await press(t("Search rides", "ابحث عن رحلات"));
+}
+
+// ---- The ride steps (the map picker) ----------------------------------------
+
+export const rideSteps = {
+  confirmStart: (t: Tr) => t("Confirm start", "تأكيد الانطلاق"),
+  confirmEnd: (t: Tr) => t("Confirm destination", "تأكيد الوجهة"),
+  confirmStop: (t: Tr) => t("Confirm stop", "تأكيد المحطة"),
+  search: (t: Tr) => t("Search for a place", "ابحث عن مكان"),
+  myLocation: (t: Tr) => t("My location", "موقعي"),
+  addStop: (t: Tr) => t("Add a stop (optional)", "إضافة محطة (اختياري)"),
+  continue: (t: Tr) => t("Continue", "متابعة"),
+  /** The address the mock backend gives for any point (GET /geo/reverse). */
+  street: (t: Tr) => t("Al-Hariri Avenue, Amman", "شارع الرفيق، عمّان"),
+};
+
+/** Whether the button with this name is disabled. */
+export function isDisabled(name: string | RegExp): boolean {
+  return screen.getByRole("button", { name }).props.accessibilityState?.disabled === true;
+}
+
+/** The user drags the picker's map to `point` and lets go; the address is asked 400 ms later. */
+export async function dragMap(point: { lng: number; lat: number }) {
+  await act(async () => {
+    mockMaps.drag(point);
+  });
+  await wait(450);
+}
+
+/** The user taps the picker's map at `point`; the camera moves there and the address is asked 400 ms later. */
+export async function tapMap(point: { lng: number; lat: number }) {
+  await act(async () => {
+    mockMaps.tap(point);
+  });
+  await wait(450);
+}
+
+/**
+ * Steps 1-3 of a new ride, from Driver home: the start at the phone's position (Abdali, named by GET /geo/reverse), the
+ * destination found with the map's search (University). Ends on the route review.
+ */
+export async function planRide(lang: Lang, t: Tr) {
+  await press(t("Create new ride", "إنشاء رحلة جديدة"));
+  await wait(450);
+  await press(rideSteps.confirmStart(t));
+  await choosePlace(rideSteps.search(t), t("Univ", "الجامع"), place("University", lang).address);
+  await press(rideSteps.confirmEnd(t));
 }

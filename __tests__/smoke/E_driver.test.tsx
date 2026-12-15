@@ -58,11 +58,11 @@ describe("E. Driver flow", () => {
     expect(hasText("Northtown Mall")).toBe(false);
   });
 
-  forLangs("E3", "'Create new ride' opens the create-ride screen", async ({ lang, t }) => {
+  forLangs("E3", "'Create new ride' opens step 1, choosing the start on the map", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await createRide(t);
-    expect(isAt.offerRide(t)).toBe(true);
-    expect(hasText(t("Create a ride", "إنشاء رحلة"))).toBe(true);
+    expect(isAt.pickStart(t)).toBe(true);
+    expect(hasText(t("Choose the start", "اختر نقطة الانطلاق"))).toBe(true);
   });
 
   forLangs("E7", "'Manage requests' opens requests and the driver's Home tab is highlighted (DI-09)", async ({ lang, t }) => {

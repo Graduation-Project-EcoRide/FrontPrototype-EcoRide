@@ -26,7 +26,7 @@ import { useNavigation } from "../../state/NavigationContext";
 export function DriverHomeScreen() {
   const { rtl, tr } = useLocale();
   const { go, tabTo } = useNavigation();
-  const { setDriverRideId } = useAppState();
+  const { setDriverRideId, setRidePlanFor } = useAppState();
   const greeting = useGreeting();
   const { rides, error } = useUpcomingRides();
   const { wallet } = useWallet();
@@ -59,7 +59,10 @@ export function DriverHomeScreen() {
         <Button
           title={tr("Create new ride", "إنشاء رحلة جديدة")}
           tone="teal"
-          onPress={() => go("offerRide")}
+          onPress={() => {
+            setRidePlanFor("offer");
+            go("ridePickStart");
+          }}
           icon={<AppIcon name="add-circle-outline" color={palette.white} size={19} />}
         />
         <Txt size={13} color={palette.muted}>{tr("Choose the route on the map, the time and the seats, then publish.", "اختر المسار على الخريطة والوقت والمقاعد ثم انشر.")}</Txt>

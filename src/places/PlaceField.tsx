@@ -14,7 +14,8 @@ const DEBOUNCE_MS = 400;
 /**
  * A place on the map (UC-13): the user types, suggestions in the app's language appear after 3 characters (the search is
  * asked 400 ms after the last key), and choosing one stores `{ address, lng, lat }`. "Use my location" fills it with the
- * phone's position. Typing again clears the choice. `onRemove` shows a remove button (a stop).
+ * phone's position (`locate` false hides it, for the map picker that has its own button). Typing again clears the choice.
+ * `onRemove` shows a remove button (a stop).
  */
 export function PlaceField({
   label,
@@ -22,12 +23,14 @@ export function PlaceField({
   onChange,
   onRemove,
   disabled = false,
+  locate = true,
 }: {
   label: string;
   value: Place | null;
   onChange: (place: Place | null) => void;
   onRemove?: () => void;
   disabled?: boolean;
+  locate?: boolean;
 }) {
   const { tr, rtl } = useLocale();
   const language = rtl ? "ar" : "en";
@@ -111,12 +114,14 @@ export function PlaceField({
         editable={!disabled}
         maxLength={200}
       />
-      {disabled ? null : (
+      {disabled || (!locate && !onRemove) ? null : (
         <View style={[styles.actions, rtl && { flexDirection: "row-reverse" }]}>
-          <Pressable accessibilityRole="button" onPress={() => void fillFromPhone()} style={styles.action}>
-            <AppIcon name="locate-outline" color={palette.teal} size={16} />
-            <Txt size={12} weight="700" color={palette.teal}>{tr("Use my location", "استخدم موقعي")}</Txt>
-          </Pressable>
+          {locate ? (
+            <Pressable accessibilityRole="button" onPress={() => void fillFromPhone()} style={styles.action}>
+              <AppIcon name="locate-outline" color={palette.teal} size={16} />
+              <Txt size={12} weight="700" color={palette.teal}>{tr("Use my location", "استخدم موقعي")}</Txt>
+            </Pressable>
+          ) : null}
           {onRemove ? (
             <Pressable accessibilityRole="button" accessibilityLabel={tr("Remove this stop", "إزالة هذه المحطة")} onPress={onRemove} style={styles.action}>
               <AppIcon name="close-circle-outline" color={palette.danger} size={16} />

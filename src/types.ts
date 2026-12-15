@@ -25,7 +25,12 @@ export type ScreenId =
   | "history"
   | "driverApply"
   | "driverHome"
+  | "ridePickStart"
+  | "ridePickEnd"
+  | "ridePickStop"
+  | "rideRoute"
   | "offerRide"
+  | "editRide"
   | "driverRide"
   | "requests"
   | "chat"
@@ -53,6 +58,16 @@ export type RideDraft = {
   stops: (Place | null)[];
   departureAt: Date | null;
   seats: string;
+};
+
+/** A ride being edited (UC-22): its id, the values before the edit, the draft, and whether only the seats may change (upwards). */
+export type RideEdit = {
+  rideId: number;
+  before: RideDraft;
+  draft: RideDraft;
+  onlySeats: boolean;
+  minSeats: number;
+  vehicleType: "electric" | "hybrid";
 };
 
 export type VehicleType = "Electric" | "Hybrid";

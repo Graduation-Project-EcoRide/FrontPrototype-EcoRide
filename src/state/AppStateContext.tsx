@@ -84,6 +84,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [termsAccepted, setTermsAccepted] = useState(INITIAL.termsAccepted);
   const [rideDraft, setRideDraft] = useState(INITIAL.rideDraft);
   const [driverRideId, setDriverRideId] = useState(INITIAL.driverRideId);
+  const [ridePlanFor, setRidePlanFor] = useState(INITIAL.ridePlanFor);
+  const [rideEdit, setRideEdit] = useState(INITIAL.rideEdit);
+  const [rideStopAt, setRideStopAt] = useState(INITIAL.rideStopAt);
 
   // Logout. The setters are stable, so this callback is created once. Every value is paired with
   // its setter in a typed map: TypeScript fails if a key is added to INITIAL_APP_STATE without a
@@ -133,6 +136,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       termsAccepted: setTermsAccepted,
       rideDraft: setRideDraft,
       driverRideId: setDriverRideId,
+      ridePlanFor: setRidePlanFor,
+      rideEdit: setRideEdit,
+      rideStopAt: setRideStopAt,
     };
     (Object.keys(INITIAL) as (keyof AppState)[]).forEach((key) => {
       (setters[key] as (value: unknown) => void)(INITIAL[key]);
@@ -187,6 +193,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       termsAccepted, setTermsAccepted,
       rideDraft, setRideDraft,
       driverRideId, setDriverRideId,
+      ridePlanFor, setRidePlanFor,
+      rideEdit, setRideEdit,
+      rideStopAt, setRideStopAt,
       resetAppState,
     }),
     [
@@ -233,6 +242,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       termsAccepted,
       rideDraft,
       driverRideId,
+      ridePlanFor,
+      rideEdit,
+      rideStopAt,
       resetAppState,
     ],
   );

@@ -79,25 +79,63 @@ export const locationMock = {
  */
 
 type Coordinate = { latitude: number; longitude: number };
-const drawn = { markers: [] as { title?: string; coordinate: Coordinate }[], lines: [] as number[], tiles: [] as string[], fits: 0 };
+type Region = Coordinate & { latitudeDelta: number; longitudeDelta: number };
+const drawn = { markers: [] as { title?: string; coordinate: Coordinate }[], lines: [] as number[], tiles: [] as string[], fits: 0, animations: [] as Region[] };
+
+/** The props of the map that listens for moves (the location picker), as last rendered: the test plays the user's hand on it. */
+type MapProps = {
+  children?: React.ReactNode;
+  accessibilityLabel?: string;
+  onRegionChange?: () => void;
+  onRegionChangeComplete?: (region: Region, details: { isGesture: boolean }) => void;
+  onPanDrag?: () => void;
+  onPress?: (event: { nativeEvent: { coordinate: Coordinate } }) => void;
+};
+let movable: MapProps | null = null;
+const regionAt = (point: { lng: number; lat: number }): Region => ({ latitude: point.lat, longitude: point.lng, latitudeDelta: 0.012, longitudeDelta: 0.012 });
 
 export const mockMaps = {
-  /** What the maps drew in this test: marker titles with their points, polyline sizes, tile templates, fit calls. */
+  /** What the maps drew in this test: marker titles with their points, polyline sizes, tile templates, fit calls, camera moves. */
   drawn: () => drawn,
+  /** The user drags the picker's map until its center is `point` (the map reports the move, then its end). */
+  drag(point: { lng: number; lat: number }) {
+    if (!movable) throw new Error("No map that can be dragged is on the screen");
+    movable.onPanDrag?.();
+    movable.onRegionChange?.();
+    movable.onRegionChangeComplete?.(regionAt(point), { isGesture: true });
+  },
+  /** The user starts dragging and has not let go yet. */
+  startDrag() {
+    if (!movable) throw new Error("No map that can be dragged is on the screen");
+    movable.onPanDrag?.();
+    movable.onRegionChange?.();
+  },
+  /** The user taps the picker's map at `point`. */
+  tap(point: { lng: number; lat: number }) {
+    if (!movable?.onPress) throw new Error("No map that can be tapped is on the screen");
+    movable.onPress({ nativeEvent: { coordinate: { latitude: point.lat, longitude: point.lng } } });
+  },
   reset() {
     drawn.markers = [];
     drawn.lines = [];
     drawn.tiles = [];
     drawn.fits = 0;
+    drawn.animations = [];
+    movable = null;
   },
 };
 
-const MapView = React.forwardRef<{ fitToCoordinates: () => void }, { children?: React.ReactNode; accessibilityLabel?: string }>((props, ref) => {
+const MapView = React.forwardRef<{ fitToCoordinates: () => void; animateToRegion: (region: Region) => void }, MapProps>((props, ref) => {
   React.useImperativeHandle(ref, () => ({
     fitToCoordinates: () => {
       drawn.fits += 1;
     },
+    // a camera move: recorded; the component settles its own card (the real map would report the end of the move too)
+    animateToRegion: (region: Region) => {
+      drawn.animations.push(region);
+    },
   }));
+  if (props.onRegionChangeComplete) movable = props;
   return <View accessibilityLabel={props.accessibilityLabel}>{props.children}</View>;
 });
 MapView.displayName = "MockMapView";

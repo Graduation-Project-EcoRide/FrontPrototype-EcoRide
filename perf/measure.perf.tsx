@@ -20,7 +20,9 @@ import {
   makeTr,
   mockApi,
   openTab,
+  planRide,
   press,
+  rideSteps,
   choosePlace,
   searchRides,
   settle,
@@ -193,12 +195,20 @@ const MOUNTS: Mount[] = [
 
 type Field = { name: string; domain: string; pre: (t: Tr) => Promise<void>; type: (t: Tr, value: string) => Promise<void>; text?: string };
 const byLabel = (en_: string, ar: string) => async (t: Tr, v: string) => typeInto(t(en_, ar), v);
-// the create-ride form shows once the driver profile (the vehicle's seats) has loaded
+// step 4 of a new ride (the details), after the start and the destination were chosen on the map
 async function atOfferRide(t: Tr) {
   mockApi.reset(); // an earlier field (the application) changed the answers for the driver profile and /me
   await atDriver(t);
-  await press(t("Create new ride", "إنشاء رحلة جديدة"));
+  await planRide("en", t);
+  await press(rideSteps.continue(t));
   await wait(20);
+}
+// step 1 of a new ride: the map picker, its address loaded
+async function atRidePicker(t: Tr) {
+  mockApi.reset();
+  await atDriver(t);
+  await press(t("Create new ride", "إنشاء رحلة جديدة"));
+  await wait(450);
 }
 
 const FIELDS: Field[] = [
@@ -216,8 +226,7 @@ const FIELDS: Field[] = [
   { name: "supportDescription", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press(rows.help(t)); }, type: byLabel("Describe the issue", "صف المشكلة") },
   { name: "vehicleModel", domain: "driver", pre: atApplication, type: byLabel("Vehicle make and model", "الشركة والطراز") },
   { name: "plateNumber", domain: "driver", pre: atApplication, type: byLabel("Plate number", "رقم اللوحة") },
-  { name: "rideFrom", domain: "driver", pre: atOfferRide, type: byLabel("Start location", "موقع الانطلاق") },
-  { name: "rideTo", domain: "driver", pre: atOfferRide, type: byLabel("Destination", "الوجهة") },
+  { name: "rideSearch (map picker)", domain: "driver", pre: atRidePicker, type: byLabel("Search for a place", "ابحث عن مكان") },
   { name: "seatCount", domain: "driver", pre: atOfferRide, type: byLabel("Seats", "المقاعد") },
 ];
 

@@ -25,9 +25,9 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { StyleSheet } from "react-native";
 import { screen } from "@testing-library/react-native";
-import { apiError, booking, driverRide, place, request, rideSummary } from "../apiFixtures";
+import { apiError, booking, driverRide, request, rideSummary } from "../apiFixtures";
 import {
-  choosePlace,
+  planRide,
   login,
   makeTr,
   mockApi,
@@ -35,11 +35,13 @@ import {
   openTab,
   press,
   pressLabel,
+  rideSteps,
   searchRides,
   rows,
   startApp,
   tabs,
   typeInto,
+  wait,
   type Lang,
   type Tr,
   SIGNUP_PASSWORD,
@@ -178,15 +180,17 @@ const SCREENS: [string, Nav][] = [
   ["driver-apply", async (l, t) => { await atSettings(l, t); mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER")); await press(rows.driverProfile(t)); }],
   ["driver-profile", async (l, t) => { await atSettings(l, t); await press(rows.driverProfile(t)); }],
   ["driver-home", atDriver],
-  ["offer-ride", async (l, t) => { await atDriver(l, t); await press(t("Create new ride", "إنشاء رحلة جديدة")); }],
-  // a ride listed on Driver home and opened (the ride is the one of the fixtures), and the form with its route preview
+  // the ride steps: the start picker with its address loaded, the destination picker, the route review, then the details
+  ["offer-ride", async (l, t) => { await atDriver(l, t); await press(t("Create new ride", "إنشاء رحلة جديدة")); await wait(450); }],
+  ["ride-pick-end", async (l, t) => { await atDriver(l, t); await press(t("Create new ride", "إنشاء رحلة جديدة")); await wait(450); await press(rideSteps.confirmStart(t)); await wait(450); }],
+  ["ride-route", async (l, t) => { await atDriver(l, t); await planRide(l, t); }],
+  // a ride listed on Driver home and opened (the ride is the one of the fixtures), and step 4 of a new ride filled in
   ["driver-home-ride", async (l, t) => { const ride = driverRide(); mockApi.on("GET /rides/mine", 200, { data: [rideSummary(ride)], meta: { page: 1, pageSize: 20, hasMore: false } }); await atDriver(l, t); }],
   ["driver-ride", async (l, t) => { const ride = driverRide(); mockApi.on("GET /rides/mine", 200, { data: [rideSummary(ride)], meta: { page: 1, pageSize: 20, hasMore: false } }); mockApi.on("GET /rides/{id}", 200, { data: ride }); await atDriver(l, t); await press(t("Open", "فتح")); }],
   ["offer-ride-filled", async (l, t) => {
     await atDriver(l, t);
-    await press(t("Create new ride", "إنشاء رحلة جديدة"));
-    await choosePlace(t("Start location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", l).address);
-    await choosePlace(t("Destination", "الوجهة"), t("Univ", "الجامع"), place("University", l).address);
+    await planRide(l, t);
+    await press(rideSteps.continue(t));
     mockDatePicker.willPick(new Date("2026-12-14T07:30:00Z"));
     await pressLabel(t("Departure", "المغادرة"));
     await typeInto(t("Seats", "المقاعد"), "2");

@@ -14,7 +14,8 @@ import { useWallet } from "../../wallet/useWallet";
 import { RideForm } from "./RideForm";
 
 /**
- * Offering a ride (FR14, UC-12, UC-13). The form keeps its draft while the driver moves between screens. Before the form,
+ * Offering a ride (FR14, UC-12, UC-13), step 4: the departure and the seats after the route was chosen on the map (steps 1-3).
+ * The draft is kept while the driver moves between screens. Before the form,
  * a wallet under the driver minimum or a vehicle change waiting for review explains why publishing is not possible; the
  * backend still decides and each of its refusals is shown in words.
  */
@@ -74,7 +75,7 @@ export function OfferRideScreen() {
           <Button title={tr("Charge account", "شحن المحفظة")} secondary tone="teal" onPress={() => go("wallet")} />
         </>
       ) : null}
-      <RideForm draft={rideDraft} onChange={setRideDraft} maxSeats={maxSeats} vehicleType={profile.vehicle.type} />
+      <RideForm draft={rideDraft} onChange={setRideDraft} maxSeats={maxSeats} />
       {refusal ? <Notice>{errorMessage(refusal, tr)}</Notice> : null}
       {refusal?.code === "BALANCE_BELOW_DRIVER_MINIMUM" ? <Button title={tr("Charge account", "شحن المحفظة")} secondary tone="teal" onPress={() => go("wallet")} /> : null}
       <Button tone="teal" title={sending ? tr("Publishing…", "جارٍ النشر…") : tr("Publish ride", "نشر الرحلة")} disabled={sending || blocked} onPress={() => void publish()} />

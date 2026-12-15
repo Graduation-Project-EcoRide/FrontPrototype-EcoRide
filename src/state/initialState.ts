@@ -1,7 +1,7 @@
 import { OTP_RESEND_SECONDS } from "../constants";
 import type { PaymentMethod, SearchItem } from "../api/bookings";
 import type { SupportCategory } from "../api/support";
-import type { ChosenDocument, OtpPurpose, ResetStage, RideDraft, RideSearchDraft, ScreenId, SearchResult, VehicleType } from "../types";
+import type { ChosenDocument, OtpPurpose, ResetStage, RideDraft, RideEdit, RideSearchDraft, ScreenId, SearchResult, VehicleType } from "../types";
 
 /**
  * Starting values of the navigation state (see NavigationContext). The navigation provider
@@ -82,4 +82,9 @@ export const INITIAL_APP_STATE = {
   // the ride being offered, and the ride the driver opened (FR14); kept while the user moves between screens
   rideDraft: { start: null, end: null, stops: [], departureAt: null, seats: "" } as RideDraft,
   driverRideId: null as number | null,
+  // the step-by-step ride plan (pick start, destination, route, details): which draft the steps change, the ride being
+  // edited (its draft lives here so it survives the step screens), and the stop the stop picker changes (null = a new stop)
+  ridePlanFor: "offer" as "offer" | "edit",
+  rideEdit: null as RideEdit | null,
+  rideStopAt: null as number | null,
 };

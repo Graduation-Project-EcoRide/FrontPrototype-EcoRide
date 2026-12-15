@@ -46,7 +46,12 @@ export const routes: Record<ScreenId, Route> = {
   support: { kind: "stack", title: ["Help & support", "المساعدة والدعم"] },
   history: { kind: "stack", title: ["Ride history", "سجل الرحلات"] },
   driverApply: { kind: "stack", title: ["Become a driver", "انضم كسائق"] },
+  ridePickStart: { kind: "stack", title: ["Choose the start", "اختر نقطة الانطلاق"] },
+  ridePickEnd: { kind: "stack", title: ["Choose the destination", "اختر الوجهة"] },
+  ridePickStop: { kind: "stack", title: ["Choose a stop", "اختر محطة"] },
+  rideRoute: { kind: "stack", title: ["Your route", "مسارك"] },
   offerRide: { kind: "stack", title: ["Create a ride", "إنشاء رحلة"] },
+  editRide: { kind: "stack", title: ["Edit ride", "تعديل الرحلة"] },
   driverRide: { kind: "stack", title: ["My ride", "رحلتي"] },
   chat: { kind: "stack", title: ["Messages", "الرسائل"], tabBar: "driver" },
   // one conversation, opened from the list, from Home or Booking (passenger) or from My ride (driver)

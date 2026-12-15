@@ -17,6 +17,9 @@ import { DriverApplyScreen } from "./driver/DriverApplyScreen";
 import { DriverHomeScreen } from "./driver/DriverHomeScreen";
 import { DriverRideScreen } from "./driver/DriverRideScreen";
 import { OfferRideScreen } from "./driver/OfferRideScreen";
+import { RidePickScreen } from "./driver/RidePickScreen";
+import { RideRouteScreen } from "./driver/RideRouteScreen";
+import { EditRideScreen } from "./driver/EditRideScreen";
 import { RequestsScreen } from "./driver/RequestsScreen";
 import { ConversationScreen } from "./shared/ConversationScreen";
 import { TicketScreen } from "./shared/TicketScreen";
@@ -67,8 +70,19 @@ export function ScreenRouter() {
       return <DriverApplyScreen />;
     case "driverHome":
       return <DriverHomeScreen />;
+    // the ride steps: each picker gets its own key, so the map starts fresh for every step
+    case "ridePickStart":
+      return <RidePickScreen key="start" which="start" />;
+    case "ridePickEnd":
+      return <RidePickScreen key="end" which="end" />;
+    case "ridePickStop":
+      return <RidePickScreen key="stop" which="stop" />;
+    case "rideRoute":
+      return <RideRouteScreen />;
     case "offerRide":
       return <OfferRideScreen />;
+    case "editRide":
+      return <EditRideScreen />;
     case "driverRide":
       return <DriverRideScreen />;
     case "requests":

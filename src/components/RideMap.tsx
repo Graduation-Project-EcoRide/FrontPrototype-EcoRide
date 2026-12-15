@@ -1,24 +1,13 @@
 import { useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
-import { serverOrigin } from "../api/client";
 import { formatTime } from "../api/format";
 import { useLocale } from "../i18n/LocaleContext";
 import { palette, radius } from "../theme";
+import { JORDAN, tilesUrl } from "./mapTiles";
 import { Txt } from "./primitives";
 
 type Point = { lng: number; lat: number };
-
-/**
- * The map tiles (D6): OpenStreetMap tiles through the backend's tile proxy (`GET /api/v1/geo/tiles/{z}/{x}/{y}.png`, F53), with the
- * credit drawn under the map. tile.openstreetmap.org refuses an app that cannot name itself in a User-Agent (DI-37), so the backend
- * fetches the tiles with one and caches them. `EXPO_PUBLIC_MAP_TILES_URL` points the app at another tile server without a code change.
- * Read at render time: the server's address is set at start-up (and by the tests).
- */
-const tilesUrl = () => process.env.EXPO_PUBLIC_MAP_TILES_URL ?? `${serverOrigin()}/api/v1/geo/tiles/{z}/{x}/{y}.png`;
-
-/** The middle of Jordan, shown when there is nothing to draw yet. */
-const JORDAN = { latitude: 31.4, longitude: 36.4, latitudeDelta: 4.5, longitudeDelta: 4.5 };
 
 /** Shared so a map without a route keeps the same (memoized) empty line on every render. */
 const NO_ROUTE: number[][] = [];
@@ -49,7 +38,8 @@ export function RideMap({
   route?: [number, number][] | number[][];
   /** The driver's live position; `stale` (no fix for more than 15 seconds, FR11) shows when it was last updated. */
   live?: { lng: number; lat: number; at: string; stale?: boolean } | null;
-  height?: number;
+  /** Pixels, or "fill" to take all the space its parent gives it (the full-screen route review). */
+  height?: number | "fill";
   /** The user can pan and zoom. Off by default: a map inside a scrolling page would swallow the swipe that scrolls the page. */
   interactive?: boolean;
 }) {
@@ -63,7 +53,7 @@ export function RideMap({
   };
 
   return (
-    <View style={[styles.frame, { height }]}>
+    <View style={[styles.frame, height === "fill" ? styles.fill : { height }]}>
       <MapView
         ref={map}
         style={styles.map}
@@ -100,6 +90,7 @@ export function RideMap({
 const styles = StyleSheet.create({
   frame: { borderRadius: radius.card, overflow: "hidden", backgroundColor: palette.mapLand },
   map: { flex: 1 },
+  fill: { flex: 1, borderRadius: 0 },
   credit: { position: "absolute", bottom: 4, backgroundColor: palette.mapCredit, paddingHorizontal: 5, borderRadius: 4 },
   updated: { position: "absolute", top: 8, backgroundColor: palette.white, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10 },
 });

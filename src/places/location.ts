@@ -18,17 +18,21 @@ export async function askLocationPermission(): Promise<PermissionState> {
   return answer.granted ? "granted" : answer.canAskAgain ? "undetermined" : "denied";
 }
 
-/** `{ refused: "permission" }` when the user said no, `{ refused: "position" }` when the phone has no position. */
-export async function currentPlace(language: "en" | "ar"): Promise<Place | { refused: "permission" | "position" }> {
-  const permission = await askLocationPermission();
-  if (permission !== "granted") return { refused: "permission" };
-  let position;
+/** The phone's position (asking for the permission first), or why there is none. Never throws. */
+export async function devicePoint(): Promise<{ lng: number; lat: number } | { refused: "permission" | "position" }> {
   try {
-    position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    if ((await askLocationPermission()) !== "granted") return { refused: "permission" };
+    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    return { lng: position.coords.longitude, lat: position.coords.latitude };
   } catch {
     return { refused: "position" };
   }
-  const point = { lng: position.coords.longitude, lat: position.coords.latitude };
+}
+
+/** `{ refused: "permission" }` when the user said no, `{ refused: "position" }` when the phone has no position. */
+export async function currentPlace(language: "en" | "ar"): Promise<Place | { refused: "permission" | "position" }> {
+  const point = await devicePoint();
+  if ("refused" in point) return point;
   return { address: await addressAt(point, language), ...point };
 }
 
