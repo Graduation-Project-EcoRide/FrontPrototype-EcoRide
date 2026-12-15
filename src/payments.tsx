@@ -133,15 +133,16 @@ export function DriverPayment({ booking, onChanged }: { booking: Booking; onChan
   );
 }
 
-/** The paid trips not rated yet, as a prompt on the home screens (RATE_TRIP and `GET /ratings/pending`). */
-export function PendingRatings() {
+/** The paid trips not rated yet (RATE_TRIP and `GET /ratings/pending`): on the passenger's Home and the driver's Activity tab. */
+export function PendingRatings({ title }: { title?: readonly [string, string] } = {}) {
   const { tr } = useLocale();
   const { data, reload } = useServerData(pendingRatings, { notifications: /^(RATE_TRIP|FARE_PAID)/ });
   const [open, setOpen] = useState<number | null>(null);
   if (!data || data.length === 0) return null;
+  const [en, ar] = title ?? ["Rate your trips", "قيّم رحلاتك"];
   return (
     <Card>
-      <Txt size={16} weight="800" color="accent">{tr("Rate your trips", "قيّم رحلاتك")}</Txt>
+      <Txt size={16} weight="800" color="accent">{tr(en, ar)}</Txt>
       {data.map((item) =>
         item.bookingId === undefined ? null : open === item.bookingId ? (
           <RateTrip key={item.bookingId} bookingId={item.bookingId} name={item.otherUser?.fullName ?? "—"} onRated={() => { setOpen(null); void reload(); }} />

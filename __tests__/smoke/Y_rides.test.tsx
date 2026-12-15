@@ -18,7 +18,7 @@
  */
 import { describe, expect } from "@jest/globals";
 import { apiError, driverProfile, driverRide, place, wallet } from "../apiFixtures";
-import { act } from "@testing-library/react-native";
+import { act, screen } from "@testing-library/react-native";
 import {
   arrowBack,
   choosePlace,
@@ -30,7 +30,7 @@ import {
   isDisabled,
   login,
   mockApi,
-  mockDatePicker,
+  pickDateTime,
   mockLocation,
   mockMaps,
   openTab,
@@ -71,8 +71,7 @@ async function atDriverHome(lang: Lang, t: Tr) {
 async function fillRide(lang: Lang, t: Tr, seats = "2") {
   await planRide(lang, t);
   await press(rideSteps.continue(t));
-  mockDatePicker.willPick(DEPARTURE);
-  await pressLabel(L.departure(t));
+  await pickDateTime(t, L.departure(t), DEPARTURE);
   await typeInto(L.seats(t), seats);
 }
 
@@ -312,13 +311,11 @@ describe("Y. Places, the map and offering rides", () => {
     expect(hasText(notice.departure)).toBe(true);
     // 30 minutes ahead is too soon; 8 days ahead is too far; both are refused before any request
     for (const minutes of [30, 8 * 24 * 60]) {
-      mockDatePicker.willPick(new Date(Date.now() + minutes * 60_000));
-      await pressLabel(L.departure(t));
+      await pickDateTime(t, L.departure(t), new Date(Date.now() + minutes * 60_000));
       await press(L.publish(t));
       expect(hasText(notice.window)).toBe(true);
     }
-    mockDatePicker.willPick(DEPARTURE);
-    await pressLabel(L.departure(t));
+    await pickDateTime(t, L.departure(t), DEPARTURE);
     // the seats: a whole number from 1 to the vehicle's seats minus the driver (4 - 1)
     for (const bad of ["", "   ", "abc", "0", "-1", "2.5", "4", "9"]) {
       await typeInto(L.seats(t), bad);
@@ -335,8 +332,7 @@ describe("Y. Places, the map and offering rides", () => {
     await choosePlace(rideSteps.search(t), t("Shm", "الشم"), place("Shmeisani", lang).address);
     await press(rideSteps.confirmStop(t));
     await press(rideSteps.continue(t));
-    mockDatePicker.willPick(DEPARTURE);
-    await pressLabel(L.departure(t));
+    await pickDateTime(t, L.departure(t), DEPARTURE);
     await typeInto(L.seats(t), "3");
     await press(L.publish(t));
     const sent = mockApi.calls("POST /rides");
@@ -439,8 +435,7 @@ describe("Y. Places, the map and offering rides", () => {
     await press(t("Save changes", "حفظ التغييرات"));
     expect(hasText(t("Nothing was changed.", "لم يتم تغيير أي شيء."))).toBe(true);
     expect(mockApi.calls("PATCH /rides/7")).toHaveLength(0);
-    mockDatePicker.willPick(new Date("2026-12-15T08:00:00Z"));
-    await pressLabel(L.departure(t));
+    await pickDateTime(t, L.departure(t), new Date("2026-12-15T08:00:00Z"));
     await press(t("Save changes", "حفظ التغييرات"));
     expect(mockApi.calls("PATCH /rides/7")[0]?.body).toEqual({ departureAt: "2026-12-15T08:00:00.000Z" });
     // a new destination chosen on the map is sent as the only place change
@@ -537,16 +532,15 @@ describe("Y. Places, the map and offering rides", () => {
     expect(hasText(t("Edit ride", "تعديل الرحلة"))).toBe(true);
   });
 
-  forLangs("Y12b", "the driver Map tab shows the route of the next ride", async ({ lang, t }) => {
+  forLangs("Y12b", "My ride shows the route of the ride on the map (the driver has no Map tab)", async ({ lang, t }) => {
     withRide();
     await atDriverHome(lang, t);
-    await openTab(tabs.map(t));
-    expect(isAt.mapDriver(t)).toBe(true);
+    expect(screen.queryByRole("tab", { name: tabs.map(t) })).toBeNull();
+    await press(t("Open", "فتح"));
+    expect(isAt.driverRide(t)).toBe(true);
     expect(hasText(place("Abdali").address)).toBe(true);
     expect(mockMaps.drawn().lines).toContain(2);
-    await press(t("Open ride", "فتح الرحلة"));
-    expect(isAt.driverRide(t)).toBe(true);
     await arrowBack(t);
-    expect(isAt.mapDriver(t)).toBe(true);
+    expect(isAt.driverHome(t)).toBe(true);
   });
 });

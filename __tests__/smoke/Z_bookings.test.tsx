@@ -302,7 +302,26 @@ describe("Z. The booking handshake", () => {
     expect(mockApi.calls("GET /bookings/31")).toHaveLength(1);
   });
 
-  forLangs("Z8", "Passenger requests lists the waiting requests with the passenger, the points and the time left; accept answers it", async ({ lang, t }) => {
+  forLangs("Z8m", "the driver's Messages has two sections: the accepted passengers, and the requests with their count; accepting there works", async ({ lang, t }) => {
+    driverWith({ requests: [request({ id: 51 })], bookings: [request({ id: 61, status: "accepted", chatOpen: true })] });
+    await atDriverHome(lang, t);
+    expect(hasText(t("Open accepted-ride messages", "فتح رسائل الرحلة المقبولة"))).toBe(false);
+    await openTab(tabs.messages(t));
+    // Passengers first: the accepted passenger's conversation
+    expect(screen.getByRole("button", { name: t("Passengers", "الركاب"), selected: true })).toBeTruthy();
+    expect(hasText("Nour Aziz")).toBe(true);
+    expect(hasText(t("Accept", "قبول"))).toBe(false);
+    // the Requests section shows how many are waiting
+    expect(hasText("1")).toBe(true);
+    await pressLabel(t("Requests", "الطلبات"));
+    expect(hasText(t("12 h 0 min left", "متبقي 12 س 0 د"))).toBe(true);
+    driverWith({ requests: [], bookings: [request({ id: 61, status: "accepted", chatOpen: true })] });
+    await press(t("Accept", "قبول"));
+    expect(mockApi.calls("POST /bookings/51/accept")).toHaveLength(1);
+    expect(hasText(t("No requests are waiting for you.", "لا توجد طلبات بانتظارك."))).toBe(true);
+  });
+
+  forLangs("Z8","Passenger requests lists the waiting requests with the passenger, the points and the time left; accept answers it", async ({ lang, t }) => {
     driverWith({ requests: [request({ id: 51 })] });
     await atDriverHome(lang, t);
     await press(t("Manage requests", "إدارة الطلبات"));

@@ -25,7 +25,7 @@ export function BottomTabs({
     ? [
         { id: "driverHome", label: "Home", labelAr: "الرئيسية", icon: "home-outline", activeIcon: "home" },
         { id: "chat", label: "Messages", labelAr: "الرسائل", icon: "chatbubble-outline", activeIcon: "chatbubble" },
-        { id: "map", label: "Map", labelAr: "الخريطة", icon: "map-outline", activeIcon: "map" },
+        { id: "activity", label: "Activity", labelAr: "النشاط", icon: "time-outline", activeIcon: "time" },
         { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
       ]
     : [

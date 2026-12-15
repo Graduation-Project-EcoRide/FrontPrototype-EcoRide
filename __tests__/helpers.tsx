@@ -113,6 +113,26 @@ export async function pressRole(role: "button" | "tab" | "radio" | "switch" | "c
   await settle();
 }
 
+/**
+ * Choose a date and time in the app's own sheet (src/components/DateTimeField.tsx), as a person does: open the field,
+ * "Other date" (the system calendar: `mockDatePicker`), the hour, the minute (a quarter, then +1 steps), AM or PM, Confirm.
+ */
+export async function pickDateTime(t: Tr, label: string, date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  await pressLabel(label);
+  mockDatePicker.willPick(date);
+  await pressLabel(t("Other date", "تاريخ آخر"));
+  const hours = date.getHours();
+  const h12 = hours % 12 === 0 ? 12 : hours % 12;
+  await pressLabel(t(`Hour ${h12}`, `الساعة ${h12}`));
+  const minute = date.getMinutes();
+  const quarter = Math.floor(minute / 15) * 15;
+  await pressLabel(t(`Minute ${pad(quarter)}`, `الدقيقة ${pad(quarter)}`));
+  for (let m = quarter; m < minute; m += 1) await pressLabel(t("One minute later", "دقيقة لاحقاً"));
+  await pressLabel(hours < 12 ? t("AM", "صباحاً") : t("PM", "مساءً"));
+  await press(t("Confirm", "تأكيد"));
+}
+
 /** Type into a field found by accessibility label (= visible field label). */
 export async function typeInto(label: string | RegExp, value: string) {
   await fireEvent.changeText(screen.getByLabelText(label), value);
@@ -205,7 +225,12 @@ export const tabs = {
   map: (t: Tr) => t("Map", "الخريطة"),
   settings: (t: Tr) => t("Settings", "الإعدادات"),
   messages: (t: Tr) => t("Messages", "الرسائل"),
+  // the driver's third tab (the passenger's is Map; docs/DRIVER_UI_PLAN.md)
+  activity: (t: Tr) => t("Activity", "النشاط"),
 };
+
+/** Driver home's banner while a ride is in progress: it opens the active ride. */
+export const openActiveRide = (t: Tr) => press(t("Ride in progress", "رحلة جارية"));
 
 /** Settings tab -> row titles. */
 export const rows = {
@@ -237,8 +262,7 @@ export async function fillTopUp(t: Tr, overrides: { amount?: string; reference?:
   await typeInto(t("Amount (JOD)", "المبلغ (دينار)"), amount);
   await typeInto(t("CliQ reference number", "رقم مرجع كليك"), reference);
   if (picked) {
-    mockDatePicker.willPick(new Date("2026-12-12T06:00:00Z"));
-    await pressLabel(t("When you sent the transfer", "وقت إرسال التحويل"));
+    await pickDateTime(t, t("When you sent the transfer", "وقت إرسال التحويل"), new Date("2026-12-12T06:00:00Z"));
     mockImagePicker.willPick({ uri: "file:///proofs/transfer.png", mimeType: "image/png", fileSize: 200_000 });
     await press(t("Add transfer evidence", "إضافة إثبات التحويل"));
   }
@@ -265,7 +289,7 @@ export const isAt = {
   support: (t: Tr) => hasText(t("What can we help with?", "بماذا يمكننا مساعدتك؟")),
   // the application form, or the status of a driver who applied (what the screen shows follows the server)
   driverApply: (t: Tr) => hasText(t("Vehicle details", "بيانات المركبة")) || hasText(t("Your vehicle", "مركبتك")) || hasText(t("Your application is being reviewed", "طلبك قيد المراجعة")) || hasText(t("Your application was rejected", "تم رفض طلبك")),
-  driverHome: (t: Tr) => hasText(t("Your rides", "رحلاتك")),
+  driverHome: (t: Tr) => hasText(t("Route, time and seats, then publish", "المسار والوقت والمقاعد ثم انشر")),
   // the ride steps: the start and destination pickers, the route review, the details (step 4)
   pickStart: (t: Tr) => hasText(t("Confirm start", "تأكيد الانطلاق")),
   pickEnd: (t: Tr) => hasText(t("Confirm destination", "تأكيد الوجهة")),
@@ -278,7 +302,8 @@ export const isAt = {
   chat: (_t: Tr) => hasText(/No conversations yet|لا توجد محادثات بعد/),
   conversation: (t: Tr) => hasLabel(t("Message", "الرسالة")) || hasText(t("Chat closed", "المحادثة مغلقة")),
   mapPassenger: (t: Tr) => hasText(t("Trip map", "خريطة الرحلة")),
-  mapDriver: (t: Tr) => hasText(t("Next ride", "الرحلة القادمة")),
+  activity: (t: Tr) => hasText(t("Your past rides and ratings", "رحلاتك السابقة وتقييماتك")),
+  activeRide: (t: Tr) => hasText(/End ride|إنهاء الرحلة|This ride has ended|انتهت هذه الرحلة/),
   driverRide: (t: Tr) => hasText(t("Seats free", "المقاعد الشاغرة")),
 };
 

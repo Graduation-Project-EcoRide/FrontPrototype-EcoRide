@@ -109,7 +109,24 @@ describe("PY. After the trip", () => {
     expect(hasText(t("Rate your trips", "قيّم رحلاتك"))).toBe(false);
   });
 
-  forLangs("PY6", "the passenger's history: outcome, fare, payment and both ratings; empty says so; more pages on request", async ({ lang, t }) => {
+  forLangs("PY5b", "the driver rates from the Activity tab, not from Driver home", async ({ lang, t }) => {
+    mockApi.on("GET /ratings/pending", 200, { data: [{ bookingId: 61, role: "driver", otherUser: { id: 30, fullName: "Nour Aziz", photoUrl: null }, completedAt: "2026-12-11T08:00:00.000Z" }], meta: { page: 1, pageSize: 20, hasMore: false } });
+    await startApp(lang);
+    await login(t);
+    await openTab(tabs.settings(t));
+    await press(rows.switchRole(t));
+    expect(hasText(t("Rate Nour Aziz", "قيّم Nour Aziz"))).toBe(false);
+    await openTab(tabs.activity(t));
+    expect(hasText(t("Waiting for your rating", "بانتظار تقييمك"))).toBe(true);
+    await press(t("Rate Nour Aziz", "قيّم Nour Aziz"));
+    await press("5★");
+    mockApi.on("GET /ratings/pending", 200, { data: [], meta: { page: 1, pageSize: 20, hasMore: false } });
+    await press(t("Send rating", "إرسال التقييم"));
+    expect(mockApi.calls("POST /bookings/61/rating")[0]?.body).toEqual({ rating: 5 });
+    expect(hasText(t("Waiting for your rating", "بانتظار تقييمك"))).toBe(false);
+  });
+
+  forLangs("PY6","the passenger's history: outcome, fare, payment and both ratings; empty says so; more pages on request", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
     await press(t("View ride history", "عرض سجل الرحلات"));
@@ -141,8 +158,7 @@ describe("PY. After the trip", () => {
     await login(t);
     await openTab(tabs.settings(t));
     await press(rows.switchRole(t));
-    await openTab(tabs.settings(t));
-    await press(rows.history(t));
+    await openTab(tabs.activity(t));
     expect(hasText(t("Rides you drove", "الرحلات التي قدتها"))).toBe(true);
     expect(hasText(/2 · 0\.68 JOD|2 · 0\.68 دينار/)).toBe(true);
     expect(hasText(t("Completed", "مكتملة"))).toBe(true);

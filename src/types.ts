@@ -23,6 +23,8 @@ export type ScreenId =
   | "deleteAccount"
   | "support"
   | "history"
+  | "activity"
+  | "activeRide"
   | "driverApply"
   | "driverHome"
   | "ridePickStart"
@@ -40,7 +42,7 @@ export type ScreenId =
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
 /** Screens the bottom tab bar can open. */
-export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat";
+export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat" | "activity";
 
 /** Why the OTP screen was opened: finishing sign-up, resetting a forgotten password, or unlocking sign-in. */
 export type OtpPurpose = "signup" | "forgot" | "unlock";

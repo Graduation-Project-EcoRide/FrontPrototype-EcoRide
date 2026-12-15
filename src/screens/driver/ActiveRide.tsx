@@ -8,6 +8,7 @@ import { getDriverRide, type DriverRide } from "../../api/rides";
 import { listRideBookings } from "../../api/requests";
 import { dropOff, endRide, markArrived, markNoShow, markOnBoard } from "../../api/trips";
 import { BookingChip, PersonLine } from "../../bookings";
+import { RateTrip } from "../../payments";
 import { Button, Card, Notice, PageScroll, Txt } from "../../components/primitives";
 import { RideMap } from "../../components/RideMap";
 import { stopTracking, startTracking, useTracker } from "../../driver/tracker";
@@ -183,7 +184,17 @@ export function ActiveRide({ rideId }: { rideId: number }) {
           <Button tone="teal" title={tr("End ride", "إنهاء الرحلة")} onPress={() => setConfirmEnd(true)} />
         )
       ) : (
-        <Txt size={14} weight="700" style={{ textAlign: rtl ? "right" : "left" }}>{tr("This ride has ended.", "انتهت هذه الرحلة.")}</Txt>
+        <>
+          <Txt size={14} weight="700" style={{ textAlign: rtl ? "right" : "left" }}>{tr("This ride has ended.", "انتهت هذه الرحلة.")}</Txt>
+          {/* the rating right after the trip (docs/DRIVER_UI_PLAN.md): every passenger whose fare is paid; cash fares are rated later from Activity */}
+          {people
+            .filter((booking) => booking.status === "completed" && booking.paymentStatus === "paid" && booking.rating.given == null)
+            .map((booking) => (
+              <Card key={`rate-${booking.id}`}>
+                <RateTrip bookingId={booking.id} name={booking.passenger?.fullName ?? "—"} onRated={() => void reload()} />
+              </Card>
+            ))}
+        </>
       )}
     </PageScroll>
   );

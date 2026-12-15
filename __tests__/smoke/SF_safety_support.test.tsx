@@ -6,7 +6,7 @@ import { describe, expect, jest } from "@jest/globals";
 import { Linking, Share } from "react-native";
 import { act, screen } from "@testing-library/react-native";
 import { acceptedBooking, apiError, booking, driverRide, request, rideSummary } from "../apiFixtures";
-import { forLangs, hasText, isAt, login, mockApi, mockDocumentPicker, mockLocation, mockSockets, openTab, press, pressRole, rows, serverEmit, settle, startApp, tabs, typeInto, type Lang, type Tr } from "../helpers";
+import { forLangs, hasText, isAt, login, mockApi, mockDocumentPicker, mockLocation, mockSockets, openActiveRide, openTab, press, pressRole, rows, serverEmit, settle, startApp, tabs, typeInto, type Lang, type Tr } from "../helpers";
 
 async function atAcceptedBooking(lang: Lang, t: Tr) {
   await startApp(lang);
@@ -67,7 +67,7 @@ describe("SF. Safety and support", () => {
     await login(t);
     await openTab(tabs.settings(t));
     await press(rows.switchRole(t));
-    await openTab(tabs.map(t));
+    await openActiveRide(t);
     await act(async () => {
       mockLocation.fix({ lng: 35.9, lat: 31.96 });
     });

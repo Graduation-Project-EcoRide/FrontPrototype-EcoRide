@@ -11,6 +11,8 @@ import { shared } from "../../components/sharedStyles";
 import { rideStatusLabel } from "../../driver/rides";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useServerData } from "../../realtime/useSocket";
+import { useAppState } from "../../state/AppStateContext";
+import { useNavigation } from "../../state/NavigationContext";
 import { useSession } from "../../state/SessionContext";
 import { palette } from "../../theme";
 
@@ -58,15 +60,18 @@ function PassengerHistory() {
   );
 }
 
-function DriverHistory() {
+/** The driver's ended rides (the Activity tab); a ride opens My ride, with each passenger's fare and rating. */
+export function DriverHistory() {
   const { tr, rtl } = useLocale();
+  const { go } = useNavigation();
+  const { setDriverRideId } = useAppState();
   const history = usePaged<RideSummary>(rideHistory, ["ride:updated"]);
   return (
     <>
       {history.error && !history.loaded ? <Notice>{errorMessage(history.error, tr)}</Notice> : null}
       {history.loaded && history.items.length === 0 ? <Txt size={14} color={palette.muted}>{tr("No ride history available", "لا يوجد سجل رحلات")}</Txt> : null}
       {history.items.map((ride) => (
-        <Card key={ride.id}>
+        <Card key={ride.id} onPress={() => { setDriverRideId(ride.id ?? null); go("driverRide"); }}>
           <View style={[shared.rideTop, rtl && { flexDirection: "row-reverse" }]}>
             <Txt size={13} weight="700" color="accent">{ride.departureAt ? formatDateTime(ride.departureAt, rtl) : ""}</Txt>
             {ride.status ? <Chip label={rideStatusLabel(ride.status, tr)} tone={ride.status === "completed" ? "teal" : "gray"} /> : null}

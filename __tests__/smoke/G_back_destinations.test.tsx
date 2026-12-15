@@ -204,6 +204,14 @@ describe("G. Back destinations", () => {
     ["Settings", atSettings, isAt.settings],
     ["Driver home", atDriverHome, isAt.driverHome],
     [
+      "Activity",
+      async (l, t) => {
+        await atDriverHome(l, t);
+        await openTab(tabs.activity(t));
+      },
+      isAt.activity,
+    ],
+    [
       "Requests",
       async (l, t) => {
         await atDriverHome(l, t);
@@ -244,8 +252,8 @@ describe("G. Back destinations", () => {
     await atDriverHome("en", t);
     await openTab(tabs.messages(t));
     expect(isAt.chat(t)).toBe(true);
-    await openTab(tabs.map(t));
-    expect(isAt.mapDriver(t)).toBe(true);
+    await openTab(tabs.activity(t));
+    expect(isAt.activity(t)).toBe(true);
     await openTab(tabs.settings(t));
     expect(isAt.settings(t)).toBe(true);
     await openTab(tabs.home(t));

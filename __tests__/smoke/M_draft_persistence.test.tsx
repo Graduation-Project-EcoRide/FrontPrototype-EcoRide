@@ -26,11 +26,10 @@ import {
   isAt,
   login,
   mockApi,
-  mockDatePicker,
+  pickDateTime,
   openTab,
   planRide,
   press,
-  pressLabel,
   pressLast,
   rideSteps,
   rows,
@@ -209,8 +208,7 @@ describe("M. Draft persistence", () => {
     await choosePlace(rideSteps.search(t), t("Shm", "الشم"), place("Shmeisani", lang).address);
     await press(rideSteps.confirmStop(t));
     await press(rideSteps.continue(t));
-    mockDatePicker.willPick(new Date("2026-12-14T07:30:00Z"));
-    await pressLabel(L.departure(t));
+    await pickDateTime(t, L.departure(t), new Date("2026-12-14T07:30:00Z"));
     await typeInto(L.seats(t), "2");
     // leave: back through every step to Driver home
     for (let step = 0; step < 4; step++) await arrowBack(t);
@@ -226,7 +224,8 @@ describe("M. Draft persistence", () => {
     await press(rideSteps.confirmEnd(t));
     expect(hasText(place("Shmeisani", lang).address)).toBe(true);
     await press(rideSteps.continue(t));
-    expect(hasText(/14 Dec 2026, 10:30|14 كانون الأول 2026، 10:30/)).toBe(true);
+    // the field shows the time in 12 hours with AM or PM (src/components/DateTimeField.tsx)
+    expect(hasText(/14 Dec 2026 · 10:30 AM|2026 · 10:30 صباحاً/)).toBe(true);
     expect(valueOfLabel(L.seats(t))).toBe("2");
     await wait(450);
     expect(mockApi.calls("GET /geo/reverse")).toHaveLength(asked);

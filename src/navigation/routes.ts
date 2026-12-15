@@ -31,6 +31,8 @@ export const routes: Record<ScreenId, Route> = {
   map: { kind: "tab" },
   settings: { kind: "tab" },
   driverHome: { kind: "tab" },
+  // the driver's Activity tab: trips waiting for a rating and the rides driven (docs/DRIVER_UI_PLAN.md)
+  activity: { kind: "tab" },
   // Passenger requests is reached from Driver home and has no tab of its own, so the driver's Home
   // tab is shown as selected (DI-09).
   requests: { kind: "tab", title: ["Passenger requests", "طلبات الركاب"], highlightTab: "driverHome" },
@@ -53,6 +55,8 @@ export const routes: Record<ScreenId, Route> = {
   offerRide: { kind: "stack", title: ["Create a ride", "إنشاء رحلة"] },
   editRide: { kind: "stack", title: ["Edit ride", "تعديل الرحلة"] },
   driverRide: { kind: "stack", title: ["My ride", "رحلتي"] },
+  // the driver's ride in progress (GPS, each passenger's next step, End ride); it was the driver's Map tab
+  activeRide: { kind: "stack", title: ["Active ride", "الرحلة الجارية"] },
   chat: { kind: "stack", title: ["Messages", "الرسائل"], tabBar: "driver" },
   // one conversation, opened from the list, from Home or Booking (passenger) or from My ride (driver)
   conversation: { kind: "stack", title: ["Messages", "الرسائل"] },

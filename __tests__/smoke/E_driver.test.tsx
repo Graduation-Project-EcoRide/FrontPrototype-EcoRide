@@ -44,16 +44,21 @@ describe("E. Driver flow", () => {
   forLangs("E1", "Switch role opens Driver home with the driver tab bar", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     expect(isAt.driverHome(t)).toBe(true);
-    for (const name of [tabs.home(t), tabs.messages(t), tabs.map(t), tabs.settings(t)]) {
+    for (const name of [tabs.home(t), tabs.messages(t), tabs.activity(t), tabs.settings(t)]) {
       expect(screen.getByRole("tab", { name })).toBeTruthy();
     }
     expect(screen.queryByRole("tab", { name: tabs.rides(t) })).toBeNull();
+    expect(screen.queryByRole("tab", { name: tabs.map(t) })).toBeNull();
   });
 
-  forLangs("E2", "Driver home shows the balance, the create button and no sample ride", async ({ lang, t }) => {
+  forLangs("E2", "Driver home shows the balance, the create button and no sample ride; no greeting header, no rating card", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     expect(hasText(t("12.50 JOD", "12.50 دينار"))).toBe(true);
     expect(hasText(t("Create new ride", "إنشاء رحلة جديدة"))).toBe(true);
+    expect(hasText(t("Your rides", "رحلاتك"))).toBe(false);
+    expect(hasText(/Good (morning|afternoon|evening)|صباح الخير|مساء الخير/)).toBe(false);
+    expect(hasText(t("Rate your trips", "قيّم رحلاتك"))).toBe(false);
+    expect(hasText(t("Ride in progress", "رحلة جارية"))).toBe(false);
     expect(hasText(t("You have no upcoming rides. Create one above.", "ليس لديك رحلات قادمة. أنشئ رحلة من الأعلى."))).toBe(true);
     expect(hasText("Northtown Mall")).toBe(false);
   });
@@ -81,9 +86,10 @@ describe("E. Driver flow", () => {
 
   // E8 (accept and reject) is real now and lives in section Z (Z8).
 
-  forLangs("E9", "accepted-ride messages and Messages tab open chat with tabs visible", async ({ lang, t }) => {
+  forLangs("E9", "the Messages tab opens chat with tabs visible (Driver home has no messages button)", async ({ lang, t }) => {
     await atDriverHome(lang, t);
-    await press(t("Open accepted-ride messages", "فتح رسائل الرحلة المقبولة"));
+    expect(hasText(t("Open accepted-ride messages", "فتح رسائل الرحلة المقبولة"))).toBe(false);
+    await openTab(tabs.messages(t));
     expect(isAt.chat(t)).toBe(true);
     expect(screen.getByRole("tab", { name: tabs.messages(t), selected: true })).toBeTruthy();
     await openTab(tabs.home(t));
@@ -91,12 +97,14 @@ describe("E. Driver flow", () => {
     expect(isAt.chat(t)).toBe(true);
   });
 
-  forLangs("E10", "driver Map shows the next ride, with nothing when there is none", async ({ lang, t }) => {
+  forLangs("E10", "the driver's Activity tab: the rides driven, and Settings has no Ride history row", async ({ lang, t }) => {
     await atDriverHome(lang, t);
-    await openTab(tabs.map(t));
-    expect(isAt.mapDriver(t)).toBe(true);
-    expect(hasText(t("You have no upcoming rides. Create one from Home.", "ليس لديك رحلات قادمة. أنشئ رحلة من الرئيسية."))).toBe(true);
-    expect(hasText(/Finish-ride previewed|Sarah J./)).toBe(false);
+    await openTab(tabs.activity(t));
+    expect(isAt.activity(t)).toBe(true);
+    expect(hasText(t("Rides you drove", "الرحلات التي قدتها"))).toBe(true);
+    expect(screen.getByRole("tab", { name: tabs.activity(t), selected: true })).toBeTruthy();
+    await openTab(tabs.settings(t));
+    expect(hasText(rows.history(t))).toBe(false);
   });
 
   forLangs("E12", "'Apply to drive' opens the application form", async ({ lang, t }) => {

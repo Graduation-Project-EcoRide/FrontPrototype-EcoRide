@@ -31,7 +31,7 @@ import {
   login,
   makeTr,
   mockApi,
-  mockDatePicker,
+  pickDateTime,
   openTab,
   press,
   pressLabel,
@@ -191,12 +191,12 @@ const SCREENS: [string, Nav][] = [
     await atDriver(l, t);
     await planRide(l, t);
     await press(rideSteps.continue(t));
-    mockDatePicker.willPick(new Date("2026-12-14T07:30:00Z"));
-    await pressLabel(t("Departure", "المغادرة"));
+    await pickDateTime(t, t("Departure", "المغادرة"), new Date("2026-12-14T07:30:00Z"));
     await typeInto(t("Seats", "المقاعد"), "2");
   }],
   ["requests", async (l, t) => { await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
-  ["map-driver", async (l, t) => { await atDriver(l, t); await openTab(tabs.map(t)); }],
+  // the driver's Activity tab (it replaced the driver's Map tab; docs/DRIVER_UI_PLAN.md)
+  ["activity", async (l, t) => { await atDriver(l, t); await openTab(tabs.activity(t)); }],
   ["conversation", async (l, t) => { await atHome(l, t); await press(t("Message driver", "مراسلة السائق")); }],
   ["requests-waiting", async (l, t) => { driverWithPeople(); await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
   ["driver-ride-passengers", async (l, t) => { driverWithPeople(); await atDriver(l, t); await press(t("Open", "فتح")); }],

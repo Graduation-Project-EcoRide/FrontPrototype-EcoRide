@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
   Button,
   Card,
@@ -9,7 +9,7 @@ import {
   SectionTitle,
   Txt,
 } from "../../components/primitives";
-import { AppIcon, InfoRow, useGreeting, WalletCard } from "../../components/shared";
+import { AppIcon, InfoRow, WalletCard } from "../../components/shared";
 import { shared } from "../../components/sharedStyles";
 import { errorMessage } from "../../api/errors";
 import { formatDateTime, formatMoney } from "../../api/format";
@@ -17,30 +17,44 @@ import { rideStatusLabel, useUpcomingRides } from "../../driver/rides";
 import { DriverStatusBanner } from "../../driver/DriverStatusBanner";
 import { useWallet } from "../../wallet/useWallet";
 import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
-import { PendingRatings } from "../../payments";
-import { palette } from "../../theme";
+import { palette, radius } from "../../theme";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 
+/**
+ * Driver home (docs/DRIVER_UI_PLAN.md): the ride in progress (when there is one), the available balance, the Create ride
+ * action and the upcoming rides. Ratings are given after the trip and from the Activity tab, not here.
+ */
 export function DriverHomeScreen() {
   const { rtl, tr } = useLocale();
   const { go, tabTo } = useNavigation();
   const { setDriverRideId, setRidePlanFor } = useAppState();
-  const greeting = useGreeting();
   const { rides, error } = useUpcomingRides();
   const { wallet } = useWallet();
+  const running = rides?.find((ride) => ride.status === "in_progress");
+  const row = rtl && { flexDirection: "row-reverse" as const };
   return (
     <PageScroll>
-      <View style={[shared.greetingRow, rtl && { flexDirection: "row-reverse" }]}>
-        <View style={{ flex: 1 }}>
-          <Txt size={13} color={palette.muted}>{greeting}</Txt>
-          <Txt size={23} weight="800" color={palette.teal}>{tr("Your rides", "رحلاتك")}</Txt>
-        </View>
-      </View>
       <MaintenanceBanner />
-      <PendingRatings />
       <DriverStatusBanner />
+      {running?.id !== undefined ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr("Ride in progress. Open the active ride", "رحلة جارية. افتح الرحلة الجارية")}
+          onPress={() => { setDriverRideId(running.id ?? null); go("activeRide"); }}
+          style={({ pressed }) => [styles.activeBanner, row, pressed && styles.pressed]}
+        >
+          <View style={styles.activeIcon}>
+            <AppIcon name="navigate" color={palette.white} size={18} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt size={15} weight="800" color={palette.teal}>{tr("Ride in progress", "رحلة جارية")}</Txt>
+            <Txt size={12} color={palette.muted}>{tr("Tap to open the active ride", "اضغط لفتح الرحلة الجارية")}</Txt>
+          </View>
+          <AppIcon name={rtl ? "chevron-back" : "chevron-forward"} color={palette.teal} size={20} />
+        </Pressable>
+      ) : null}
       <WalletCard>
         <Txt size={12} weight="600" color={palette.onTeal}>{tr("AVAILABLE BALANCE", "الرصيد المتاح")}</Txt>
         <InfoRow>
@@ -55,18 +69,25 @@ export function DriverHomeScreen() {
           icon={<AppIcon name="add-circle-outline" color={palette.teal} size={18} />}
         />
       </WalletCard>
-      <Card>
-        <Button
-          title={tr("Create new ride", "إنشاء رحلة جديدة")}
-          tone="teal"
-          onPress={() => {
-            setRidePlanFor("offer");
-            go("ridePickStart");
-          }}
-          icon={<AppIcon name="add-circle-outline" color={palette.white} size={19} />}
-        />
-        <Txt size={13} color={palette.muted}>{tr("Choose the route on the map, the time and the seats, then publish.", "اختر المسار على الخريطة والوقت والمقاعد ثم انشر.")}</Txt>
-      </Card>
+      {/* the main action: a pill-shaped extended action button (Material 3 extended FAB), not a flat rectangle */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tr("Create new ride", "إنشاء رحلة جديدة")}
+        onPress={() => {
+          setRidePlanFor("offer");
+          go("ridePickStart");
+        }}
+        style={({ pressed }) => [styles.createRide, rtl && { flexDirection: "row-reverse", paddingLeft: 22, paddingRight: 12 }, pressed && styles.pressed]}
+      >
+        <View style={styles.createIcon}>
+          <AppIcon name="add" color={palette.teal} size={30} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Txt size={17} weight="800" color={palette.white}>{tr("Create new ride", "إنشاء رحلة جديدة")}</Txt>
+          <Txt size={12} color={palette.onTeal}>{tr("Route, time and seats, then publish", "المسار والوقت والمقاعد ثم انشر")}</Txt>
+        </View>
+        <AppIcon name={rtl ? "arrow-back" : "arrow-forward"} color={palette.white} size={22} />
+      </Pressable>
       <SectionTitle title={tr("My rides", "رحلاتي")} action={tr("Manage requests", "إدارة الطلبات")} onAction={() => tabTo("requests")} />
       {error && rides === null ? <Notice>{errorMessage(error, tr)}</Notice> : null}
       {rides?.length === 0 ? <Txt size={13} color={palette.muted}>{tr("You have no upcoming rides. Create one above.", "ليس لديك رحلات قادمة. أنشئ رحلة من الأعلى.")}</Txt> : null}
@@ -83,13 +104,6 @@ export function DriverHomeScreen() {
           </InfoRow>
         </Card>
       ))}
-      <Button
-        title={tr("Open accepted-ride messages", "فتح رسائل الرحلة المقبولة")}
-        secondary
-        tone="teal"
-        onPress={() => go("chat")}
-        icon={<AppIcon name="chatbubble-outline" color={palette.teal} size={17} />}
-      />
     </PageScroll>
   );
 }
@@ -98,5 +112,52 @@ const styles = StyleSheet.create({
   driverRideCard: {
     borderLeftWidth: 4,
     borderLeftColor: palette.teal,
+  },
+  createRide: {
+    minHeight: 76,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 12,
+    // the circle side is tighter; swapped in Arabic (the layouts flip by row-reverse, not by direction)
+    paddingLeft: 12,
+    paddingRight: 22,
+    borderRadius: radius.pill,
+    backgroundColor: palette.teal,
+    shadowColor: palette.shadowGreen,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  createIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: palette.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  activeBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: palette.tealSoft,
+    borderWidth: 1,
+    borderColor: palette.teal,
+  },
+  activeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: palette.teal,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
   },
 });

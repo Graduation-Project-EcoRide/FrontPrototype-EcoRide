@@ -21,6 +21,7 @@ import {
   makeTr,
   mockApi,
   mockDatePicker,
+  pickDateTime,
   mockImagePicker,
   openTab,
   press,
@@ -143,8 +144,7 @@ describe("W. Wallet", () => {
     await typeInto(t("CliQ reference number", "رقم مرجع كليك"), "CQ-1");
     await press(send(t));
     expect(hasText(messages.time(t))).toBe(true);
-    mockDatePicker.willPick(new Date("2026-12-12T06:00:00Z"));
-    await pressLabel(t("When you sent the transfer", "وقت إرسال التحويل"));
+    await pickDateTime(t, t("When you sent the transfer", "وقت إرسال التحويل"), new Date("2026-12-12T06:00:00Z"));
     await press(send(t));
     expect(hasText(messages.proof(t))).toBe(true);
     expect(mockApi.calls("POST /wallet/topups")).toHaveLength(0);
@@ -191,8 +191,7 @@ describe("W. Wallet", () => {
     await atWallet(lang, t);
     await typeInto(amountLabel(t), "10");
     await typeInto(t("CliQ reference number", "رقم مرجع كليك"), "CQ-1");
-    mockDatePicker.willPick(new Date("2026-12-12T09:00:00Z")); // after the fixed "now" of 07:00
-    await pressLabel(t("When you sent the transfer", "وقت إرسال التحويل"));
+    await pickDateTime(t, t("When you sent the transfer", "وقت إرسال التحويل"), new Date("2026-12-12T09:00:00Z")); // after the fixed "now" of 07:00
     mockImagePicker.willPick({ uri: "file:///p.png", mimeType: "image/png", fileSize: 10 });
     await press(t("Add transfer evidence", "إضافة إثبات التحويل"));
     await press(send(t));
@@ -200,11 +199,17 @@ describe("W. Wallet", () => {
     expect(mockApi.calls("POST /wallet/topups")).toHaveLength(0);
   });
 
-  forLangs("W3f", "the date dialog then the time dialog open, and dismissing them keeps the field empty", async ({ lang, t }) => {
+  forLangs("W3f", "the date and time sheet opens; Cancel keeps the field empty; the chosen time shows AM or PM", async ({ lang, t }) => {
     await atWallet(lang, t);
     await pressLabel(t("When you sent the transfer", "وقت إرسال التحويل"));
-    expect(mockDatePicker.opened()).toEqual(["date"]);
+    expect(hasText(t("Confirm", "تأكيد"))).toBe(true);
+    expect(mockDatePicker.opened()).toEqual([]);
+    await press(t("Cancel", "إلغاء"));
+    expect(hasText(t("Confirm", "تأكيد"))).toBe(false);
     expect(hasText(t("Choose date and time", "اختر التاريخ والوقت"))).toBe(true);
+    // 06:00 UTC is 9:00 in the morning in Jordan
+    await pickDateTime(t, t("When you sent the transfer", "وقت إرسال التحويل"), new Date("2026-12-12T06:00:00Z"));
+    expect(hasText(new RegExp(t("9:00 AM", "9:00 صباحاً")))).toBe(true);
   });
 
   // ---- W4 refusals ---------------------------------------------------------------

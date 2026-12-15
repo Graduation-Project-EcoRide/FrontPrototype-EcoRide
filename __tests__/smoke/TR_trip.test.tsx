@@ -18,6 +18,7 @@ import {
   mockLocation,
   mockMaps,
   mockSockets,
+  openActiveRide,
   openTab,
   press,
   pressLabel,
@@ -55,7 +56,7 @@ async function atActiveRide(lang: Lang, t: Tr, people?: ReturnType<typeof reques
   await login(t);
   await openTab(tabs.settings(t));
   await press(rows.switchRole(t));
-  await openTab(tabs.map(t));
+  await openActiveRide(t);
 }
 
 const fix = async (point: { lng: number; lat: number; accuracy?: number }) => {
@@ -163,6 +164,20 @@ describe("TR. The trip", () => {
     expect(mockApi.calls("POST /rides/7/end")).toHaveLength(1);
     expect(hasText(t("The ride ended: 8.4 km, 1 fare(s).", "انتهت الرحلة: 8.4 كم، 1 أجرة."))).toBe(true);
     expect(mockLocation.watching()).toBe(false);
+  });
+
+  forLangs("TR5b", "after End ride the driver is asked to rate each paid passenger, right there (docs/DRIVER_UI_PLAN.md)", async ({ lang, t }) => {
+    await atActiveRide(lang, t, [request({ id: 61, status: "on_board" })]);
+    expect(hasText(t("Rate your trip with Nour Aziz", "قيّم رحلتك مع Nour Aziz"))).toBe(false);
+    await press(t("End ride", "إنهاء الرحلة"));
+    mockApi.on("GET /rides/{id}", 200, { data: driverRide({ status: "completed" }) });
+    mockApi.on("GET /rides/{id}/bookings", 200, { data: [request({ id: 61, status: "completed", fare: "1.20", paymentStatus: "paid" })] });
+    await press(t("End ride", "إنهاء الرحلة"));
+    expect(hasText(t("This ride has ended.", "انتهت هذه الرحلة."))).toBe(true);
+    expect(hasText(t("Rate your trip with Nour Aziz", "قيّم رحلتك مع Nour Aziz"))).toBe(true);
+    await press("4★");
+    await press(t("Send rating", "إرسال التقييم"));
+    expect(mockApi.calls("POST /bookings/61/rating")[0]?.body).toEqual({ rating: 4 });
   });
 
   forLangs("TR6", "the passenger's map joins the ride, waits for the driver, then follows ride:location; after 15 s it says when it was updated", async ({ lang, t }) => {

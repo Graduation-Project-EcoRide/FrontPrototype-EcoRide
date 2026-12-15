@@ -68,10 +68,14 @@ function Request({ request, onAnswered, onFailed }: { request: Booking; onAnswer
   );
 }
 
-/** Passenger requests (FR15, UC-14): accept, or reject with a reason. A request that expired or a ride that filled up refreshes the list. */
-export function RequestsScreen() {
+/** The pending requests, with their live reload (Passenger requests and the Requests section of the driver's Messages). */
+export function usePendingRequests() {
+  return useServerData(loadRequests, { events: ["booking:updated", "ride:updated"], notifications: /^BOOKING_/ });
+}
+
+/** The requests grouped by ride, each with Accept and Reject. `requests` is `usePendingRequests()` of the screen that shows it. */
+export function RequestsList({ requests: { data, error, reload } }: { requests: ReturnType<typeof usePendingRequests> }) {
   const { tr, rtl } = useLocale();
-  const { data, error, reload } = useServerData(loadRequests, { events: ["booking:updated", "ride:updated"], notifications: /^BOOKING_/ });
   const [message, setMessage] = useState("");
 
   const failed = (failure: unknown) => {
@@ -81,7 +85,7 @@ export function RequestsScreen() {
   };
 
   return (
-    <PageScroll onRefresh={() => void reload()}>
+    <>
       {message ? <Notice>{message}</Notice> : null}
       {error && data === null ? <Notice>{errorMessage(error, tr)}</Notice> : null}
       {data?.length === 0 ? <Txt size={14} color={palette.muted}>{tr("No requests are waiting for you.", "لا توجد طلبات بانتظارك.")}</Txt> : null}
@@ -94,6 +98,16 @@ export function RequestsScreen() {
           ))}
         </View>
       ))}
+    </>
+  );
+}
+
+/** Passenger requests (FR15, UC-14): accept, or reject with a reason. A request that expired or a ride that filled up refreshes the list. */
+export function RequestsScreen() {
+  const requests = usePendingRequests();
+  return (
+    <PageScroll onRefresh={() => void requests.reload()}>
+      <RequestsList requests={requests} />
     </PageScroll>
   );
 }

@@ -84,12 +84,15 @@ export function SettingsScreen() {
         detail={tr("Balance and activity", "الرصيد والنشاط")}
         onPress={() => go("wallet")}
       />
-      <SettingRow
-        icon="time-outline"
-        title={tr("Ride history", "سجل الرحلات")}
-        detail={tr("Past bookings and offered rides", "الحجوزات والرحلات السابقة")}
-        onPress={() => go("history")}
-      />
+      {/* the driver's history is the Activity tab (docs/DRIVER_UI_PLAN.md) */}
+      {isDriver ? null : (
+        <SettingRow
+          icon="time-outline"
+          title={tr("Ride history", "سجل الرحلات")}
+          detail={tr("Past bookings and offered rides", "الحجوزات والرحلات السابقة")}
+          onPress={() => go("history")}
+        />
+      )}
       <SettingRow
         icon="notifications-outline"
         title={tr("Notifications", "الإشعارات")}

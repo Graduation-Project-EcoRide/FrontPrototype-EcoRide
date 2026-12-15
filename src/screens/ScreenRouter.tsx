@@ -16,6 +16,8 @@ import { MapScreen } from "./shared/MapScreen";
 import { DriverApplyScreen } from "./driver/DriverApplyScreen";
 import { DriverHomeScreen } from "./driver/DriverHomeScreen";
 import { DriverRideScreen } from "./driver/DriverRideScreen";
+import { ActivityScreen } from "./driver/ActivityScreen";
+import { ActiveRideScreen } from "./driver/ActiveRideScreen";
 import { OfferRideScreen } from "./driver/OfferRideScreen";
 import { RidePickScreen } from "./driver/RidePickScreen";
 import { RideRouteScreen } from "./driver/RideRouteScreen";
@@ -66,6 +68,10 @@ export function ScreenRouter() {
       return <SupportScreen />;
     case "history":
       return <HistoryScreen />;
+    case "activity":
+      return <ActivityScreen />;
+    case "activeRide":
+      return <ActiveRideScreen />;
     case "driverApply":
       return <DriverApplyScreen />;
     case "driverHome":

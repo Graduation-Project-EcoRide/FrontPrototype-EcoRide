@@ -30,14 +30,14 @@ function useNow() {
  */
 export function StartRide({ ride, onStarted }: { ride: DriverRide; onStarted: () => void }) {
   const { tr, rtl } = useLocale();
-  const { tabTo } = useNavigation();
+  const { go } = useNavigation();
   const now = useNow();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [needsSettings, setNeedsSettings] = useState(false);
 
   if (ride.status === "in_progress") {
-    return <Button tone="teal" title={tr("Open the active ride", "فتح الرحلة الجارية")} onPress={() => tabTo("map")} />;
+    return <Button tone="teal" title={tr("Open the active ride", "فتح الرحلة الجارية")} onPress={() => go("activeRide")} />;
   }
   if (ride.status !== "available" && ride.status !== "full") return null;
 
@@ -73,7 +73,7 @@ export function StartRide({ ride, onStarted }: { ride: DriverRide; onStarted: ()
       await startRide(ride.id, true);
       await startTracking(ride.id, true);
       onStarted();
-      tabTo("map");
+      go("activeRide");
     } catch (error) {
       setMessage(errorMessage(error, tr));
     }

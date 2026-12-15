@@ -103,8 +103,9 @@ Test each with **both** the on-screen arrow and the Android Back button.
 | E2 | Driver home | Available balance, create-ride button, the real upcoming rides (or "no upcoming rides") | | | |
 | E3 | "Create new ride" | Step 1: choose the start on the map | | | |
 | E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (DI-09) | | | |
-| E9 | Driver home: "Open accepted-ride messages" / Messages tab | Chat; tab bar visible | | | |
-| E10 | Driver Map tab | "Next ride": the route of the next upcoming ride on the map, or a notice when there is none | | | |
+| E9 | Driver: Messages tab | Two sections: Passengers (the conversations) and Requests (with the count waiting; Accept / Reject there); tab bar visible; Driver home has no messages button | | | |
+| E9b | Any date and time field (ride departure, CliQ transfer time) | A bottom sheet: the choice in large type, day chips and "Other date", the hour, the minute (quarters and ±1), a large AM / PM switch, Cancel / Confirm; the field shows "· 7:30 PM" | | | |
+| E10 | Driver Activity tab | "Waiting for your rating" (when there are any), then "Rides you drove"; Settings has no Ride history row for the driver | | | |
 | E12 | Settings → "Apply to drive" (a user who never applied) | Application form (section X has the rest) | | | |
 | E16 | Switch role back to passenger | Passenger home | | | |
 
@@ -271,7 +272,7 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | Y10 | My ride: Edit | Before any acceptance the map steps open on the ride's own places, then the details; after one the map steps are skipped and only the seats change, upwards; "Nothing was changed" when nothing changed | | | |
 | Y11 | My ride: Cancel ride | The cost first (free, or late with the compensation), a reason is required, then Driver home with a notice | | | |
 | Y12 | Change a ride from another device or the admin API | The open ride and the list reload by themselves | | | |
-| Y13 | Driver Map tab | The route of the next ride | | | |
+| Y13 | Driver home: Open a ride | My ride shows the route on the map (the driver has no Map tab) | | | |
 | Y14 | Departure field | The date dialog opens on the first allowed day, earlier days greyed | | | |
 
 ## Z. The booking handshake (integration Phase 7; automated in Jest, and checked on a device)
@@ -299,7 +300,8 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | TR5 | Dropped off, then End ride | The fare (paid or not); End asks first and names who never boarded; the GPS stops | | | |
 | TR6 | Passenger: the Map tab during the ride | "Waiting for the driver", then the live position; after 15 s without a fix, "Last updated hh:mm:ss" | | | |
 | TR7 | Lose the connection and get it back | The passenger's map follows again (the ride room is joined again) | | | |
-| TR8 | Tap RIDE_STARTED or DEPARTURE_SOON | The Map tab | | | |
+| TR5b | End ride with a passenger paid from the wallet | "Rate your trip with …" right there on the ended ride | | | |
+| TR8 | Tap RIDE_STARTED or DEPARTURE_SOON | Passenger: the Map tab. Driver: My ride (Start ride / Open the active ride) | | | |
 
 ## PY. After the trip (integration Phase 10)
 

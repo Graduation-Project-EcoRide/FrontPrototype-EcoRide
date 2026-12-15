@@ -63,8 +63,11 @@ export function notificationTarget(type: string, params: NotificationParams = {}
   if (/^(DRIVER_|RENEWAL_|VEHICLE_CHANGE_|REVERIFY_|DRIVER_ROLE_)/.test(type)) return { screen: "driverApply" };
   if (type === "CHAT_MESSAGE") return bookingId ? { screen: "conversation", bookingId } : { screen: "chat" };
   if (/^TICKET_/.test(type)) return { screen: "support" };
-  // the trip: the Map tab is the driver's active ride and the passenger's live map
-  if (/^(DEPARTURE_SOON|DEPARTURE_NOW|END_RIDE_PROMPT|RIDE_STARTED|DRIVER_ARRIVED)/.test(type)) return { screen: "map" };
+  // the trip: the passenger's live map (the Map tab); the driver's My ride, which starts or opens the active ride
+  if (/^(DEPARTURE_SOON|DEPARTURE_NOW|END_RIDE_PROMPT|RIDE_STARTED|DRIVER_ARRIVED)/.test(type)) {
+    if (!isDriver) return { screen: "map" };
+    return rideId ? { screen: "driverRide", rideId } : null;
+  }
   // the driver's side
   if (type === "BOOKING_REQUEST_RECEIVED") return { screen: "requests" };
   if (type === "BOOKING_CANCELLED_BY_PASSENGER" || type === "BOOKING_CANCELLED_BY_SYSTEM") return rideId ? { screen: "driverRide", rideId } : { screen: "requests" };
